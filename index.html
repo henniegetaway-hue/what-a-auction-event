@@ -23124,7 +23124,8 @@ async function loadCliviaChatMessages() {
     name.textContent = message.chat_name || "Clivia Member";
 
     const body = document.createElement("p");
-    body.style.whiteSpace = "pre-wrap";
+    body.style.cssText =
+  "white-space:pre-wrap;font-size:18px;line-height:1.6;color:#000;overflow-wrap:anywhere;";
     body.textContent = message.message_text || "";
 
     const date = document.createElement("small");
