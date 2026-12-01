@@ -5012,6 +5012,8 @@ function openCliviaMembersChat() {
 
   if (chatPage) {
     chatPage.classList.remove("hidden");
+    refreshCliviaChatProfile();
+    loadCliviaChatMessages();
     window.scrollTo(0, 0);
   }
 }
@@ -10228,6 +10230,10 @@ const selectedButton = document.getElementById(map[page][1]);
 
 if(selectedPage){
   selectedPage.classList.remove("hidden");
+}
+if(page === "cliviaChat") {
+  refreshCliviaChatProfile();
+  loadCliviaChatMessages();
 }
 // Hide the main footer on Clivia Registration
 const mainAuctionFooter =
@@ -23196,6 +23202,7 @@ posts.appendChild(card);
     if (existing) {
       input.value = existing.chat_name;
       input.readOnly = true;
+      if (button) button.style.display = "none";
       if (status) status.textContent =
         "Your registered Chat Name is: " + existing.chat_name;
       return;
@@ -23218,6 +23225,7 @@ posts.appendChild(card);
 
     input.value = chatName;
     input.readOnly = true;
+    if (button) button.style.display = "none";
 
     if (status) status.textContent =
       "Chat Name registered successfully: " + chatName;
@@ -23235,13 +23243,10 @@ posts.appendChild(card);
 }   
   async function showCliviaChatRegistration() {
   showPage("cliviaChat");
-
-  window.scrollTo({
-    top: 0,
-    left: 0,
-    behavior: "instant"
-  });
-
+}
+let cliviaChatProfileRequest = 0;
+async function refreshCliviaChatProfile() {
+  const request = ++cliviaChatProfileRequest;
   const input = document.getElementById("cliviaChatName");
   const status = document.getElementById("cliviaChatRegistrationStatus");
   const display = document.getElementById("cliviaRegisteredChatName");
@@ -23249,13 +23254,15 @@ posts.appendChild(card);
 
   if (!input || typeof cliviaSupabase === "undefined") return;
 
-  input.readOnly = false;
+  input.readOnly = true;
   input.value = "";
-  if (button) button.style.display = "";
-  if (status) status.textContent = "";
+  if (button) button.style.display = "none";
+  if (display) display.textContent = "";
+  if (status) status.textContent = "Checking your registered Chat Name...";
 
   try {
     const { data, error } = await cliviaSupabase.auth.getUser();
+    if (request !== cliviaChatProfileRequest) return;
     const user = data?.user;
 
     if (error || !user || !user.email_confirmed_at) {
@@ -23271,6 +23278,7 @@ posts.appendChild(card);
         .eq("auth_user_id", user.id)
         .maybeSingle();
 
+    if (request !== cliviaChatProfileRequest) return;
     if (profileError) throw profileError;
 
     if (profile) {
@@ -23283,12 +23291,15 @@ posts.appendChild(card);
       if (status) status.textContent =
         "Your registered Chat Name: " + profile.chat_name;
     } else {
+      input.readOnly = false;
+      if (button) button.style.display = "";
       if (display) display.textContent = "Chat Name: Not registered";
       if (status) status.textContent =
         "Choose your unique Chat Name and click REGISTER MY CHAT NAME.";
       input.focus();
     }
   } catch (error) {
+    if (request !== cliviaChatProfileRequest) return;
     console.error("Unable to load Chat Name:", error);
     if (status) status.textContent =
       "Unable to load your Chat Name. Please try again.";
@@ -23391,7 +23402,7 @@ if (name !== chatProfile.chat_name) {
       result?.message || result?.error ||
       "Message could not be submitted.";
 
-    if (result?.accepted && result?.status === "PENDING") {
+    if (result?.accepted && ["PENDING", "APPROVED"].includes(result?.status)) {
       document.getElementById("cliviaChatText").value = "";
       clearCliviaReply();
       await loadCliviaChatMessages();
@@ -23405,6 +23416,16 @@ if (name !== chatProfile.chat_name) {
 
 document.addEventListener("DOMContentLoaded", () => {
   loadCliviaChatMessages();
+  const page = document.getElementById("pageCliviaChat");
+  if (page && !page.classList.contains("hidden")) refreshCliviaChatProfile();
+  cliviaSupabase.auth.onAuthStateChange((event) => {
+    if (["INITIAL_SESSION", "SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(event)) {
+      setTimeout(() => {
+        const page = document.getElementById("pageCliviaChat");
+        if (page && !page.classList.contains("hidden")) refreshCliviaChatProfile();
+      }, 0);
+    }
+  });
 });
  
 function toggleCliviaNavigation() {
