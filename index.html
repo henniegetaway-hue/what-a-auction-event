@@ -2985,6 +2985,14 @@ END OF BIDDING AND INVOICING MASTER RECORD
 <style id="whatGroupBuilderStageStyles">#whatGroupBuildWorkspace[hidden],#whatGroupOpenBuilder[hidden]{display:none!important}#whatGroupOpenBuilder{margin:12px 0;background:#fff;color:#111;font-weight:800}</style><style id="globalSearchStyles">
 #globalSearchLauncher{position:fixed;right:14px;bottom:18px;z-index:2147483000;width:49px;height:49px;border-radius:50%;border:2px solid #fff;background:#164c83;color:white;box-shadow:0 3px 14px #0008;display:grid;place-items:center;cursor:pointer}#globalSearchLauncher svg{width:25px;height:25px}#globalSearchOverlay[hidden]{display:none!important}#globalSearchOverlay{position:fixed;inset:0;z-index:2147483001;background:#000a;display:flex;align-items:flex-start;justify-content:center;padding:clamp(12px,5vh,55px) 12px;overflow:auto}#globalSearchPanel{width:min(720px,100%);background:white;color:#111;border-radius:12px;padding:18px;box-shadow:0 14px 50px #0009}#globalSearchPanel *{box-sizing:border-box}#globalSearchPanel h2{color:#111;font-size:19px;margin:0}#globalSearchPanel input{width:100%;background:white;color:#111;border:1px solid #888;border-radius:7px;padding:13px;font-size:16px}#globalSearchPanel button{cursor:pointer}#globalSearchResults{max-height:55vh;overflow:auto;margin-top:12px}#globalSearchResults button{display:block;width:100%;text-align:left;background:#f4f7fb;color:#111;border:1px solid #d9e2ef;border-radius:7px;padding:12px;margin:7px 0}#globalSearchResults button strong{display:block;color:#174e86}#globalSearchResults button small{display:block;color:#444;font-size:12px;margin-top:3px;overflow-wrap:anywhere}#globalSearchClose{background:white;color:#111;border:1px solid #aaa;border-radius:6px;padding:7px 12px}#globalSearchPanel .searchHeading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
 </style><style>@media(max-width:600px){#mainCliviaNavigation #navCliviaAdvice{flex:1 1 auto!important;white-space:normal!important;min-height:40px;}} body.ownEventMode #navCliviaAdvice{display:none!important}</style>
+<style>
+#pageCliviaChat:not(.hidden){display:grid!important;grid-template-columns:minmax(0, 2.5fr) minmax(190px,1fr);gap:16px;align-items:start;max-width:1200px;margin:0 auto;padding:12px;}
+#pageCliviaChat > #cliviaAdminRight{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;}
+#cliviaAdvicePanel{min-width:0;overflow-wrap:anywhere;}
+#cliviaAdvicePanel h2{color:#000;font-size:18px;}
+#cliviaAdvicePanel .small{color:#333;}
+@media(max-width:600px){#pageCliviaChat:not(.hidden){grid-template-columns:minmax(0,1fr);gap:10px;padding:6px;} }
+</style>
 </head>
 
 <body id="siteBody">
@@ -3293,7 +3301,7 @@ window.addEventListener("load", function(){
   &#8942;
 </button>
 
-<button id="navCliviaAdvice" type="button" class="goldBtn" style="margin-left:auto;flex:0 1 auto;white-space:normal" onclick="showPage('cliviaAdvice')">CLIVIA ADVICE &amp; PHOTOS</button>
+
 </div>
 <style>
   /* Hide registration panel on home screen */
@@ -5730,17 +5738,16 @@ border:1px solid #D99A50;
   </div>
 
 </div>
+<div class="panel" id="cliviaAdvicePanel" style="margin:0;background:#C3B47B;color:#000;border:2px solid #FFA94D">
+<h2>CLIVIA ADVICE &amp; PHOTOS</h2>
+<p>Explore Clivia growing advice, plant care, seed germination, pollination, crossbreeding, fertilising and beautiful Clivia flowers in South Africa.</p>
+<div id="cliviaAdviceArticles"><p class="small">New advice and photographs will appear here when published.</p></div>
+</div>
 <!-- CLIVIA CHATS CLOSING TAGS CHECKED -->      
 <!-- END CLIVIA CHATS MOVE -->    
 </section>
 <!-- END CLIVIA MEMBERS CHAT PAGE -->
 
-<section id="pageCliviaAdvice" class="page hidden">
-<div class="panel" style="max-width:1100px;margin:0 auto 16px">
-<h2>CLIVIA ADVICE &amp; PHOTOS</h2>
-<p>Explore Clivia growing advice, plant care, seed germination, pollination, crossbreeding, fertilising and beautiful Clivia flowers in South Africa.</p>
-<div id="cliviaAdviceArticles"><p class="small">New advice and photographs will appear here when published.</p></div>
-</div></section>
 <section id="pageAdmin" class="page hidden">
   <div id="cliviaAdminChatLayout">
 
@@ -10202,7 +10209,7 @@ if(logo){
   live:["pageLive","navLive"],
   sellerLoad:["pageSellerLoad","navCliviaLoad"],
   cliviaChat:["pageCliviaChat","navCliviaChat"],
-  cliviaAdvice:["pageCliviaAdvice","navCliviaAdvice"],
+
   rules:["pageRules","navRules"],
   admin:["pageAdmin","navAdmin"],
 };
