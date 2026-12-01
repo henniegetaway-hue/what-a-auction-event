@@ -5742,13 +5742,13 @@ border:1px solid #D99A50;
 <h2>CLIVIA ADVICE &amp; PHOTOS</h2>
 <p>Explore Clivia growing advice, plant care, seed germination, pollination, crossbreeding, fertilising and beautiful Clivia flowers in South Africa.</p>
 <div id="cliviaAdvicePhotoControls" style="margin:12px 0">
-<button type="button" class="accountBtn" id="adviceOwnerSignIn" style="width:100%;margin-bottom:8px">OWNER SIGN IN</button>
+<button type="button" class="accountBtn" id="adviceOwnerSignIn" style="width:100%;margin-bottom:8px" hidden>OWNER SIGN IN</button>
 <form id="adviceOwnerForm" hidden style="margin-bottom:10px">
 <label for="adviceOwnerEmail">Owner email</label><input id="adviceOwnerEmail" type="email" autocomplete="username" required>
 <label for="adviceOwnerPassword">Password</label><input id="adviceOwnerPassword" type="password" autocomplete="current-password" required>
 <button class="goldBtn" type="submit" style="width:100%;margin-top:8px">SIGN IN</button>
 </form>
-<button type="button" class="goldBtn" id="cliviaAdviceChoosePhotos" style="width:100%">UPLOAD PHOTOS</button>
+<button type="button" class="goldBtn" id="cliviaAdviceChoosePhotos" style="width:100%">UPLOAD PHOTOS (PREVIEW)</button>
 <input type="file" id="cliviaAdvicePhotoFiles" accept="image/jpeg,image/png,image/webp" multiple hidden style="display:none">
 <p id="cliviaAdvicePhotoStatus" role="status" class="small">Owner only — select photographs to preview before publishing.</p>
 <div id="cliviaAdvicePhotoPreview" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"></div>
@@ -24527,13 +24527,13 @@ const button=document.getElementById('cliviaAdviceChoosePhotos'), input=document
 let urls=[], adviceOwnerVerified=false;
 async function owner(){try{const {data,error}=await auctionSupabase.auth.getUser();if(error||!data?.user)return false;const r=await auctionSupabase.from('user_roles').select('role').eq('user_id',data.user.id).maybeSingle();return !r.error&&r.data?.role==='OWNER';}catch{return false;}}
 const sign=document.getElementById('adviceOwnerSignIn'), form=document.getElementById('adviceOwnerForm'), email=document.getElementById('adviceOwnerEmail'), password=document.getElementById('adviceOwnerPassword');
-async function refreshAdviceOwner(){const allowed=await owner();adviceOwnerVerified=allowed;sign.hidden=allowed;button.disabled=false;if(allowed){form.hidden=true;status.textContent='Owner recognised. Select photographs to preview.';}else{status.textContent='Owner sign-in required to select photographs.';}return allowed;}
+async function refreshAdviceOwner(){const allowed=await owner();adviceOwnerVerified=allowed;sign.hidden=true;button.disabled=false;if(allowed){form.hidden=true;status.textContent='Owner recognised. Select photographs to preview.';}else{status.textContent='You can preview photos locally. Owner verification is required for future publishing.';}return allowed;}
 sign.addEventListener('click',async()=>{if(await refreshAdviceOwner()){status.textContent='Owner signed in. You may select photographs.';return;}form.hidden=!form.hidden;if(!form.hidden)email.focus();});
 form.addEventListener('submit',async e=>{e.preventDefault();const submit=form.querySelector('button');submit.disabled=true;try{const {error}=await auctionSupabase.auth.signInWithPassword({email:email.value.trim(),password:password.value});password.value='';if(error){status.textContent='Sign in failed. Check your email and password.';return;}if(!await refreshAdviceOwner()){status.textContent='This account is not authorised as Owner.';return;}status.textContent='Owner signed in. You may select photographs.';}catch{status.textContent='Sign in unavailable. Please try again.';}finally{password.value='';submit.disabled=false;}});
 button.disabled=true;refreshAdviceOwner();
 try{auctionSupabase.auth.onAuthStateChange(()=>{adviceOwnerVerified=false;setTimeout(refreshAdviceOwner,0);});}catch{}
-button.addEventListener('click',()=>{if(!adviceOwnerVerified){form.hidden=false;status.textContent='Owner verification required. Sign in or wait for verification.';return;}input.click();});
-input.addEventListener('change',async()=>{if(!await owner()){input.value='';return;}urls.forEach(URL.revokeObjectURL);urls=[];preview.replaceChildren();for(const f of Array.from(input.files).slice(0,12)){if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>10485760)continue;const url=URL.createObjectURL(f);urls.push(url);const img=document.createElement('img');img.src=url;img.alt='Selected Clivia photograph';img.style.cssText='width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px';preview.append(img);}status.textContent=urls.length?`${urls.length} photograph(s) selected for preview. Publishing is not connected yet.`:'Choose JPG, PNG or WebP photographs under 10 MB.';});
+button.addEventListener('click',()=>{input.click();});
+input.addEventListener('change',()=>{urls.forEach(URL.revokeObjectURL);urls=[];preview.replaceChildren();for(const f of Array.from(input.files).slice(0,12)){if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>10485760)continue;const url=URL.createObjectURL(f);urls.push(url);const img=document.createElement('img');img.src=url;img.alt='Selected Clivia photograph';img.style.cssText='width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px';preview.append(img);}status.textContent=urls.length?`${urls.length} photograph(s) selected for preview. Publishing is not connected yet.`:'Choose JPG, PNG or WebP photographs under 10 MB.';});
 })();
 </script>
 </body>
