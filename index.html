@@ -5748,7 +5748,7 @@ border:1px solid #D99A50;
 <label for="adviceOwnerPassword">Password</label><input id="adviceOwnerPassword" type="password" autocomplete="current-password" required>
 <button class="goldBtn" type="submit" style="width:100%;margin-top:8px">SIGN IN</button>
 </form>
-<button type="button" class="goldBtn" id="cliviaAdviceChoosePhotos" style="width:100%">UPLOAD PHOTOS (PREVIEW)</button>
+<button type="button" class="goldBtn" id="cliviaAdviceChoosePhotos" style="width:100%">UPLOAD PHOTOS</button>
 <input type="file" id="cliviaAdvicePhotoFiles" accept="image/jpeg,image/png,image/webp" multiple hidden style="display:none">
 <p id="cliviaAdvicePhotoStatus" role="status" class="small">Owner only — select photographs to preview before publishing.</p>
 <div id="cliviaAdvicePhotoPreview" style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px"></div>
@@ -24524,7 +24524,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <script>
 (()=>{
 const button=document.getElementById('cliviaAdviceChoosePhotos'), input=document.getElementById('cliviaAdvicePhotoFiles'), status=document.getElementById('cliviaAdvicePhotoStatus'), preview=document.getElementById('cliviaAdvicePhotoPreview');
-let urls=[], adviceOwnerVerified=false;
+let adviceOwnerVerified=false, busy=false, generation=0;
 const adviceViewer=document.createElement('dialog');
 adviceViewer.setAttribute('aria-label','Enlarged Clivia photograph');
 adviceViewer.style.cssText='position:fixed;inset:0;margin:auto;width:100vw;max-width:none;height:100dvh;max-height:none;padding:12px;border:0;background:rgba(0,0,0,.96);box-sizing:border-box;z-index:2147483647;overflow:auto';
@@ -24535,29 +24535,20 @@ adviceViewer.addEventListener('click',()=>adviceViewer.close());
 adviceViewer.addEventListener('close',()=>adviceLarge.removeAttribute('src'));
 function enlargeAdvicePhoto(url,alt){adviceLarge.src=url;adviceLarge.alt=alt;if(!adviceViewer.open)adviceViewer.showModal();}
 
-async function owner(){try{const {data,error}=await auctionSupabase.auth.getUser();if(error||!data?.user)return false;const r=await auctionSupabase.from('user_roles').select('role').eq('user_id',data.user.id).maybeSingle();return !r.error&&r.data?.role==='OWNER';}catch{return false;}}
-const sign=document.getElementById('adviceOwnerSignIn'), form=document.getElementById('adviceOwnerForm'), email=document.getElementById('adviceOwnerEmail'), password=document.getElementById('adviceOwnerPassword');
-async function refreshAdviceOwner(){const allowed=await owner();adviceOwnerVerified=allowed;sign.hidden=true;button.disabled=false;if(allowed){form.hidden=true;status.textContent='Owner recognised. Select photographs to preview.';}else{status.textContent='You can preview photos locally. Owner verification is required for future publishing.';}return allowed;}
-sign.addEventListener('click',async()=>{if(await refreshAdviceOwner()){status.textContent='Owner signed in. You may select photographs.';return;}form.hidden=!form.hidden;if(!form.hidden)email.focus();});
-form.addEventListener('submit',async e=>{e.preventDefault();const submit=form.querySelector('button');submit.disabled=true;try{const {error}=await auctionSupabase.auth.signInWithPassword({email:email.value.trim(),password:password.value});password.value='';if(error){status.textContent='Sign in failed. Check your email and password.';return;}if(!await refreshAdviceOwner()){status.textContent='This account is not authorised as Owner.';return;}status.textContent='Owner signed in. You may select photographs.';}catch{status.textContent='Sign in unavailable. Please try again.';}finally{password.value='';submit.disabled=false;}});
-button.disabled=true;refreshAdviceOwner();
-try{auctionSupabase.auth.onAuthStateChange(()=>{adviceOwnerVerified=false;setTimeout(refreshAdviceOwner,0);});}catch{}
-button.addEventListener('click',()=>{input.click();});
-function updatePhotoStatus(){status.textContent=urls.length?`${urls.length} photograph(s) selected for preview. Publishing is not connected yet.`:'Choose JPG, PNG or WebP photographs under 10 MB.';}
-input.addEventListener('change',()=>{
- for(const f of Array.from(input.files)){
-  if(urls.length>=12)break;
-  if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>10485760)continue;
-  const url=URL.createObjectURL(f);urls.push(url);
-  const card=document.createElement('div');card.style.cssText='position:relative;min-width:0;display:flex;flex-direction:column;gap:4px;padding:5px;background:#fff;border-radius:8px';
-  const img=document.createElement('img');img.src=url;img.alt='Selected Clivia photograph';img.style.cssText='display:block;width:100%;height:auto;object-fit:contain;border-radius:5px';
-  img.style.cursor='zoom-in';img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','Enlarge Clivia photograph');img.addEventListener('click',()=>enlargeAdvicePhoto(url,img.alt));img.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enlargeAdvicePhoto(url,img.alt);}});
-  const del=document.createElement('button');del.type='button';del.textContent='DELETE';del.style.cssText='align-self:flex-end;background:#b51e25;color:white;border:0;border-radius:5px;padding:5px 9px;font-size:10px;font-weight:bold;cursor:pointer';
-  del.addEventListener('click',()=>{URL.revokeObjectURL(url);urls=urls.filter(u=>u!==url);card.remove();updatePhotoStatus();});
-  card.append(img,del);preview.append(card);
- }
- input.value='';updatePhotoStatus();
-});
+const bucket=()=>auctionSupabase.storage.from('clivia-advice-photos');
+const sign=document.getElementById('adviceOwnerSignIn'), form=document.getElementById('adviceOwnerForm');
+form.hidden=true;sign.hidden=true;button.hidden=true;button.disabled=true;
+function renderPhoto(path){
+ const url=bucket().getPublicUrl(path).data.publicUrl;
+ const card=document.createElement('div');card.style.cssText='display:flex;flex-direction:column;gap:4px;padding:5px;background:white;border-radius:8px';
+ const img=document.createElement('img');img.src=url;img.alt='Clivia advice photograph';img.style.cssText='width:100%;height:auto;border-radius:5px;cursor:zoom-in';img.tabIndex=0;img.onclick=()=>enlargeAdvicePhoto(url,img.alt);img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enlargeAdvicePhoto(url,img.alt);}};card.append(img);
+ if(adviceOwnerVerified){const del=document.createElement('button');del.type='button';del.textContent='DELETE';del.style.cssText='align-self:flex-end;background:#b51e25;color:white;border:0;border-radius:5px;padding:5px 9px;font-size:10px;font-weight:bold';del.onclick=async()=>{if(!confirm('Permanently delete this photograph?'))return;del.disabled=true;try{const {error}=await bucket().remove([path]);if(error)throw error;await refresh();}catch(e){status.textContent='Delete failed: '+e.message;del.disabled=false;}};card.append(del);}preview.append(card);
+}
+async function refresh(){const seq=++generation;let allowed=false;try{const {data,error}=await auctionSupabase.rpc('clivia_advice_is_owner');allowed=!error&&data===true;}catch{}if(seq!==generation)return;adviceOwnerVerified=allowed;button.hidden=!allowed;button.disabled=!allowed||busy;try{let all=[],offset=0;while(true){const {data,error}=await bucket().list('',{limit:100,offset,sortBy:{column:'name',order:'desc'}});if(error)throw error;all.push(...data.filter(x=>x.id&&/\.(jpg|png|webp)$/i.test(x.name)));if(data.length<100)break;offset+=100;}if(seq!==generation)return;preview.replaceChildren();all.forEach(x=>renderPhoto(x.name));status.textContent=allowed?'Owner recognised. Photographs are saved permanently.':(all.length?'':'No advice photographs yet.');}catch(e){status.textContent='Could not load photographs: '+e.message;}}
+button.onclick=()=>{if(adviceOwnerVerified&&!busy)input.click();};
+input.onchange=async()=>{if(busy||!adviceOwnerVerified)return;busy=true;button.disabled=true;let saved=0,failed=[];const files=Array.from(input.files);input.value='';try{for(const f of files){const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[f.type];if(!ext||f.size>5242880){failed.push(f.name+': invalid format or over 5 MB');continue;}status.textContent='Saving photograph '+(saved+failed.length+1)+' of '+files.length;const path=Date.now()+'-'+crypto.randomUUID()+'.'+ext;const {error}=await bucket().upload(path,f,{contentType:f.type,upsert:false});if(error)failed.push(f.name+': '+error.message);else saved++;}}catch(e){failed.push(e.message);}finally{busy=false;await refresh();status.textContent=saved+' photograph(s) saved permanently.'+(failed.length?' Failed: '+failed.join('; '):'');}};
+refresh();try{auctionSupabase.auth.onAuthStateChange(()=>{setTimeout(refresh,0);});}catch{}
+
 })();
 </script>
 </body>
