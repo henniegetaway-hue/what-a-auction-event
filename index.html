@@ -23151,7 +23151,78 @@ replyButton.addEventListener("click", () => {
   document.getElementById("cliviaChatText").focus();
 });
 
-card.appendChild(replyButton);
+const messageActions = document.createElement("div");
+
+messageActions.style.cssText =
+  "display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%;margin-top:10px;";
+
+replyButton.style.marginTop = "0";
+
+messageActions.appendChild(date);
+messageActions.appendChild(replyButton);
+
+const deleteButton = document.createElement("button");
+
+deleteButton.type = "button";
+deleteButton.textContent = "DELETE MESSAGE";
+
+deleteButton.style.cssText =
+  "display:none;margin-left:auto;background:#c62828;color:#fff;border:0;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:bold;cursor:pointer;";
+
+messageActions.appendChild(deleteButton);
+
+cliviaSupabase.auth.getUser().then(async ({ data, error }) => {
+
+  if (error || !data?.user) return;
+
+  const { data: ownMessage, error: checkError } =
+    await cliviaSupabase
+      .from("clivia_chat_messages")
+      .select("id")
+      .eq("id", message.id)
+      .eq("auth_user_id", data.user.id)
+      .maybeSingle();
+
+  if (!checkError && ownMessage) {
+    deleteButton.style.display = "inline-block";
+  }
+}).catch(console.error);
+
+deleteButton.addEventListener("click", async () => {
+
+  if (!confirm("Are you sure you want to delete this message?")) {
+    return;
+  }
+
+  deleteButton.disabled = true;
+
+  try {
+    const { data, error } =
+      await cliviaSupabase
+        .from("clivia_chat_messages")
+        .delete()
+        .eq("id", message.id)
+        .select("id");
+
+    if (error || !data?.length) {
+      throw new Error("Message could not be deleted.");
+    }
+
+    if (String(cliviaReplyParent) === String(message.id)) {
+      clearCliviaReply();
+    }
+
+    await loadCliviaChatMessages();
+
+  } catch (error) {
+    alert("Unable to delete this message.");
+    console.error(error);
+  } finally {
+    deleteButton.disabled = false;
+  }
+});
+
+card.appendChild(messageActions);
 posts.appendChild(card);
   }
 }
