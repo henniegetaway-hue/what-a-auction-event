@@ -5718,6 +5718,7 @@ border:1px solid #D99A50;
      class="small"
      style="margin-top:10px;">
 </div>
+    <div id="cliviaReplyContext" hidden style="margin:8px 0;"><span id="cliviaReplyLabel"></span> <button type="button" onclick="clearCliviaReply()">CANCEL REPLY</button></div>
     <label>Your Message</label>
     <textarea id="cliviaChatText"
               maxlength="1000"
@@ -23054,6 +23055,12 @@ function openMaintenanceAdmin() {
 </script>
 
 <script>
+let cliviaReplyParent = null;
+function clearCliviaReply(){
+  cliviaReplyParent = null;
+  document.getElementById("cliviaReplyContext").hidden = true;
+  document.getElementById("cliviaSendMessageBtn").textContent = "SEND MESSAGE";
+}
 async function loadCliviaChatMessages() {
   const posts = document.getElementById("cliviaChatPosts");
   if (!posts) return;
@@ -23082,7 +23089,23 @@ async function loadCliviaChatMessages() {
     return;
   }
 
-  for (const message of data) {
+  const children = new Map();
+  const ids = new Set(data.map(m => m.id));
+  for (const m of data) {
+    const parent = ids.has(m.parent_message_id) ? m.parent_message_id : null;
+    if (!children.has(parent)) children.set(parent, []);
+    children.get(parent).push(m);
+  }
+  const visited = new Set();
+  const ordered = [];
+  function visit(m) {
+    if (visited.has(m.id)) return;
+    visited.add(m.id); ordered.push(m);
+    for (const child of children.get(m.id) || []) visit(child);
+  }
+  for (const m of children.get(null) || []) visit(m);
+  for (const m of data) visit(m);
+  for (const message of ordered) {
     const card = document.createElement("div");
     card.style.cssText =
       "padding:12px;margin-bottom:10px;background:#fff;border:1px solid #D99A50;border-radius:8px;";
@@ -23113,7 +23136,13 @@ replyButton.style.cssText =
   "margin-top:10px;padding:6px 12px;font-size:12px;";
 
 replyButton.addEventListener("click", () => {
-  alert("Clivia replies will be available when member posting is activated.");
+  const id = Number(message.id);
+  if (!Number.isSafeInteger(id) || id <= 0) return;
+  cliviaReplyParent = id;
+  document.getElementById("cliviaReplyLabel").textContent = "Replying to " + (message.chat_name || "Clivia Member");
+  document.getElementById("cliviaReplyContext").hidden = false;
+  document.getElementById("cliviaSendMessageBtn").textContent = "SEND REPLY";
+  document.getElementById("cliviaChatText").focus();
 });
 
 card.appendChild(replyButton);
@@ -23346,7 +23375,7 @@ if (name !== chatProfile.chat_name) {
           body: {
             chat_name: name,
             message_text: message,
-            parent_message_id: null,
+            parent_message_id: cliviaReplyParent,
             photo_urls: []
           }
         }
@@ -23364,6 +23393,8 @@ if (name !== chatProfile.chat_name) {
 
     if (result?.accepted && result?.status === "PENDING") {
       document.getElementById("cliviaChatText").value = "";
+      clearCliviaReply();
+      await loadCliviaChatMessages();
     }
   } catch (error) {
     console.error("Clivia chat submission failed:", error);
