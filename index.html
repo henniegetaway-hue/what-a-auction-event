@@ -5734,7 +5734,7 @@ border:1px solid #D99A50;
   SEND MESSAGE
 </button>
 
-      <div id="cliviaChatStatus" class="small"></div>
+      <div id="cliviaChatStatus" class="small" role="status" aria-live="polite"></div>
 
   </div>
 
@@ -23405,7 +23405,7 @@ function previewCliviaChatSelection(input) {
   box.replaceChildren();
   if (!input.files.length) return;
   const note = document.createElement("p");
-  note.textContent = "Photos selected locally. Photo publication is not enabled yet. Remove the selection to send a text message.";
+  note.textContent = "Photos selected locally. Server photo approval is not enabled yet. Remove selected photos before sending a text message.";
   box.append(note);
   const clear = document.createElement("button");
   clear.type = "button";
@@ -23418,7 +23418,7 @@ async function submitCliviaChatMessage() {
   const status = document.getElementById("cliviaChatStatus");
   const button = document.getElementById("cliviaSendMessageBtn");
   if (button?.disabled) return;
-  const name = document.getElementById("cliviaChatName")?.value.trim();
+  
   const message = document.getElementById("cliviaChatText")?.value.trim();
 
   if (status) status.textContent = "";
@@ -23480,10 +23480,11 @@ if (nameInput) { nameInput.value = registeredName; nameInput.readOnly = true; }
       await cliviaSupabase.functions.invoke(
         "clivia-chat-moderation",
         {
+          headers: { Authorization: "Bearer " + sessionData.session.access_token },
           body: {
             chat_name: registeredName,
             message_text: message,
-            parent_message_id: cliviaReplyParent,
+            parent_message_id: cliviaReplyParent === null ? null : Number(cliviaReplyParent),
             photo_urls: []
           }
         }
@@ -23504,7 +23505,7 @@ if (nameInput) { nameInput.value = registeredName; nameInput.readOnly = true; }
     if (result?.accepted && ["PENDING", "APPROVED"].includes(result?.status)) {
       document.getElementById("cliviaChatText").value = "";
       clearCliviaReply();
-      await loadCliviaChatMessages();
+      try { await loadCliviaChatMessages(); } catch (refreshError) { console.error("Chat refresh failed:", refreshError); }
     }
   } catch (error) {
     console.error("Clivia chat submission failed:", error);
