@@ -5716,8 +5716,9 @@ border:1px solid #D99A50;
        type="file"
        accept="image/jpeg,image/png,image/webp"
        multiple
-       disabled
-       title="Photograph uploads will open after automatic checking is ready.">
+       onchange="previewCliviaChatSelection(this)"
+       title="Select photographs for local preview. Publication is not enabled yet.">
+    <div id="cliviaChatPhotoPreview" class="small" aria-live="polite"></div>
 
     <p class="small">
       Clivia discussions only. No auction information,
@@ -23398,6 +23399,21 @@ function switchCliviaPhoneView(view) {
   }
 }
 
+function previewCliviaChatSelection(input) {
+  const box = document.getElementById("cliviaChatPhotoPreview");
+  if (!box) return;
+  box.replaceChildren();
+  if (!input.files.length) return;
+  const note = document.createElement("p");
+  note.textContent = "Photos selected locally. Photo publication is not enabled yet. Remove the selection to send a text message.";
+  box.append(note);
+  const clear = document.createElement("button");
+  clear.type = "button";
+  clear.textContent = "REMOVE SELECTED PHOTOS";
+  clear.onclick = () => { input.value = ""; box.replaceChildren(); };
+  box.append(clear);
+}
+
 async function submitCliviaChatMessage() {
   const status = document.getElementById("cliviaChatStatus");
   const button = document.getElementById("cliviaSendMessageBtn");
@@ -23406,6 +23422,10 @@ async function submitCliviaChatMessage() {
   const message = document.getElementById("cliviaChatText")?.value.trim();
 
   if (status) status.textContent = "";
+  if (document.getElementById("cliviaChatPhotos")?.files.length) {
+    if (status) status.textContent = "Photo publication is not enabled yet. Remove selected photos to send a text message.";
+    return;
+  }
 
   if (!message) {
     if (status) status.textContent =
@@ -23470,8 +23490,10 @@ if (nameInput) { nameInput.value = registeredName; nameInput.readOnly = true; }
       );
 
     if (sendError) {
+      let detail = "";
+      try { const response = await sendError.context?.clone().json(); detail = response?.error || response?.message || ""; } catch (_) {}
       if (status) status.textContent =
-        "Message could not be submitted. Server response: " + (sendError.context?.status || sendError.name || "unavailable") + ". " + (sendError.message || "");
+        "Message could not be submitted. Server response: " + (sendError.context?.status || sendError.name || "unavailable") + ". " + (detail || sendError.message || "");
       return;
     }
 
