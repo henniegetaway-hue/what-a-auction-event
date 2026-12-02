@@ -24579,5 +24579,15 @@ refresh();try{cliviaSupabase.auth.onAuthStateChange(()=>{setTimeout(refresh,0);}
 
 })();
 </script>
+<style id="cliviaPhoneContinuousScroll">
+@media (max-width: 600px) {
+ #pageCliviaChat:not(.hidden), #pageCliviaChat > #cliviaAdminRight, #pageCliviaChat #cliviaChatPanel {
+ height:auto !important; max-height:none !important; min-height:0 !important;
+ overflow:visible !important; overscroll-behavior:auto !important; touch-action:pan-y !important;
+ }
+ #pageCliviaChat #cliviaChatMessages {height:auto !important; min-height:0 !important; max-height:none !important; overflow:visible !important; overscroll-behavior:auto !important;}
+ #pageCliviaChat > #cliviaAdvicePanel {position:static !important; height:auto !important; max-height:none !important; overflow:visible !important;}
+}
+</style>
 </body>
 </html>
