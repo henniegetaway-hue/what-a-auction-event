@@ -23400,14 +23400,16 @@ function switchCliviaPhoneView(view) {
 
 async function submitCliviaChatMessage() {
   const status = document.getElementById("cliviaChatStatus");
+  const button = document.getElementById("cliviaSendMessageBtn");
+  if (button?.disabled) return;
   const name = document.getElementById("cliviaChatName")?.value.trim();
   const message = document.getElementById("cliviaChatText")?.value.trim();
 
   if (status) status.textContent = "";
 
-  if (!name || !message) {
+  if (!message) {
     if (status) status.textContent =
-      "Please enter your Chat Name and message.";
+      "Please enter your message.";
     return;
   }
 
@@ -23417,6 +23419,8 @@ async function submitCliviaChatMessage() {
     return;
   }
 
+  if (button) button.disabled = true;
+  if (status) status.textContent = "Checking registration and sending message...";
   try {
     const { data, error } =
       await cliviaSupabase.auth.getUser();
@@ -23442,23 +23446,22 @@ const { data: chatProfile, error: profileError } =
     .eq("auth_user_id", data.user.id)
     .maybeSingle();
 
-if (profileError || !chatProfile) {
+if (profileError) throw profileError;
+if (!chatProfile) {
   if (status) status.textContent =
     "Please register your Clivia Chat Name before sending messages.";
   return;
 }
 
-if (name !== chatProfile.chat_name) {
-  if (status) status.textContent =
-    "Please use your registered Chat Name: " + chatProfile.chat_name;
-  return;
-}
+const registeredName = chatProfile.chat_name;
+const nameInput = document.getElementById("cliviaChatName");
+if (nameInput) { nameInput.value = registeredName; nameInput.readOnly = true; }
     const { data: result, error: sendError } =
       await cliviaSupabase.functions.invoke(
         "clivia-chat-moderation",
         {
           body: {
-            chat_name: name,
+            chat_name: registeredName,
             message_text: message,
             parent_message_id: cliviaReplyParent,
             photo_urls: []
@@ -23468,7 +23471,7 @@ if (name !== chatProfile.chat_name) {
 
     if (sendError) {
       if (status) status.textContent =
-        "Message could not be submitted. Please try again.";
+        "Message could not be submitted. Server response: " + (sendError.context?.status || sendError.name || "unavailable") + ". " + (sendError.message || "");
       return;
     }
 
@@ -23484,7 +23487,9 @@ if (name !== chatProfile.chat_name) {
   } catch (error) {
     console.error("Clivia chat submission failed:", error);
     if (status) status.textContent =
-      "Message could not be submitted.";
+      "Message could not be submitted: " + (error?.message || "Unknown error");
+  } finally {
+    if (button) button.disabled = false;
   }
 }
 
