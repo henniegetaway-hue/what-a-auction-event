@@ -2993,6 +2993,13 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #cliviaAdvicePanel .small{color:#333;}
 @media(max-width:600px){#pageCliviaChat:not(.hidden){grid-template-columns:minmax(0,1fr);gap:10px;padding:6px;} #pageCliviaChat > #cliviaAdvicePanel{display:block!important;width:100%!important;max-width:100%!important;grid-column:1;order:2;position:static!important;} #pageCliviaChat > #cliviaAdminRight{grid-column:1;order:1;} }
 </style>
+<style>
+@media(max-width:768px){
+ #cliviaAuctionTypePanel .myGroupsAnchor{display:flex!important;flex-direction:column!important;align-items:center!important;max-width:100%!important;}
+ #cliviaAuctionTypePanel #myCliviaGroupsDropdown{position:static!important;top:auto!important;right:auto!important;width:190px!important;max-width:100%!important;margin:5px auto 0!important;}
+ #cliviaAuctionTypePanel #myCliviaGroupsDropdown .goldBtn{white-space:normal!important;height:auto!important;min-height:32px!important;overflow-wrap:anywhere;}
+}
+</style>
 </head>
 
 <body id="siteBody">
@@ -13275,7 +13282,7 @@ async function updateRegistrationAccountButtons(){
   accountButton.style.display = "none";
   // Do not hide the sign-in form while a LOAD HERE action is waiting.
   // The old unconditional hide caused an empty registration screen on phones.
-  if (!window.cliviaResumeSellerLoadAfterSignIn && !loginBox.classList.contains("cliviaAccountPopupOpen")) {
+  if (!window.cliviaResumeSellerLoadAfterSignIn && !window.cliviaResumeGroupAfterSignIn && !loginBox.classList.contains("cliviaAccountPopupOpen")) {
     loginBox.style.display = "none";
   }
 
@@ -14113,25 +14120,32 @@ function unlockBidderAccount(){
   bidderAccountUnlocked = true;
   bidderAccountLastActivity = Date.now();
 }
+let cliviaGroupSessionCheck = null;
 async function cliviaVerifiedGroupUser(){
-  // Wait for the SDK to restore its persisted session, including on cold mobile links.
-  for(let attempt=0;attempt<3;attempt++){
-    const {data,error}=await cliviaSupabase.auth.getSession();
-    if(error && error.name!=="AuthSessionMissingError") throw error;
-    if(data?.session){
-      const verified=await cliviaSupabase.auth.getUser(data.session.access_token);
-      if(verified.error) throw verified.error;
-      return verified.data?.user || null;
+  if(cliviaGroupSessionCheck) return cliviaGroupSessionCheck;
+  cliviaGroupSessionCheck=(async()=>{
+    const mobile=matchMedia("(max-width: 768px)").matches;
+    const attempts=mobile?6:3;
+    for(let i=0;i<attempts;i++){
+      const {data,error}=await cliviaSupabase.auth.getSession();
+      if(error && error.name!=="AuthSessionMissingError") throw error;
+      if(data?.session){
+        const verified=await cliviaSupabase.auth.getUser();
+        if(verified.error) throw verified.error;
+        return verified.data?.user || null;
+      }
+      if(i<attempts-1) await new Promise(r=>setTimeout(r,500));
     }
-    if(attempt<2) await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));
-  }
-  return null;
+    return null;
+  })();
+  try{return await cliviaGroupSessionCheck;}finally{cliviaGroupSessionCheck=null;}
 }
 async function cliviaGroupSignIn(groupId=null){
   window.cliviaResumeGroupAfterSignIn={groupId};
-  // Keep the group deep link while displaying the existing sign-in form.
   auctionOriginalShowPage("register");
   await showRegisteredBidder();
+  const msg=document.getElementById("bidderLoginMsg");
+  if(msg) msg.textContent="Sign in once in this browser to open your group. Your registered account is not lost.";
 }
 async function openSelectedCliviaGroup(groupId, groupName){
   let user;
@@ -15393,7 +15407,7 @@ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
   closeCliviaLoginPopup();
   showPage("sellerLoad");
   if(pending.groupId) await openSelectedCliviaGroup(pending.groupId);
-  else await openMyCliviaGroups();
+  else { document.getElementById("myCliviaGroupsDropdown")?.remove(); await openMyCliviaGroups(); }
   return;
 }
 if(window.cliviaResumeSellerLoadAfterSignIn){
@@ -15465,7 +15479,7 @@ if(window.cliviaResumeGroupAfterSignIn){
   window.cliviaResumeGroupAfterSignIn=null;
   showPage("sellerLoad");
   if(pending.groupId) await openSelectedCliviaGroup(pending.groupId);
-  else await openMyCliviaGroups();
+  else { document.getElementById("myCliviaGroupsDropdown")?.remove(); await openMyCliviaGroups(); }
   return;
 }
 
