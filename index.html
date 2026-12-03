@@ -14914,7 +14914,7 @@ loadCliviaGroupMembers();
     return;
   }
 
-  if(groups?.length===1){ await openSelectedCliviaGroup(groups[0].id,groups[0].group_name); return; }
+  // Always show the registered group choices, even when there is only one.
   dropdown = document.createElement("div");
   dropdown.id = "myCliviaGroupsDropdown";
 
@@ -14927,9 +14927,10 @@ loadCliviaGroupMembers();
   width:190px;
   max-width:90vw;
   box-sizing:border-box;
-  position:absolute;
-  right:0;
-  top:100%;
+  position:relative;
+  flex:0 0 100%;
+  margin-left:auto;
+  margin-right:auto;
   z-index:1000;
 `;
 
