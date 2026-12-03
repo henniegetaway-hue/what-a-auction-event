@@ -7210,29 +7210,7 @@ nav #navLive.active:hover {
 
     <button type="button"
       id="normalCliviaLoadBtn"
-      onclick="
-         restoreNormalCliviaBranding(); 
-          // Close MY GROUPS when Normal Auction opens
-document.getElementById('myCliviaGroupsDropdown')?.remove();
-
-const myGroupsBtn = document.getElementById('myCliviaGroupsBtn');
-if(myGroupsBtn){
-  myGroupsBtn.style.background = '#111';
-  myGroupsBtn.style.color = '#fff';
-}
-
-// Close HANDOVER CLUB management
-const management = document.getElementById('cliviaGroupManagement');
-if(management) management.style.display = 'none';
-        document.getElementById('sellerLoadGrid').style.display='grid';
-        document.getElementById('groupAuctionPanel').style.display='none';
-document.getElementById('cliviaCarryForwardFooter').style.display='block';
-        this.style.background='#c0c0c0';
-        this.style.color='#000';
-
-        document.getElementById('groupCliviaLoadBtn').style.background='#111';
-        document.getElementById('groupCliviaLoadBtn').style.color='#fff';
-      "
+      onclick="openNormalCliviaLoading()"
       style="
         background:#c0c0c0;
         color:#000;
@@ -7255,27 +7233,7 @@ document.getElementById('cliviaCarryForwardFooter').style.display='block';
 
     <button type="button"
       id="groupCliviaLoadBtn"
-      onclick="
-        document.getElementById('sellerLoadGrid').style.display='none';
-        document.getElementById('groupAuctionPanel').style.display='block';
-          document.getElementById('cliviaCarryForwardFooter').style.display='none';
-         document.getElementById('myCliviaGroupsDropdown')?.remove();
-document.getElementById('myCliviaGroupsBtn').style.background='#111';
-document.getElementById('myCliviaGroupsBtn').style.color='#fff'; 
-         document.getElementById('groupPresidentRegistration').style.display='block';
-document.getElementById('cliviaGroupManagement').style.display='none'; 
-          
-checkCliviaGroupPresident();
-       const clubName = document.getElementById('cliviaGroupName')?.value.trim();
-
-document.getElementById('siteBrandName').textContent =
-  clubName || 'CLIVIA GROUP AUCTIONS';   
-        this.style.background='#c0c0c0';
-        this.style.color='#000';
-
-        document.getElementById('normalCliviaLoadBtn').style.background='#111';
-        document.getElementById('normalCliviaLoadBtn').style.color='#fff';
-      "
+      onclick="openCliviaGroupRegistration()"
       style="
         background:#111;
         color:#fff;
@@ -15016,6 +14974,34 @@ button.style.color = "#000";
  document.getElementById("normalCliviaLoadBtn").style.background = "#111";
 document.getElementById("normalCliviaLoadBtn").style.color = "#fff";        
 }   
+function openNormalCliviaLoading(){
+  showPage("sellerLoad");
+  restoreNormalCliviaBranding();
+  document.getElementById("myCliviaGroupsDropdown")?.remove();
+  document.getElementById("sellerLoadGrid").style.display="grid";
+  document.getElementById("groupAuctionPanel").style.display="none";
+  document.getElementById("cliviaGroupManagement").style.display="none";
+  document.getElementById("cliviaCarryForwardFooter").style.display="block";
+  for(const id of ["normalCliviaLoadBtn","groupCliviaLoadBtn","myCliviaGroupsBtn"]){
+    const b=document.getElementById(id); b.style.background=id==="normalCliviaLoadBtn"?"#c0c0c0":"#111"; b.style.color=id==="normalCliviaLoadBtn"?"#000":"#fff";
+  }
+}
+function openCliviaGroupRegistration(){
+  auctionOriginalShowPage("sellerLoad");
+  auctionRouteUpdate("clivia-group-register");
+  document.getElementById("myCliviaGroupsDropdown")?.remove();
+  document.getElementById("sellerLoadGrid").style.display="none";
+  document.getElementById("groupAuctionPanel").style.display="block";
+  document.getElementById("groupPresidentRegistration").style.display="block";
+  document.getElementById("cliviaGroupManagement").style.display="none";
+  document.getElementById("cliviaCarryForwardFooter").style.display="none";
+  document.getElementById("siteBrandName").textContent="CLIVIA GROUP AUCTIONS";
+  for(const id of ["normalCliviaLoadBtn","groupCliviaLoadBtn","myCliviaGroupsBtn"]){
+    const b=document.getElementById(id); b.style.background=id==="groupCliviaLoadBtn"?"#c0c0c0":"#111"; b.style.color=id==="groupCliviaLoadBtn"?"#000":"#fff";
+  }
+  void checkCliviaGroupPresident();
+  requestAnimationFrame(()=>document.getElementById("groupPresidentRegistration").scrollIntoView({block:"start",behavior:"auto"}));
+}
 async function checkCliviaGroupPresident(){
 
   const status = document.getElementById(
@@ -15027,12 +15013,9 @@ async function checkCliviaGroupPresident(){
   status.textContent = "Checking President account...";
 
   try {
-    const { data, error } =
-      await cliviaSupabase.auth.getUser();
+    const user = await cliviaVerifiedGroupUser();
 
-    const user = data?.user;
-
-   if(error || !user || !user.email_confirmed_at){
+   if(!user || !user.email_confirmed_at){
 
       status.textContent =
         "🔒 Please sign in to your verified Clivia Dreamers account first.";
@@ -19406,7 +19389,8 @@ const AUCTION_ROUTE_MAP = Object.freeze({
   clivia: () => showPage("live"),
   register: () => showPage("register"),
   account: () => showPage("register"),
-  "clivia-load": () => showPage("sellerLoad"),
+  "clivia-load": () => openNormalCliviaLoading(),
+  "clivia-group-register": () => openCliviaGroupRegistration(),
   "clivia-group": () => {
     const id=new URLSearchParams(location.search).get("group");
     showPage("sellerLoad");
