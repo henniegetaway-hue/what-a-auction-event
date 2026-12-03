@@ -14114,16 +14114,23 @@ function unlockBidderAccount(){
   bidderAccountLastActivity = Date.now();
 }
 async function cliviaVerifiedGroupUser(){
-  const {data: sessionData, error: sessionError}=await cliviaSupabase.auth.getSession();
-  if(sessionError) throw sessionError;
-  if(!sessionData?.session) return null;
-  const {data,error}=await cliviaSupabase.auth.getUser();
-  if(error) throw error;
-  return data?.user || null;
+  // Wait for the SDK to restore its persisted session, including on cold mobile links.
+  for(let attempt=0;attempt<3;attempt++){
+    const {data,error}=await cliviaSupabase.auth.getSession();
+    if(error && error.name!=="AuthSessionMissingError") throw error;
+    if(data?.session){
+      const verified=await cliviaSupabase.auth.getUser(data.session.access_token);
+      if(verified.error) throw verified.error;
+      return verified.data?.user || null;
+    }
+    if(attempt<2) await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));
+  }
+  return null;
 }
 async function cliviaGroupSignIn(groupId=null){
   window.cliviaResumeGroupAfterSignIn={groupId};
-  showPage("register");
+  // Keep the group deep link while displaying the existing sign-in form.
+  auctionOriginalShowPage("register");
   await showRegisteredBidder();
 }
 async function openSelectedCliviaGroup(groupId, groupName){
@@ -14145,7 +14152,9 @@ async function openSelectedCliviaGroup(groupId, groupName){
     alert("You are not authorised to manage this group.");
     return;
   }
-  if(new URLSearchParams(location.search).get("page")!=="clivia-group") showPage("sellerLoad");
+  closeCliviaLoginPopup();
+  window.cliviaResumeGroupAfterSignIn=null;
+  auctionOriginalShowPage("sellerLoad");
   const groupUrl=new URL(location.href);
   groupUrl.searchParams.set("page","clivia-group");
   groupUrl.searchParams.set("group",String(group.id));
@@ -14156,6 +14165,7 @@ window.selectedCliviaGroupId = group.id;
 window.selectedCliviaGroupName = group.group_name;
   document.getElementById("sellerLoadGrid").style.display = "none";
   document.getElementById("groupAuctionPanel").style.display = "block";
+  document.getElementById("cliviaCarryForwardFooter").style.display = "none";
 
   const groupNameField = document.getElementById("cliviaGroupName");
 
@@ -19401,7 +19411,7 @@ const AUCTION_ROUTE_MAP = Object.freeze({
   "clivia-group-register": () => openCliviaGroupRegistration(),
   "clivia-group": () => {
     const id=new URLSearchParams(location.search).get("group");
-    showPage("sellerLoad");
+    auctionOriginalShowPage("sellerLoad");
     if(id) void openSelectedCliviaGroup(id);
     else void openMyCliviaGroups();
   },
