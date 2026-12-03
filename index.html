@@ -18457,7 +18457,7 @@ if(amount<required){
       // A competing bid can arrive between the final browser refresh and the
       // server's row lock. Refresh the authoritative price, never resubmit or
       // silently increase the amount the member confirmed.
-      if(/Invalid bid amount/i.test(serverMessage) && lot.supabaseDisplayOnly){
+      if(/Invalid bid (amount|increment)/i.test(serverMessage) && lot.supabaseDisplayOnly){
         try{
           const {data:changedLot,error:changedError}=await cliviaSupabase
             .from("lots")
