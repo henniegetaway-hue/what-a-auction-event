@@ -3232,7 +3232,7 @@ window.addEventListener("load", function(){
   <!-- LOAD SECOND -->
   <button id="navCliviaLoad"
           type="button"
-          onclick="window.location.href='https://whatauction.top/?page=clivia-load'"
+          onclick="if(matchMedia('(max-width: 768px)').matches){openNormalCliviaLoading()}else{window.location.href='https://whatauction.top/?page=clivia-load'}"
           style="background:#111;color:white;border:2px solid #ffd700;border-radius:6px;height:40px !important;min-height:40px !important;box-sizing:border-box;">
       🌸 LOAD
   </button>
@@ -4380,7 +4380,7 @@ KEEP BUTTONS ALIGNED IN ONE HORIZONTAL ROW.
         type="button"
         class="accountBtn"
         style="width:150px;min-height:40px;background:#ffcc80;color:#111;"
-        onclick="window.location.href='https://whatauction.top/?page=clivia-load'">
+        onclick="if(matchMedia('(max-width: 768px)').matches){openNormalCliviaLoading()}else{window.location.href='https://whatauction.top/?page=clivia-load'}">
   LOAD HERE
 </button>
 
@@ -7232,7 +7232,7 @@ nav #navLive.active:hover {
     <div class="cliviaTopShare" aria-label="Invite friends and partners">
       <div class="cliviaTopShareIcons">
         <a id="cliviaTopShareWhatsApp" class="cliviaTopShareCircle cliviaTopWhatsApp" href="https://api.whatsapp.com/send?text=https%3A%2F%2Fwhatauction.top%2F" target="_blank" rel="noopener noreferrer" title="Share Clivia Auctions on WhatsApp" aria-label="Share on WhatsApp"><img src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/whatsapp.svg" alt="" width="18" height="18" style="filter:brightness(0) invert(1)"></a>
-        <a id="cliviaTopShareFacebook" class="cliviaTopShareCircle cliviaTopFacebook" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fwhatauction.top%2F" target="_blank" rel="noopener noreferrer" title="Share Clivia Auctions on Facebook" aria-label="Share on Facebook"><img src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/facebook.svg" alt="" width="18" height="18" style="filter:brightness(0) invert(1)"></a>
+        <a id="cliviaTopShareFacebook" class="cliviaTopShareCircle cliviaTopFacebook" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fwhatauction.top%2Fclivia-load.html" target="_blank" rel="noopener noreferrer" title="Share Clivia Auctions on Facebook" aria-label="Share on Facebook"><img src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/facebook.svg" alt="" width="18" height="18" style="filter:brightness(0) invert(1)"></a>
         <button type="button" id="cliviaTopShareMore" class="cliviaTopShareCircle cliviaTopWorld" title="Share to other apps or copy link" aria-label="Share to other apps or copy link"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1 -4 10 15.3 15.3 0 0 1 -4 -10z"/></svg></button>
       </div>
       <span class="cliviaTopShareCaption">INVITE FRIENDS AND PARTNERS</span>
@@ -14141,10 +14141,24 @@ async function cliviaVerifiedGroupUser(){
   try{return await cliviaGroupSessionCheck;}finally{cliviaGroupSessionCheck=null;}
 }
 async function cliviaGroupSignIn(groupId=null){
+  // Recheck after mobile navigation before showing a sign-in dialog.
+  if(matchMedia("(max-width: 768px)").matches){
+    try {
+      const verified=await cliviaVerifiedGroupUser();
+      if(verified){
+        closeCliviaLoginPopup();
+        if(groupId) return openSelectedCliviaGroup(groupId);
+        return openMyCliviaGroups();
+      }
+    } catch(error){
+      alert("Unable to verify your existing session. Please retry when connected.");
+      return;
+    }
+  }
   window.cliviaResumeGroupAfterSignIn={groupId};
   auctionOriginalShowPage("register");
   await showRegisteredBidder();
-  const msg=document.getElementById("bidderLoginMsg");
+  const msg=document.getElementById("bidderLoginMessage");
   if(msg) msg.textContent="Sign in once in this browser to open your group. Your registered account is not lost.";
 }
 async function openSelectedCliviaGroup(groupId, groupName){
@@ -17175,7 +17189,7 @@ const seller=(state.sellers||[]).find(s=>s.id===lot.sellerId);
 
 function nextBid(lot){
   const auction=(state.auctions||[]).find(a=>a.id===lot.auctionId);
-  const increment=auction && auction.currency==="EUR" ? 5 : 100;
+  const increment=auction && auction.currency==="EUR" ? 5 : 50;
   // For published cloud lots, use the authoritative current_bid fetched from
   // Supabase; browser-stored bid arrays may be missing or out of date.
   if(lot.supabaseDisplayOnly){
@@ -17867,7 +17881,7 @@ for(let i=0;i<samplesNeeded;i++){
              alt="Sample Clivia flower"
              style="width:100%;height:100%;object-fit:cover;opacity:0.35;">
 
-       <div class="sampleLoadHere" onclick="window.location.href='https://whatauction.top/?page=clivia-load'" style="
+       <div class="sampleLoadHere" onclick="if(matchMedia('(max-width: 768px)').matches){openNormalCliviaLoading()}else{window.location.href='https://whatauction.top/?page=clivia-load'}" style="
           position:absolute;
           inset:0;
           display:flex;
@@ -18032,7 +18046,7 @@ ${
 
   <!-- LOAD BUTTON ON RIGHT SIDE -->
   <button type="button"
-    onclick="window.location.href='https://whatauction.top/?page=clivia-load'"
+    onclick="if(matchMedia('(max-width: 768px)').matches){openNormalCliviaLoading()}else{window.location.href='https://whatauction.top/?page=clivia-load'}"
     style="
       margin-left:auto;
       background:#263b2b;
@@ -18175,7 +18189,10 @@ async function placeBid(lotId){
   // using browser fields. The authenticated Supabase transaction verifies
   // LIVE status, lot OPEN status, and the effective close time atomically.
   // A local LOADING / unscheduled auction is not eligible for live bids.
-  if(String(auction.status||"").toUpperCase()!=="LIVE"){
+  const auctionPhase=String(auction.status||"").toUpperCase();
+  const isPrebid=["LOADING","PREBID"].includes(auctionPhase);
+  const expectedStatus=isPrebid?"PREBID":"OPEN";
+  if(!isPrebid && auctionPhase!=="LIVE"){
     alert("Live bidding is not open for this auction. No bid was placed.");
     return;
   }
@@ -18271,14 +18288,14 @@ if(
       alert("Unable to refresh this plant's live price. No bid was placed.");
       return;
     }
-    if(String(freshLot.status||"").toUpperCase()!=="OPEN"){
-      alert("This plant is not open for live bidding. No bid was placed.");
+    if(String(freshLot.status||"").toUpperCase()!==expectedStatus){
+      alert("This plant is not open for bidding. No bid was placed.");
       return;
     }
-    // The live Clivia auction requires R100 steps. Never show a R100
+    // The live Clivia auction requires R50 steps. Never show a R50
     // confirmation while the server would validate a different increment.
-    if(Number(freshLot.minimum_increment)!==100){
-      alert("This plant's server bidding increment is not R100. The auction administrator must correct it before live bidding. No bid was placed.");
+    if(Number(freshLot.minimum_increment)!==50){
+      alert("This plant's server bidding increment is not R50. The auction administrator must correct it before live bidding. No bid was placed.");
       return;
     }
     // Keep the browser lot in sync with the verified server row. Without
@@ -18294,7 +18311,7 @@ if(
     return;
   }
   // Members may offer more than the minimum. The server remains authoritative.
-  const increment = auction.currency === "EUR" ? 5 : 100;
+  const increment = auction.currency === "EUR" ? 5 : 50;
   const enteredBid = prompt(
     "MINIMUM BID: R" + required.toLocaleString("en-ZA") +
     "\nEnter your bid amount (R" + increment + " steps):",
@@ -18324,7 +18341,7 @@ const confirmed = confirm(
 if (!confirmed) {
   return;
 }
-  const bidStep=100;
+  const bidStep=50;
   // Capacity and exposure must come from the authenticated database, not
   // cached lots or browser-editable bidder records. The server transaction
   // remains the final authority and may reject the bid after this preview.
@@ -18343,8 +18360,8 @@ if (!confirmed) {
   }
 
 // Validate the bid increase rather than requiring the total bid to be
-// divisible by R100. A valid opening price need not be a multiple of R100.
-// An opening price is not an existing bid. Requiring an extra R100
+// divisible by R50. A valid opening price need not be a multiple of R50.
+// An opening price is not an existing bid. Requiring an extra R50
 // on an unbid lot incorrectly prevents the first valid opening bid.
 const previousHighest=lot.supabaseDisplayOnly
   ? (lot.currentBidderId != null ? Math.max(0,Number(lot.currentBid)||0) : 0)
@@ -18368,8 +18385,8 @@ if(amount<required){
   // Browser-only lot IDs are not authoritative database identifiers.
   // A published lot must have a real server ID and be OPEN for live bids.
   // The database independently rechecks these values within its transaction.
-  if(lot.supabaseDisplayOnly && String(lot.status||"").toUpperCase()!=="OPEN"){
-    alert("This plant is not open for live bidding. No bid was placed.");
+  if(lot.supabaseDisplayOnly && String(lot.status||"").toUpperCase()!==expectedStatus){
+    alert("This plant is not open for bidding. No bid was placed.");
     return;
   }
   if(!Number.isSafeInteger(serverLotId) || serverLotId<=0){
@@ -18388,12 +18405,12 @@ if(amount<required){
       alert("Unable to confirm the latest plant price. No bid was placed.");
       return;
     }
-    if(String(latestLot.status||"").toUpperCase()!=="OPEN"){
+    if(String(latestLot.status||"").toUpperCase()!==expectedStatus){
       alert("This plant has closed for bidding. No bid was placed.");
       return;
     }
-    if(Number(latestLot.minimum_increment)!==100){
-      alert("The server bidding increment changed or is not R100. No bid was submitted.");
+    if(Number(latestLot.minimum_increment)!==50){
+      alert("The server bidding increment changed or is not R50. No bid was submitted.");
       return;
     }
     const latestStart=Number(latestLot.starting_bid);
@@ -18404,8 +18421,8 @@ if(amount<required){
       return;
     }
     const latestRequired=latestLot.current_bidder_id == null
-      ? latestStart : Math.max(latestStart,latestHighest+100);
-    if(amount<latestRequired || (amount-latestRequired)%100!==0){
+      ? latestStart : Math.max(latestStart,latestHighest+50);
+    if(amount<latestRequired || (amount-latestRequired)%50!==0){
       lot.startBid=latestStart;
       lot.currentBid=latestHighest;
       lot.currentBidderId=latestLot.current_bidder_id;
@@ -18431,8 +18448,8 @@ if(amount<required){
   // Do not check it again here: doing so rejects every valid numeric lot.
   try{
     const {data:bidId,error:bidError}=await cliviaSupabase.rpc(
-      "place_clivia_bid_transaction",
-      {p_auth_user_id:user.id,p_lot_id:serverLotId,p_amount:amount}
+      isPrebid ? "clivia_place_open_prebid" : "place_clivia_bid_transaction",
+      isPrebid ? {p_lot_id:serverLotId,p_amount:amount} : {p_auth_user_id:user.id,p_lot_id:serverLotId,p_amount:amount}
     );
     if(bidError){
       const serverMessage=String(bidError.message||"Unknown error");
@@ -24593,7 +24610,7 @@ document.addEventListener('DOMContentLoaded',function(){
   const wa=document.getElementById('cliviaTopShareWhatsApp');
   const fb=document.getElementById('cliviaTopShareFacebook');
   if(wa)wa.href='https://api.whatsapp.com/send?text='+encodeURIComponent('Join me at Clivia Auctions: '+link);
-  if(fb)fb.href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(link);
+  if(fb)fb.href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent('https://whatauction.top/clivia-load.html');
   document.getElementById('cliviaTopShareMore')?.addEventListener('click',async function(){
     try{if(navigator.share){await navigator.share({title:'Clivia Auctions',url:link});return;}}
     catch(e){if(e && e.name==='AbortError')return;}
