@@ -10905,32 +10905,24 @@ async function openSellerLoadFromLot(auctionId, rowKey){
 async function openSellerSpaces(){
 
   let user;
-
   try {
-
-    const {data,error} =
-      await cliviaSupabase.auth.getUser();
-
-    if(error) throw error;
-
-    user = data?.user;
-
+    user = await cliviaVerifiedGroupUser();
   } catch(error){
-
     console.error("Account check failed:",error);
-    window.cliviaResumeSellerLoadAfterSignIn = true;
-    showPage("register");
-    await showRegisteredBidder();
-    return;
+    if(error?.name !== "AuthSessionMissingError" && error?.status !== 401 && error?.status !== 403){
+      alert("Unable to verify your existing session. Please try again when connected.");
+      return;
+    }
   }
-
-  // VISITOR OR UNCONFIRMED EMAIL
   if(!user || !user.email_confirmed_at){
     window.cliviaResumeSellerLoadAfterSignIn = true;
     showPage("register");
     await showRegisteredBidder();
     return;
   }
+  closeCliviaLoginPopup();
+  window.cliviaResumeSellerLoadAfterSignIn=false;
+  document.getElementById("bidderLoginBox")?.removeAttribute("data-seller-login-pending");
 
   // Resolve registration from the shared database, not browser-only state.
   const [bidderResult, sellerResult] = await Promise.all([
@@ -14975,6 +14967,13 @@ button.style.color = "#000";
 document.getElementById("normalCliviaLoadBtn").style.color = "#fff";        
 }   
 function openNormalCliviaLoading(){
+  // Leaving registration must close any stale sign-in dialog, not sign out.
+  closeCliviaLoginPopup();
+  window.cliviaResumeSellerLoadAfterSignIn=false;
+  window.cliviaResumeGroupAfterSignIn=null;
+  document.getElementById("bidderLoginBox")?.removeAttribute("data-seller-login-pending");
+  const overlay=document.getElementById("cliviaAccountOverlay");
+  if(overlay) overlay.style.display="none";
   showPage("sellerLoad");
   restoreNormalCliviaBranding();
   document.getElementById("myCliviaGroupsDropdown")?.remove();
@@ -15438,9 +15437,18 @@ if(newAccountButton){
   const loginBox =
     document.getElementById("bidderLoginBox");
 
- if(loginBox) loginBox.style.display = "none";
+ closeCliviaLoginPopup();
 
 await updateRegistrationAccountButtons();
+
+if(window.cliviaResumeGroupAfterSignIn){
+  const pending=window.cliviaResumeGroupAfterSignIn;
+  window.cliviaResumeGroupAfterSignIn=null;
+  showPage("sellerLoad");
+  if(pending.groupId) await openSelectedCliviaGroup(pending.groupId);
+  else await openMyCliviaGroups();
+  return;
+}
 
 if(window.cliviaResumeSellerLoadAfterSignIn){
   window.cliviaResumeSellerLoadAfterSignIn=false;
