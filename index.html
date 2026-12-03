@@ -14163,21 +14163,26 @@ function unlockBidderAccount(){
   bidderAccountUnlocked = true;
   bidderAccountLastActivity = Date.now();
 }
-     async function openSelectedCliviaGroup(groupId, groupName){
-
-  const { data: authData, error: authError } =
-    await cliviaSupabase.auth.getUser();
-
-if(authError || !authData?.user){
-  openCliviaVisitorRegistration();
-  return;
+async function cliviaVerifiedGroupUser(){
+  const {data: sessionData, error: sessionError}=await cliviaSupabase.auth.getSession();
+  if(sessionError) throw sessionError;
+  if(!sessionData?.session) return null;
+  const {data,error}=await cliviaSupabase.auth.getUser();
+  if(error) throw error;
+  return data?.user || null;
 }
-
-if(!authData.user.email_confirmed_at){
-  alert("Please confirm your email before loading plants.");
-  return;
+async function cliviaGroupSignIn(groupId=null){
+  window.cliviaResumeGroupAfterSignIn={groupId};
+  showPage("register");
+  await showRegisteredBidder();
 }
-
+async function openSelectedCliviaGroup(groupId, groupName){
+  let user;
+  try { user=await cliviaVerifiedGroupUser(); }
+  catch(e){ alert("Unable to verify your session. Please try again: "+e.message); return; }
+  if(!user){ await cliviaGroupSignIn(groupId); return; }
+  if(!user.email_confirmed_at){ alert("Please confirm your email first."); return; }
+  const authData={user};
   const { data: group, error } =
     await cliviaSupabase
       .from("clivia_groups")
@@ -14190,6 +14195,12 @@ if(!authData.user.email_confirmed_at){
     alert("You are not authorised to manage this group.");
     return;
   }
+  if(new URLSearchParams(location.search).get("page")!=="clivia-group") showPage("sellerLoad");
+  const groupUrl=new URL(location.href);
+  groupUrl.searchParams.set("page","clivia-group");
+  groupUrl.searchParams.set("group",String(group.id));
+  groupUrl.searchParams.delete("joinGroup");
+  if(groupUrl.href!==location.href) history.pushState({page:"clivia-group"},"",groupUrl);
 // Remember the selected Clivia Group
 window.selectedCliviaGroupId = group.id;
 window.selectedCliviaGroupName = group.group_name;
@@ -14924,13 +14935,12 @@ loadCliviaGroupMembers();
   return;
 }
 
-  const { data: authData, error: authError } =
-    await cliviaSupabase.auth.getUser();
-
-  if(authError || !authData?.user){
-    alert("Please sign in to your Clivia Dreamers account.");
-    return;
-  }
+  let user;
+  try { user=await cliviaVerifiedGroupUser(); }
+  catch(e){ alert("Unable to verify your session. Please try again: "+e.message); return; }
+  if(!user){ await cliviaGroupSignIn(); return; }
+  if(!user.email_confirmed_at){ alert("Please confirm your email first."); return; }
+  const authData={user};
 
   const { data: groups, error } =
     await cliviaSupabase
@@ -14944,6 +14954,7 @@ loadCliviaGroupMembers();
     return;
   }
 
+  if(groups?.length===1){ await openSelectedCliviaGroup(groups[0].id,groups[0].group_name); return; }
   dropdown = document.createElement("div");
   dropdown.id = "myCliviaGroupsDropdown";
 
@@ -14998,7 +15009,8 @@ loadCliviaGroupMembers();
   }
 
   button.style.position = "relative";
-button.appendChild(dropdown);
+button.parentElement.style.position="relative";
+button.insertAdjacentElement("afterend",dropdown);
 button.style.background = "#c0c0c0";
 button.style.color = "#000";   
  document.getElementById("normalCliviaLoadBtn").style.background = "#111";
@@ -15374,7 +15386,16 @@ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
     document.getElementById("bidderLoginBox").classList.remove("cliviaAccountPopupOpen");
     document.getElementById("bidderLoginBox").style.display = "none";
     await updateRegistrationAccountButtons();
-    if(window.cliviaResumeSellerLoadAfterSignIn){
+    if(window.cliviaResumeGroupAfterSignIn){
+  const pending=window.cliviaResumeGroupAfterSignIn;
+  window.cliviaResumeGroupAfterSignIn=null;
+  closeCliviaLoginPopup();
+  showPage("sellerLoad");
+  if(pending.groupId) await openSelectedCliviaGroup(pending.groupId);
+  else await openMyCliviaGroups();
+  return;
+}
+if(window.cliviaResumeSellerLoadAfterSignIn){
       window.cliviaResumeSellerLoadAfterSignIn=false;
       document.getElementById("bidderLoginBox")?.removeAttribute("data-seller-login-pending");
       await openSellerSpaces();
@@ -19386,6 +19407,12 @@ const AUCTION_ROUTE_MAP = Object.freeze({
   register: () => showPage("register"),
   account: () => showPage("register"),
   "clivia-load": () => showPage("sellerLoad"),
+  "clivia-group": () => {
+    const id=new URLSearchParams(location.search).get("group");
+    showPage("sellerLoad");
+    if(id) void openSelectedCliviaGroup(id);
+    else void openMyCliviaGroups();
+  },
   chats: () => showPage("cliviaChat"),
   rules: () => showPage("rules"),
   admin: () => showPage("admin"),
@@ -19412,6 +19439,7 @@ function auctionRouteUpdate(slug, replace=false){
   url.searchParams.set("page",slug);
   url.searchParams.delete("auction");
   url.searchParams.delete("lot");
+  if(slug!=="clivia-group") url.searchParams.delete("group");
   history[replace?"replaceState":"pushState"]({page:slug},"",url.pathname+url.search+url.hash);
 }
 function auctionShowStandalone(id){
