@@ -4345,7 +4345,7 @@ KEEP BUTTONS ALIGNED IN ONE HORIZONTAL ROW.
   </button>
 
   <!-- ACCOUNT DETAILS -->
-  <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
+  <div id="registrationAccountDetailsWrap" style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
 
     <button id="accountDetailsBtn"
             type="button"
@@ -4367,18 +4367,18 @@ KEEP BUTTONS ALIGNED IN ONE HORIZONTAL ROW.
 </div>
 
   <!-- CREATE YOUR OWN AUCTION -->
-  <div style="text-align:center;flex-shrink:0;">
+  <div id="registrationCreatorLoadWrap" style="text-align:center;flex-shrink:0;">
 
   <button id="creatorLoadHereBtn"
         type="button"
         class="accountBtn"
         style="width:150px;min-height:40px;background:#ffcc80;color:#111;"
-        onclick="showOwnEventPage()">
+        onclick="openSellerSpaces()">
   LOAD HERE
 </button>
 
     <div style="font-size:14px;font-weight:bold;margin-top:5px;">
-      Create Your Own Auction
+      Load your Clivia, Clivias or open a Group Auction
     </div>
 
   </div>
@@ -24588,6 +24588,22 @@ refresh();try{cliviaSupabase.auth.onAuthStateChange(()=>{setTimeout(refresh,0);}
  #pageCliviaChat #cliviaChatMessages {height:auto !important; min-height:0 !important; max-height:none !important; overflow:visible !important; overscroll-behavior:auto !important;}
  #pageCliviaChat > #cliviaAdvicePanel {position:static !important; height:auto !important; max-height:none !important; overflow:visible !important;}
 }
+</style>
+<style id="compactPhoneRegistrationButtons">
+@media (max-width: 600px) {
+ #pageRegister #registrationMainPanel #registrationButtonRow {display:flex !important; flex-wrap:nowrap !important; gap:5px !important; width:100% !important; max-width:100% !important; justify-content:center !important; align-items:flex-start !important; box-sizing:border-box !important;}
+ #pageRegister #registrationMainPanel #registrationButtonRow > div:empty {display:none !important;}
+ #pageRegister #registrationMainPanel #registrationButtonRow > div,
+ #pageRegister #registrationMainPanel #registrationButtonRow > button {flex:1 1 0 !important; min-width:0 !important; max-width:100% !important;}
+ #pageRegister #registrationMainPanel #registrationButtonRow button {width:100% !important; min-width:0 !important; max-width:100% !important; height:auto !important; min-height:38px !important; padding:5px 3px !important; font-size:10px !important; line-height:1.15 !important; white-space:normal !important; overflow-wrap:normal !important; box-sizing:border-box !important; border-radius:8px !important;}
+ #pageRegister #registrationMainPanel #registrationButtonRow > div > div {width:100% !important; max-width:100% !important; font-size:10px !important; line-height:1.2 !important; margin-top:4px !important; text-align:center !important;}
+}
+</style>
+<style id="registrationLoadOnly">
+#pageRegister #registrationButtonRow > #newBidderBtn,
+#pageRegister #registrationButtonRow > #registrationAccountDetailsWrap,
+#pageRegister #registrationButtonRow > div:empty {display:none !important;}
+#pageRegister #registrationButtonRow > #registrationCreatorLoadWrap {flex:0 1 180px !important; max-width:100% !important; margin:0 auto;}
 </style>
 </body>
 </html>
