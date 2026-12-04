@@ -12731,9 +12731,9 @@ async function fetchMyCliviaPlantsFromSupabase() {
 
   const user = authData?.user;
 
-  if (authError || !user || !user.email_confirmed_at) {
-    throw new Error("Please sign in with your confirmed account.");
-  }
+  if (authError && authError.name !== "AuthSessionMissingError") throw authError;
+  if (!user) return {signInRequired:true};
+  if (!user.email_confirmed_at) return {emailConfirmationRequired:true};
 
   const { data: sellers, error: sellerError } =
     await cliviaSupabase
@@ -12767,6 +12767,10 @@ window.addEventListener("DOMContentLoaded", renderMyAuctionPlants);
 // Read the authenticated seller's actual saved lots rather than relying only
 // on the page's temporary state (which can be empty on mobile or after reload).
 let sellerPlantsRequestVersion=0;
+function showSellerPlantsSignIn(box){
+  box.innerHTML='<p>Sign in to view your auction plants.</p><button type="button" class="goldBtn">SIGN IN</button>';
+  box.querySelector('button').addEventListener('click',cliviaShowSellerSignIn);
+}
 async function refreshMyPublishedCliviaPlants(){
   const requestVersion=++sellerPlantsRequestVersion;
   const box=document.getElementById('myAuctionPlantsGrid');
@@ -12774,13 +12778,25 @@ async function refreshMyPublishedCliviaPlants(){
   try {
     const result=await fetchMyCliviaPlantsFromSupabase();
     if(requestVersion!==sellerPlantsRequestVersion) return;
+    if(result.signInRequired){
+      showSellerPlantsSignIn(box);
+      return;
+    }
+    if(result.emailConfirmationRequired){
+      box.textContent='Confirm your email address to view your auction plants.';
+      return;
+    }
     // Check against the account used for the original database request.
     // Comparing two new sessions here would miss a rapid account switch.
     const {data:currentAuth,error:currentAuthError}=await cliviaSupabase.auth.getUser();
     if(requestVersion!==sellerPlantsRequestVersion) return;
-    if(currentAuthError || !currentAuth?.user?.email_confirmed_at ||
-       currentAuth.user.id !== result.userId){
-      box.textContent='Sign in with your confirmed account to see your plants.';
+    if(currentAuthError?.name !== "AuthSessionMissingError" && currentAuthError) throw currentAuthError;
+    if(!currentAuth?.user){
+      showSellerPlantsSignIn(box);
+      return;
+    }
+    if(currentAuth.user.id !== result.userId || !currentAuth.user.email_confirmed_at){
+      box.textContent='Checking your current account. Reopen Clivia Loading to refresh your plants.';
       return;
     }
     const lots=Array.isArray(result.lots)?result.lots:[];
@@ -12812,7 +12828,7 @@ async function refreshMyPublishedCliviaPlants(){
   } catch(err) {
     if(requestVersion!==sellerPlantsRequestVersion) return;
     console.warn('Unable to refresh seller plants:',err);
-    box.innerHTML='<p>Unable to load saved plants. Check your sign-in and database access.</p><button type="button" class="goldBtn" id="retrySellerPlantsBtn">RETRY LOADING PLANTS</button>';
+    box.innerHTML='<p>Unable to load saved plants right now. Please try again.</p><button type="button" class="goldBtn" id="retrySellerPlantsBtn">RETRY LOADING PLANTS</button>';
     box.querySelector('#retrySellerPlantsBtn')?.addEventListener('click',refreshMyPublishedCliviaPlants);
   }
 }
@@ -12823,7 +12839,7 @@ cliviaSupabase.auth.onAuthStateChange((event)=>{
   if(event==='SIGNED_OUT'){
     ++sellerPlantsRequestVersion;
     const box=document.getElementById('myAuctionPlantsGrid');
-    if(box) box.textContent='Sign in to view your auction plants.';
+    if(box) showSellerPlantsSignIn(box);
   } else if(['SIGNED_IN','USER_UPDATED','INITIAL_SESSION'].includes(event)){
     setTimeout(refreshMyPublishedCliviaPlants,0);
   }
