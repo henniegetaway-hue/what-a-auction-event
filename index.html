@@ -15360,6 +15360,7 @@ setInterval(() => {
 }, 30000);
 
 let cliviaPrebidLotAfterSignIn = null;
+let cliviaReturnToChatAfterSignIn = false;
 async function showCliviaPrebidSignIn(lotId){
   window.cliviaResumeSellerLoadAfterSignIn = false;
   window.cliviaResumeGroupAfterSignIn = null;
@@ -15420,6 +15421,13 @@ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
 
   if(!loginData.user.email_confirmed_at){
     if(msg) msg.textContent = "Please confirm your email first.";
+    return;
+  }
+
+  if(cliviaReturnToChatAfterSignIn){
+    closeCliviaLoginPopup();
+    showPage("cliviaChat");
+    document.getElementById("cliviaChatText")?.focus();
     return;
   }
 
@@ -15557,6 +15565,7 @@ if(msg) msg.textContent = "Signed in successfully to Clivia Dreamers.";
 
 function closeCliviaLoginPopup(){
   cliviaPrebidLotAfterSignIn = null;
+  cliviaReturnToChatAfterSignIn = false;
   const box=document.getElementById("bidderLoginBox");
   if(box){box.classList.remove("cliviaAccountPopupOpen");box.style.display="none";}
   const password=document.getElementById("bidderLoginPassword");
@@ -23519,12 +23528,33 @@ function previewCliviaChatSelection(input) {
   box.append(clear);
 }
 
+function showCliviaChatSignIn(status){
+  if(!status) return;
+  status.textContent = "Sign in to your Clivia account to send your message. ";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "goldBtn";
+  button.textContent = "SIGN IN";
+  button.addEventListener("click", async () => {
+    cliviaPrebidLotAfterSignIn = null;
+    window.cliviaResumeSellerLoadAfterSignIn = false;
+    window.cliviaResumeGroupAfterSignIn = null;
+    cliviaReturnToChatAfterSignIn = true;
+    auctionOriginalShowPage("register");
+    await showRegisteredBidder();
+  });
+  status.append(button);
+}
+
 async function submitCliviaChatMessage() {
   const status = document.getElementById("cliviaChatStatus");
   const button = document.getElementById("cliviaSendMessageBtn");
   if (button?.disabled) return;
   
-  const message = document.getElementById("cliviaChatText")?.value.trim();
+  const composer = document.getElementById("cliviaChatText");
+  const draft = composer?.value || "";
+  const message = draft.trim();
+  const replyParent = cliviaReplyParent;
 
   if (status) status.textContent = "";
   if (document.getElementById("cliviaChatPhotos")?.files.length) {
@@ -23550,9 +23580,13 @@ async function submitCliviaChatMessage() {
     const { data, error } =
       await cliviaSupabase.auth.getUser();
 
-    if (error || !data?.user || !data.user.email_confirmed_at) {
-      if (status) status.textContent =
-        "Please sign in to your verified Clivia Dreamers account.";
+    if (error && error.name !== "AuthSessionMissingError") throw error;
+    if (!data?.user) {
+      showCliviaChatSignIn(status);
+      return;
+    }
+    if (!data.user.email_confirmed_at) {
+      if (status) status.textContent = "Confirm your email address before sending a message.";
       return;
     }
 
@@ -23589,7 +23623,7 @@ if (nameInput) { nameInput.value = registeredName; nameInput.readOnly = true; }
           body: {
             chat_name: registeredName,
             message_text: message,
-            parent_message_id: cliviaReplyParent === null ? null : Number(cliviaReplyParent),
+            parent_message_id: replyParent === null ? null : Number(replyParent),
             photo_urls: []
           }
         }
@@ -23608,8 +23642,10 @@ if (nameInput) { nameInput.value = registeredName; nameInput.readOnly = true; }
       "Message could not be submitted.";
 
     if (result?.accepted && ["PENDING", "APPROVED"].includes(result?.status)) {
-      document.getElementById("cliviaChatText").value = "";
-      clearCliviaReply();
+      if(composer.value === draft && cliviaReplyParent === replyParent){
+        composer.value = "";
+        clearCliviaReply();
+      }
       try { await loadCliviaChatMessages(); } catch (refreshError) { console.error("Chat refresh failed:", refreshError); }
     }
   } catch (error) {
