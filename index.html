@@ -15394,6 +15394,15 @@ setInterval(() => {
   }
 }, 30000);
 
+let cliviaPrebidLotAfterSignIn = null;
+async function showCliviaPrebidSignIn(lotId){
+  window.cliviaResumeSellerLoadAfterSignIn = false;
+  window.cliviaResumeGroupAfterSignIn = null;
+  cliviaPrebidLotAfterSignIn = lotId;
+  auctionOriginalShowPage("register");
+  await showRegisteredBidder();
+}
+
 async function signInCliviaBidder(){
 
   const signInButton = document.querySelector('#bidderLoginBox button[onclick="signInCliviaBidder()"]');
@@ -15457,6 +15466,10 @@ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
   );
 
   if(!bidder){
+    if(cliviaPrebidLotAfterSignIn !== null){
+      if(msg) msg.textContent = "Signed in. A linked Clivia bidder registration is required to pre-bid.";
+      return;
+    }
     // Authentication succeeded. Do not turn a missing bidder profile into a failed sign-in.
     // Seller loading is authorized independently using the authenticated seller row.
     if(msg) msg.textContent = "Signed in. Bidder profile not linked; seller loading can still be checked.";
@@ -15535,9 +15548,16 @@ if(newAccountButton){
   const loginBox =
     document.getElementById("bidderLoginBox");
 
+ const prebidLotId = cliviaPrebidLotAfterSignIn;
  closeCliviaLoginPopup();
 
 await updateRegistrationAccountButtons();
+
+if(prebidLotId !== null){
+  showPage("live");
+  requestAnimationFrame(() => document.getElementById("lot-" + prebidLotId)?.scrollIntoView({block:"center"}));
+  return;
+}
 
 if(window.cliviaResumeGroupAfterSignIn){
   const pending=window.cliviaResumeGroupAfterSignIn;
@@ -15571,6 +15591,7 @@ if(msg) msg.textContent = "Signed in successfully to Clivia Dreamers.";
 }
 
 function closeCliviaLoginPopup(){
+  cliviaPrebidLotAfterSignIn = null;
   const box=document.getElementById("bidderLoginBox");
   if(box){box.classList.remove("cliviaAccountPopupOpen");box.style.display="none";}
   const password=document.getElementById("bidderLoginPassword");
@@ -18228,7 +18249,14 @@ async function placeBid(lotId){
   }
   const bidder=(state.bidders||[]).find(b=>String(b.id)===String(state.selectedBidderId));
    if(!lot){ alert("Plant not found. No bid has been placed."); return; }
-  if(!bidder){ alert("Please sign in or register before bidding."); showPage("register"); return; }
+  if(!bidder){
+    if(isPrebid) await showCliviaPrebidSignIn(lotId);
+    else {
+      alert("Please sign in or register before bidding.");
+      showPage("register");
+    }
+    return;
+  }
   // Do not decide ownership using cached seller names or email addresses.
   // The server verifies the authenticated user's ownership of the actual lot.
  // Verify the bidder's existing Supabase login
@@ -18243,8 +18271,11 @@ if(
   !user.email_confirmed_at ||
   String(bidder.authUserId||"") !== String(user.id)
 ){
-  alert("Please sign in to your registered account before bidding.");
-  showPage("register");
+  if(isPrebid) await showCliviaPrebidSignIn(lotId);
+  else {
+    alert("Please sign in to your registered account before bidding.");
+    showPage("register");
+  }
   return;
 }
   // International eligibility and payment are checked against current
