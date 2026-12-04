@@ -9336,9 +9336,10 @@ if(siteLogo){
 
 
 async function openCreatorRegistration(){
-
+  const creatorNavigationToken = window.__creatorNavigationToken || 0;
   const { data, error } =
     await auctionSupabase.auth.getUser();
+  if(creatorNavigationToken !== (window.__creatorNavigationToken || 0)) return;
 
   
 if(!error && data?.user){
@@ -10061,6 +10062,12 @@ function showPage(page){
     return;
   }
 
+  if(page === "cliviaChat"){
+    window.__creatorNavigationToken = (window.__creatorNavigationToken || 0) + 1;
+  } else if(document.title === "Clivia Dreamers Chats"){
+    setCliviaSEO();
+  }
+
   if(page === "sellerLoad"){
     renderMyAuctionPlants();
   }      
@@ -10216,6 +10223,7 @@ if(selectedPage){
   selectedPage.classList.remove("hidden");
 }
 if(page === "cliviaChat") {
+  setCliviaChatsHeader();
   refreshCliviaChatProfile();
   loadCliviaChatMessages();
 }
@@ -10225,7 +10233,7 @@ const mainAuctionFooter =
 
 if(mainAuctionFooter){
   mainAuctionFooter.style.display =
-    page === "register" ? "none" : "";
+    page === "register" || page === "cliviaChat" ? "none" : "";
 }
 // Show the Clivia-only carry-forward notice on Clivia pages, not Rules or creator pages.
 const carryForwardNotice = document.getElementById("cliviaCarryForwardFooter");
@@ -11149,7 +11157,37 @@ function saveSellerBankPhoneChange(){
 
   alert(state.settings.rulesVisible===false ? "Rules are now hidden." : "Rules are now visible.");
 }
+function setCliviaChatsHeader(){
+  document.body.classList.remove("ownEventMode");
+  document.getElementById("siteBody")?.style.removeProperty("background");
+  document.title = "Clivia Dreamers Chats";
+
+  const labels = {
+    siteBrandName: "Clivia Dreamers Chats",
+    siteBrandTagline: "Where Clivia Friends Meet",
+    auctionTitleTop: "",
+    nextAuctionTop: "",
+    auctionStatus: "CHATS"
+  };
+  for(const [id, text] of Object.entries(labels)){
+    const element = document.getElementById(id);
+    if(element) element.textContent = text;
+  }
+
+  const logo = document.getElementById("siteLogo");
+  if(logo){
+    logo.src = "new logo.png";
+    logo.alt = "Clivia Dreamers logo";
+  }
+}
+
 function updateHeader(){
+  const chat = document.getElementById("pageCliviaChat");
+  if(chat && !chat.classList.contains("hidden")){
+    setCliviaChatsHeader();
+    return;
+  }
+
   const eventLanding = document.getElementById("pageEventSampleLanding");
   if (eventLanding && !eventLanding.classList.contains("hidden") && document.body.classList.contains("ownEventMode")) {
     setOwnEventHeader();
