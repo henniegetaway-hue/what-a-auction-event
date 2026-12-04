@@ -12284,9 +12284,19 @@ async function publishSellerLot(){
   cliviaPlantPublishInProgress = true;
   try {
     return await publishSellerLotInternal();
+  } catch (error) {
+    console.error("Clivia publishing could not finish:", error);
+    if(msg) msg.textContent = "Publishing could not finish. Check My Loaded Auction Plants before trying again.";
   } finally {
     cliviaPlantPublishInProgress = false;
   }
+}
+
+function selectCliviaPublishingSeller(records, selectedId, rememberedId){
+  const sellers = records || [];
+  if(selectedId) return sellers.find(seller => String(seller.id) === String(selectedId));
+  return sellers.find(seller => String(seller.id) === String(rememberedId)) ||
+    (sellers.length === 1 ? sellers[0] : undefined);
 }
 
 async function publishSellerLotInternal(){
@@ -12334,21 +12344,6 @@ const terms =
   document.getElementById("sellerLotTerms")?.checked;
 
   const msg = document.getElementById("sellerLotMsg");
- const sellerSelectId =
-  document.getElementById("sellerSelect")?.value || "";
-
-const activeSellerId =
-  state.selectedSellerId || sellerSelectId;
-
-const seller = (state.sellers || []).find(
-  s => s.id === activeSellerId
-);
-
-if (!seller) {
-  if (msg) msg.textContent = "Please select your registered seller account.";
-  return;
-}
-
 const { data: sellerAuthData, error: sellerAuthError } =
   await cliviaSupabase.auth.getUser();
 
@@ -12364,23 +12359,26 @@ if (
   return;
 }
 
-/* VERIFY SELLER AGAINST SUPABASE */
+const sellerSelectId = document.getElementById("sellerSelect")?.value || "";
+const { data: sellerRecords, error: verifySellerError } = await cliviaSupabase
+  .from("sellers")
+  .select("id, auth_user_id")
+  .eq("auth_user_id", signedInSeller.id);
 
-const { data: verifiedSeller, error: verifySellerError } =
-  await cliviaSupabase
-    .from("sellers")
-    .select("id, auth_user_id")
-    .eq("id", activeSellerId)
-    .eq("auth_user_id", signedInSeller.id)
-    .maybeSingle();
-
-if (verifySellerError || !verifiedSeller) {
-  if (msg) {
-    msg.textContent =
-      "Seller verification failed. Please sign in with your registered seller account.";
-  }
+if (verifySellerError) {
+  if (msg) msg.textContent = "Could not check your seller account. Please try again.";
   return;
 }
+
+const verifiedSeller = selectCliviaPublishingSeller(sellerRecords, sellerSelectId, state.selectedSellerId);
+if (!verifiedSeller) {
+  if (msg) msg.textContent = sellerRecords?.length
+    ? "Please select a seller account linked to your Clivia sign-in."
+    : "Your Clivia sign-in has no linked seller account. Open seller registration before publishing.";
+  return;
+}
+
+const seller = (state.sellers || []).find(s => String(s.id) === String(verifiedSeller.id));
 
     if(!startRow){
   if(msg) msg.innerHTML = "<b>Please select a Starting Bid Row.</b>";
@@ -12534,8 +12532,8 @@ const { error: photoUploadError } =
 
 
 if(photoUploadError){
-  if(msg) msg.innerHTML =
-    "<b>Main Photo could not be uploaded:</b> " + photoUploadError.message;
+  if(msg) msg.textContent =
+    "Main photo could not be uploaded: " + photoUploadError.message;
   return;
 }
 
@@ -12590,7 +12588,7 @@ if (photo2) {
 }
   
 
- const exportEligible = seller.exporterApproved === true;
+ const exportEligible = seller?.exporterApproved === true;
 
 const listingCurrency =
   selectedAuction.currency === "EUR" ? "EUR" : "ZAR";
@@ -12601,7 +12599,7 @@ const listingFee =
 const newLot = {
   id: stablePlantId,
   auctionId: selectedAuction.id,
-  sellerId: seller.id,
+  sellerId: verifiedSeller.id,
 
   exportEligible: exportEligible,
 
@@ -12648,6 +12646,10 @@ if (!Number.isInteger(confirmedLotNumber) || confirmedLotNumber < 1) {
 }
 
 newLot.lotNumber = confirmedLotNumber;
+newLot.supabaseLotId = savedLot.id;
+newLot.supabaseSellerId = verifiedSeller.id;
+newLot.sharedPublished = true;
+newLot.status = savedLot.status;
 } catch (error) {
   console.error("Clivia plant publishing failed:", error);
 
