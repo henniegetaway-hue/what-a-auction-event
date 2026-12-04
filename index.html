@@ -9298,7 +9298,7 @@ if(bidder && keepOwnerUnlocked){
    const siteLogo=document.getElementById("siteLogo");
 
 if(siteLogo){
-  siteLogo.src="WHAT-A-AUCTION-LOGO.png";
+  siteLogo.src="Colorful%20Auction%20Event%20Emblem.png";
   siteLogo.alt="What A Auction Event";
   siteLogo.style.opacity="1";
   siteLogo.style.filter="none";
@@ -11126,6 +11126,11 @@ function saveSellerBankPhoneChange(){
   alert(state.settings.rulesVisible===false ? "Rules are now hidden." : "Rules are now visible.");
 }
 function updateHeader(){
+  const eventLanding = document.getElementById("pageEventSampleLanding");
+  if (eventLanding && !eventLanding.classList.contains("hidden") && document.body.classList.contains("ownEventMode")) {
+    setOwnEventHeader();
+    return;
+  }
   const selectedAuction=(state.auctions||[]).find(a=>a.id===state.selectedAuctionId);
 
 const siteLogo=document.getElementById("siteLogo");
