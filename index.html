@@ -7280,12 +7280,40 @@ nav #navLive.active:hover {
       align-items:start;
     }
 
+    #groupPresidentLeft,
+    #cliviaShowsRight {
+      min-width:0;
+    }
+
     @media(max-width:800px){
       #groupAuctionLayout {
-        grid-template-columns:1fr;
+        grid-template-columns:minmax(0,1fr);
+      }
+
+      #cliviaGroupManagement {
+        padding:8px !important;
+        overflow-wrap:anywhere;
+      }
+
+      #cliviaGroupAuctionPreviews {
+        display:block !important;
+      }
+
+      #cliviaGroupAuctionBlocks {
+        display:grid !important;
+        grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));
+      }
+
+      #openCliviaGroupChatBtn {
+        white-space:normal;
+      }
+
+      #cliviaGroupPublishedLots {
+        grid-template-columns:minmax(0,1fr) !important;
       }
     }
- 
+  </style>
+
 <style>
 /* GROUP AUCTION — DESKTOP */
 
@@ -7348,7 +7376,7 @@ nav #navLive.active:hover {
   #cliviaShowsRight h3,
   #cliviaGroupAuctionRules h3 {
     font-size:clamp(9px, 2.7vw, 13px) !important;
-    white-space:nowrap !important;
+    white-space:normal !important;
     letter-spacing:-0.5px !important;
     line-height:1.4 !important;
     text-align:center !important;
