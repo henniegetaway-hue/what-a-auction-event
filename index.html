@@ -5021,18 +5021,7 @@ KEEP BUTTONS ALIGNED IN ONE HORIZONTAL ROW.
 <!-- CLIVIA MEMBERS COMMUNITY -->
  <script>
 function openCliviaMembersChat() {
-  document.querySelectorAll(".page").forEach(function(page) {
-    page.classList.add("hidden");
-  });
-
-  const chatPage = document.getElementById("pageCliviaChat");
-
-  if (chatPage) {
-    chatPage.classList.remove("hidden");
-    refreshCliviaChatProfile();
-    loadCliviaChatMessages();
-    window.scrollTo(0, 0);
-  }
+  showPage("cliviaChat");
 }
 </script>    
 <style>
