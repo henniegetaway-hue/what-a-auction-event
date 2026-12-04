@@ -11839,80 +11839,7 @@ function showSellerLotForm(){
     });
   }
 
-  // Restore saved seller draft
-  const savedDraft =
-    localStorage.getItem("cliviaSellerLotDraft");
-
-  if(savedDraft){
-    try{
-      const draft = JSON.parse(savedDraft);
-
-      if(auctionSelect && draft.auctionId){
-        auctionSelect.value = draft.auctionId;
-      }
-
-      if(categorySelect && draft.category){
-        categorySelect.value = draft.category;
-      }
-
-      const name =
-        document.getElementById("sellerLotName");
-
-      const breeding =
-        document.getElementById("sellerLotBreeding");
-
-      const breeder =
-        document.getElementById("sellerLotBreeder");
-
-      const description =
-        document.getElementById("sellerLotDescription");
-
-      const keywords =
-        document.getElementById("sellerLotKeywords");
-
-      const startRow =
-        document.getElementById("sellerLotStartRow");
-
-      const startBid =
-        document.getElementById("sellerLotStart");
-
-      if(name){
-        name.value = draft.name || "";
-      }
-
-      if(breeding){
-        breeding.value = draft.breeding || "";
-      }
-
-      if(breeder){
-        breeder.value = draft.breeder || "";
-      }
-
-      if(description){
-        description.value = draft.description || "";
-      }
-
-      if(keywords){
-        keywords.value = draft.keywords || "";
-      }
-
-      if(startRow){
-        startRow.value = draft.startRow || "";
-      }
-
-      if(startBid){
-        startBid.value = draft.startBid || "";
-      }
-
-      // Recalculate keywords if necessary
-      if(typeof updateSellerAIKeywords === "function"){
-        updateSellerAIKeywords();
-      }
-
-    }catch(error){
-      console.log("Could not restore seller draft:", error);
-    }
-  }
+  restoreCliviaSellerDraft();
 
   form.style.display = "block";
        
@@ -11924,6 +11851,43 @@ if(typeof renderBestSellers === "function"){
     block: "start"
   });
 }
+
+function restoreCliviaSellerDraft(){
+  try {
+    const draft = JSON.parse(localStorage.getItem("cliviaSellerLotDraft"));
+    if(!draft || typeof draft !== "object") return;
+    const fields = {
+      sellerLotAuction: "auctionId",
+      sellerLotCategory: "category",
+      sellerLotName: "name",
+      sellerLotBreeding: "breeding",
+      sellerLotBreeder: "breeder",
+      sellerLotLeaves: "leaves",
+      sellerLotOffsets: "offsets",
+      sellerLotFirstFlowered: "firstFlowered",
+      sellerLotDescription: "description",
+      sellerLotKeywords: "keywords",
+      sellerLotStartRow: "startRow"
+    };
+    for(const [id, key] of Object.entries(fields)){
+      const field = document.getElementById(id);
+      if(field && key in draft && (field.tagName !== "SELECT" ||
+         Array.from(field.options).some(option => option.value === String(draft[key])))){
+        field.value = draft[key] ?? "";
+      }
+    }
+    updateSellerLotStartBid();
+    const startBid = document.getElementById("sellerLotStart");
+    if(startBid && !startBid.readOnly && draft.startBid !== undefined) startBid.value = draft.startBid;
+    const previewBid = document.getElementById("sellerPreviewBid");
+    if(previewBid) previewBid.textContent = "Starting Bid: R" + (startBid?.value || "0");
+    const msg = document.getElementById("sellerLotMsg");
+    if(msg) msg.textContent = "Draft restored. Select your photos again if the photo fields are empty.";
+  } catch(error) {
+    console.warn("Could not restore seller draft:", error);
+  }
+}
+window.addEventListener("DOMContentLoaded", restoreCliviaSellerDraft);
 
 function renderBestSellers(){
   const box=document.getElementById("bestSellersList");
@@ -12119,6 +12083,8 @@ function closeSellerLotForm(){
       document.getElementById("sellerLotOffsets")?.value === ""
         ? null
         : Number(document.getElementById("sellerLotOffsets")?.value),
+    firstFlowered:
+      document.getElementById("sellerLotFirstFlowered")?.value || "",
     description:
       document.getElementById("sellerLotDescription")?.value.trim() || "",
 
@@ -12135,16 +12101,12 @@ function closeSellerLotForm(){
       new Date().toISOString()
   };
 
-  localStorage.setItem(
-    "cliviaSellerLotDraft",
-    JSON.stringify(draft)
-  );
-
   const msg = document.getElementById("sellerLotMsg");
-
-  if(msg){
-    msg.innerHTML =
-      "<b>Draft saved successfully.</b> You can continue editing this plant before publishing.";
+  try {
+    localStorage.setItem("cliviaSellerLotDraft", JSON.stringify(draft));
+    if(msg) msg.textContent = "Draft saved in this browser. After reopening, select your photos again before publishing.";
+  } catch(error) {
+    if(msg) msg.textContent = "This browser could not save the draft. Keep this page open to retain your entries.";
   }
 }     
 
