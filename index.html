@@ -8517,23 +8517,11 @@ document.addEventListener("DOMContentLoaded", function() {
   margin:15px 0;
 ">
   <h3 style="color:#9acd32;margin-top:0;">
-    PRE-BID OPTIONS
+    PRE-BIDDING
   </h3>
-
-  <label style="display:flex;align-items:center;gap:10px;">
-    <input
-      type="checkbox"
-      id="sellerAcceptPreBids"
-      style="width:auto;"
-    >
-    ACCEPT PRE-BIDS BEFORE THE LIVE AUCTION
-  </label>
-
   <p class="small">
-    Pre-bidding becomes available once the auction
-    date and time are confirmed.
-    Please check your seller account regularly
-    for new pre-bids.
+    Pre-bidding opens when your plant is published, even if the auction date
+    is still to be announced.
   </p>
 </div>
     
@@ -17105,7 +17093,12 @@ function scrollAuctionRow(button,direction){
     behavior:"smooth"
   });
 }
-   function shareLotWhatsApp(id){
+function isCliviaPrebidOpen(lot, auction){
+  return lot?.sharedPublished === true &&
+    String(lot.status || "").toUpperCase() === "PREBID" &&
+    ["LOADING", "PREBID"].includes(String(auction?.status || "").toUpperCase());
+}
+function shareLotWhatsApp(id){
   const lot=(state.lots||[]).find(l=>String(l.id)===String(id));
   if(!lot) return;
 
@@ -17154,13 +17147,7 @@ function scrollAuctionRow(button,direction){
     "Plant: "+(lot.name||"Clivia"),
     "Lot Number: "+lotNumber,
     "Current Bid: "+symbol+price,
-      ...(lot.acceptPreBids === true &&
-   auction?.auctionDate &&
-   (auction?.auctionTime || auction?.preferredAuctionTime) &&
-   new Date(auction.auctionDate + "T" +
-     (auction.auctionTime || auction.preferredAuctionTime)) > new Date()
-   ? ["OPEN FOR PRE-BIDS"]
-   : []), 
+    ...(isCliviaPrebidOpen(lot, auction) ? ["OPEN FOR PRE-BIDS"] : []),
     "",
     "Successful Deals by Seller: "+successfulDeals,
     "Happy Buyers: "+happyBuyers,
@@ -17411,6 +17398,7 @@ if(window.publicTestLot){
 }
   window.lotPhotoSelections = window.lotPhotoSelections || {};
  const renderedLots=displayLots.map((lot,i)=>{
+  const prebidOpen=isCliviaPrebidOpen(lot, auction);
   const seller=(state.sellers||[]).find(s=>s.id===lot.sellerId);
     const high=currentBid(lot);
     const next=nextBid(lot);
@@ -17583,7 +17571,7 @@ ${lot.plant ? `
         ${currencySymbol}${Number(lot.currentBid || lot.startBid || 0).toLocaleString()}
       </div>
 
-      ${lot.acceptPreBids === true ? `
+      ${prebidOpen ? `
         <div style="
           font-size:9px;
           color:#07582c;
@@ -17609,7 +17597,7 @@ ${lot.plant ? `
         font-weight:900;
         cursor:pointer;
       ">
-      🔨 BID
+      ${prebidOpen ? "PRE-BID" : "🔨 BID"}
     </button>
 
   </div>
@@ -17713,31 +17701,8 @@ ${lot.trophy ? `
 ` : ""}
 
 <div class="small" style="margin-top:4px;font-weight:bold;">
-  Time Left: ${timeLeftText}
+  ${prebidOpen ? "Pre-bidding open" : "Time Left: " + timeLeftText}
 </div>
-${lot.acceptPreBids === true &&
-  auction?.auctionDate &&
-  (auction?.auctionTime || auction?.preferredAuctionTime) &&
-  new Date(
-    auction.auctionDate + "T" +
-    (auction.auctionTime || auction.preferredAuctionTime)
-  ) > new Date()
-  ? `
-    <div style="
-      background:#163b1c;
-      color:#b6ff80;
-      border:2px solid #9acd32;
-      border-radius:8px;
-      padding:10px;
-      margin:10px 0;
-      text-align:center;
-      font-weight:bold;
-      font-size:14px;
-    ">
-      🔔 PRE-BIDS REQUESTED — NOT YET ACTIVE
-    </div>
-  `
-  : ""}
 ${lot.exportEligible ? `
   <div class="notice" style="margin:8px 0;">
     🌍 INTERNATIONAL / EXPORT ELIGIBLE
