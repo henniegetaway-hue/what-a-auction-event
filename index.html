@@ -23406,10 +23406,17 @@ posts.appendChild(card);
       link.href = url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
+      link.style.cssText = "justify-self:start;max-width:100%;cursor:zoom-in;";
       const image = document.createElement("img");
       image.src = url;
-      image.alt = "Open Clivia photograph";
-      image.style.cssText = "display:block;max-width:100%;height:auto;border-radius:8px;";
+      image.alt = "Clivia photograph";
+      image.style.cssText = "display:block;width:auto;height:auto;max-width:min(200px,100%);max-height:150px;border-radius:8px;";
+      link.setAttribute("aria-label", "Enlarge Clivia photograph");
+      link.addEventListener("click", event => {
+        if(typeof window.openCliviaPhotoViewer !== "function") return;
+        event.preventDefault();
+        window.openCliviaPhotoViewer(image.src, image.alt);
+      });
       link.append(image);
       photos.append(link);
     }
@@ -24806,7 +24813,7 @@ const adviceClose=document.createElement('button');adviceClose.type='button';adv
 adviceViewer.append(adviceLarge,adviceClose);document.body.append(adviceViewer);
 adviceViewer.addEventListener('click',()=>adviceViewer.close());
 adviceViewer.addEventListener('close',()=>adviceLarge.removeAttribute('src'));
-function enlargeAdvicePhoto(url,alt){adviceLarge.src=url;adviceLarge.alt=alt;if(!adviceViewer.open)adviceViewer.showModal();}
+window.openCliviaPhotoViewer = function(url,alt){adviceLarge.src=url;adviceLarge.alt=alt;if(!adviceViewer.open)adviceViewer.showModal();};
 
 const bucket=()=>cliviaSupabase.storage.from('clivia-advice-photos');
 const sign=document.getElementById('adviceOwnerSignIn'), form=document.getElementById('adviceOwnerForm');
@@ -24814,7 +24821,7 @@ form.hidden=true;sign.hidden=true;button.hidden=false;button.disabled=true;
 function renderPhoto(path){
  const url=bucket().getPublicUrl(path).data.publicUrl;
  const card=document.createElement('div');card.style.cssText='display:flex;flex-direction:column;gap:4px;padding:5px;background:white;border-radius:8px';
- const img=document.createElement('img');img.src=url;img.alt='Clivia advice photograph';img.style.cssText='width:100%;height:auto;border-radius:5px;cursor:zoom-in';img.tabIndex=0;img.onclick=()=>enlargeAdvicePhoto(url,img.alt);img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enlargeAdvicePhoto(url,img.alt);}};card.append(img);
+ const img=document.createElement('img');img.src=url;img.alt='Clivia advice photograph';img.style.cssText='width:100%;height:auto;border-radius:5px;cursor:zoom-in';img.tabIndex=0;img.onclick=()=>window.openCliviaPhotoViewer(url,img.alt);img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();window.openCliviaPhotoViewer(url,img.alt);}};card.append(img);
  if(adviceOwnerVerified){const del=document.createElement('button');del.type='button';del.textContent='DELETE';del.style.cssText='align-self:flex-end;background:#b51e25;color:white;border:0;border-radius:5px;padding:5px 9px;font-size:10px;font-weight:bold';del.onclick=async()=>{if(!confirm('Permanently delete this photograph?'))return;del.disabled=true;try{const {error}=await bucket().remove([path]);if(error)throw error;await refresh();}catch(e){status.textContent='Delete failed: '+e.message;del.disabled=false;}};card.append(del);}preview.append(card);
 }
 async function refresh(){const seq=++generation;let allowed=false;try{const {data,error}=await cliviaSupabase.rpc('clivia_advice_is_owner');allowed=!error&&data===true;}catch{}if(seq!==generation)return;adviceOwnerVerified=allowed;button.hidden=false;button.disabled=!allowed||busy;try{let all=[],offset=0;while(true){const {data,error}=await bucket().list('',{limit:100,offset,sortBy:{column:'name',order:'desc'}});if(error)throw error;all.push(...data.filter(x=>x.id&&/\.(jpg|png|webp)$/i.test(x.name)));if(data.length<100)break;offset+=100;}if(seq!==generation)return;preview.replaceChildren();all.forEach(x=>renderPhoto(x.name));status.textContent=allowed?'Owner recognised. Photographs are saved permanently.':'';}catch(e){status.textContent='Could not load photographs: '+e.message;}}
