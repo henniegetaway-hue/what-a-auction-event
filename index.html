@@ -5707,14 +5707,11 @@ border:1px solid #D99A50;
               rows="4"
               placeholder="Write your Clivia message..."></textarea>
 
-    <label>Add Clivia Photos</label>
-   <input id="cliviaChatPhotos"
-       type="file"
-       accept="image/jpeg,image/png,image/webp"
-       multiple
-       onchange="previewCliviaChatSelection(this)"
-       title="Select photographs for local preview. Publication is not enabled yet.">
-    <div id="cliviaChatPhotoPreview" class="small" aria-live="polite"></div>
+    <label for="cliviaChatPhotos">Add a Clivia photo</label>
+    <input id="cliviaChatPhotos" type="file" accept="image/jpeg,image/png,image/webp">
+    <button id="cliviaSendPhotoBtn" class="goldBtn" type="button" onclick="publishCliviaChatPhoto()">POST PHOTO</button>
+    <p class="small">Photos that pass the automatic checks appear as separate posts.</p>
+    <div id="cliviaChatPhotoStatus" class="small" role="status" aria-live="polite"></div>
 
     <p class="small">
       Clivia discussions only. No auction information,
@@ -23587,24 +23584,62 @@ function switchCliviaPhoneView(view) {
   }
 }
 
-function previewCliviaChatSelection(input) {
-  const box = document.getElementById("cliviaChatPhotoPreview");
-  if (!box) return;
-  box.replaceChildren();
-  if (!input.files.length) return;
-  const note = document.createElement("p");
-  note.textContent = "Photos selected locally. Server photo approval is not enabled yet. Remove selected photos before sending a text message.";
-  box.append(note);
-  const clear = document.createElement("button");
-  clear.type = "button";
-  clear.textContent = "REMOVE SELECTED PHOTOS";
-  clear.onclick = () => { input.value = ""; box.replaceChildren(); };
-  box.append(clear);
+async function publishCliviaChatPhoto(){
+  const input = document.getElementById("cliviaChatPhotos");
+  const button = document.getElementById("cliviaSendPhotoBtn");
+  const status = document.getElementById("cliviaChatPhotoStatus");
+  if(button.disabled) return;
+  const file = input.files[0];
+  if(!file){
+    status.textContent = "Choose a photo first.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Checking your Clivia photo…";
+  try {
+    const {data, error: authError} = await cliviaSupabase.auth.getUser();
+    if(authError && authError.name !== "AuthSessionMissingError") throw authError;
+    if(!data?.user){
+      showCliviaChatSignIn(status, "Sign in to your Clivia account to post a photo. ");
+      return;
+    }
+    if(!data.user.email_confirmed_at){
+      status.textContent = "Confirm your email address before posting a photo.";
+      return;
+    }
+    const photo = await (await fetch(await fileToDataURL(file))).blob();
+    if(photo.size > 307200){
+      status.textContent = "This photo is larger than 300 KB after compression. Choose a smaller photo.";
+      return;
+    }
+    const {data: result, error} = await cliviaSupabase.functions.invoke("clivia-chat-photo-publish", {
+      body:photo, headers:{"Content-Type":"image/jpeg"}
+    });
+    if(error){
+      let reason;
+      try { reason = (await error.context?.clone().json())?.error; } catch {}
+      status.textContent = reason || "Could not post the photo. Please try again.";
+      return;
+    }
+    if(!result?.accepted || result.status !== "APPROVED"){
+      status.textContent = "The photo was not published.";
+      return;
+    }
+    status.textContent = "Your Clivia photo was approved and published.";
+    if(input.files[0] === file) input.value = "";
+    void loadCliviaChatMessages().catch(console.error);
+  } catch(error) {
+    console.error("Clivia photo submission failed:", error);
+    status.textContent = error.message || "Could not post the photo. Please try again.";
+  } finally {
+    button.disabled = false;
+  }
 }
 
-function showCliviaChatSignIn(status){
+function showCliviaChatSignIn(status, message = "Sign in to your Clivia account to send your message. "){
   if(!status) return;
-  status.textContent = "Sign in to your Clivia account to send your message. ";
+  status.textContent = message;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "goldBtn";
@@ -23631,11 +23666,6 @@ async function submitCliviaChatMessage() {
   const replyParent = cliviaReplyParent;
 
   if (status) status.textContent = "";
-  if (document.getElementById("cliviaChatPhotos")?.files.length) {
-    if (status) status.textContent = "Photo publication is not enabled yet. Remove selected photos to send a text message.";
-    return;
-  }
-
   if (!message) {
     if (status) status.textContent =
       "Please enter your message.";
