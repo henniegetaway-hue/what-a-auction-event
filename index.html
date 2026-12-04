@@ -23184,6 +23184,25 @@ function clearCliviaReply(){
   document.getElementById("cliviaReplyContext").hidden = true;
   document.getElementById("cliviaSendMessageBtn").textContent = "SEND MESSAGE";
 }
+async function loadApprovedCliviaChatPhotoLinks(messages){
+  const paths = [...new Set(messages.flatMap(message =>
+    Array.isArray(message.photo_urls) ? message.photo_urls.filter(path =>
+      typeof path === "string" && /^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.(?:jpe?g|png|webp)$/i.test(path)
+    ) : []
+  ))];
+  if(!paths.length) return new Map();
+  try {
+    const {data, error} = await cliviaSupabase.storage.from("clivia-chat-photos")
+      .createSignedUrls(paths, 300);
+    if(error) throw error;
+    return new Map((data || []).filter(photo => !photo.error && photo.signedUrl)
+      .map(photo => [photo.path, photo.signedUrl]));
+  } catch(error) {
+    console.warn("Could not load approved Clivia chat photos:", error);
+    return new Map();
+  }
+}
+
 async function loadCliviaChatMessages() {
   const posts = document.getElementById("cliviaChatPosts");
   if (!posts) return;
@@ -23195,9 +23214,10 @@ async function loadCliviaChatMessages() {
 
   const { data, error } = await cliviaSupabase
     .from("clivia_chat_messages")
-    .select("id,chat_name,message_text,created_at,parent_message_id")
+    .select("id,chat_name,message_text,created_at,parent_message_id,photo_urls")
     .eq("moderation_status", "APPROVED")
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(100);
 
   if (error) {
@@ -23212,6 +23232,8 @@ async function loadCliviaChatMessages() {
     return;
   }
 
+  data.reverse();
+  const cardsWithPhotos = [];
   const children = new Map();
   const ids = new Set(data.map(m => m.id));
   for (const m of data) {
@@ -23251,6 +23273,12 @@ async function loadCliviaChatMessages() {
       : "";
 
    card.append(name, body, date);
+   if(Array.isArray(message.photo_urls) && message.photo_urls.length){
+     const photos = document.createElement("div");
+     photos.style.cssText = "display:grid;gap:8px;margin-top:8px;";
+     card.append(photos);
+     cardsWithPhotos.push({photos, paths:message.photo_urls});
+   }
 
 const replyButton = document.createElement("button");
 replyButton.type = "button";
@@ -23342,6 +23370,25 @@ deleteButton.addEventListener("click", async () => {
 
 card.appendChild(messageActions);
 posts.appendChild(card);
+  }
+  if(!cardsWithPhotos.length) return;
+  const links = await loadApprovedCliviaChatPhotoLinks(data);
+  for(const {photos, paths} of cardsWithPhotos){
+    if(!posts.contains(photos)) continue;
+    for(const path of paths){
+      const url = links.get(path);
+      if(!url) continue;
+      const link = document.createElement("a");
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      const image = document.createElement("img");
+      image.src = url;
+      image.alt = "Open Clivia photograph";
+      image.style.cssText = "display:block;max-width:100%;height:auto;border-radius:8px;";
+      link.append(image);
+      photos.append(link);
+    }
   }
 }
    async function registerCliviaChatName() {
