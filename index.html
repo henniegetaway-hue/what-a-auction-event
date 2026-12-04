@@ -12665,6 +12665,7 @@ document.getElementById("sellerLotCategory").value = "";
 document.getElementById("sellerLotStartRow").value = "";
 document.getElementById("sellerLotPhoto1").value = "";
 document.getElementById("sellerLotPhoto2").value = "";
+showSellerPreviewPhoto(1);
 document.getElementById("sellerLotTerms").checked = false;
  const previewLeaves = document.getElementById("sellerPreviewLeaves");
 const previewOffsets = document.getElementById("sellerPreviewOffsets");
@@ -23098,36 +23099,45 @@ document.getElementById("auctionPromoVideo").addEventListener("ended",function()
 });
  </script>
 <script>
+let sellerPhotoPreviewRequest = 0;
 function showSellerPreviewPhoto(photoNumber) {
-  const input = document.getElementById(
-    photoNumber === 2 ? "sellerLotPhoto2" : "sellerLotPhoto1"
-  );
-
   const preview = document.getElementById("sellerPreviewPhoto");
+  if(!preview) return;
 
-  if (!input || !preview) return;
-
-  const file = input.files[0];
-  if (!file) return;
-
-  if (!file.type.startsWith("image/")) {
-    alert("Please select a valid image.");
+  const request = ++sellerPhotoPreviewRequest;
+  const input = document.getElementById(photoNumber === 2 ? "sellerLotPhoto2" : "sellerLotPhoto1");
+  const file = input?.files[0];
+  preview.style.backgroundImage = "";
+  preview.textContent = photoNumber === 2 ? "Choose Photo 2 to preview it." : "Your plant photo will appear here";
+  if(!file) return;
+  if(!file.type.startsWith("image/")){
+    preview.textContent = "Please select a valid image.";
     return;
   }
 
+  preview.textContent = "Loading photo…";
   const reader = new FileReader();
-
-  reader.onload = function(event) {
-    preview.style.backgroundImage =
-      'url("' + event.target.result + '")';
-
-    preview.style.backgroundPosition = "center";
-    preview.style.backgroundSize = "contain";
-    preview.style.backgroundRepeat = "no-repeat";
-    preview.textContent = "";
+  const showError = () => {
+    if(request === sellerPhotoPreviewRequest) preview.textContent = "Could not preview this image. Choose another photo.";
   };
-
-    reader.readAsDataURL(file);
+  reader.onerror = showError;
+  reader.onload = () => {
+    if(request !== sellerPhotoPreviewRequest) return;
+    const image = new Image();
+    image.onerror = showError;
+    image.onload = () => {
+      if(request !== sellerPhotoPreviewRequest) return;
+      Object.assign(preview.style, {
+        backgroundImage: 'url("' + reader.result + '")',
+        backgroundPosition: "center",
+        backgroundSize: "contain",
+        backgroundRepeat: "no-repeat"
+      });
+      preview.textContent = "";
+    };
+    image.src = reader.result;
+  };
+  reader.readAsDataURL(file);
 }
 </script>
       
