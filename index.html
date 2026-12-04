@@ -16140,10 +16140,16 @@ function openCliviaBankOwnershipConfirmation() {
     ? Number(bidder.securityFeesPaidEUR||0)
     : Number(bidder.securityFeesPaidZAR||0);
 
-  const currentCapacity=
-    bracket + Math.floor(currentPaid/fee)*bracket;
+  const currentCapacity=isEUR
+    ? bracket + Math.floor(currentPaid/fee)*bracket
+    : Number(bidder.approvedBidCapacity || 0);
 
-  const nextCapacity=currentCapacity+bracket;
+  if(!Number.isFinite(currentCapacity) || (!isEUR && currentCapacity < 2000)){
+    alert("Approved bidding capacity unavailable. Refresh your account.");
+    return;
+  }
+  const nextCapacity=isEUR ? currentCapacity+bracket
+    : (Math.floor(currentCapacity/5000)+1)*5000;
 
   const ok=confirm(
     "Increase bidding capacity from "+
@@ -16158,7 +16164,7 @@ function openCliviaBankOwnershipConfirmation() {
 
     alert(
     "CAPACITY INCREASE PENDING\n\n"+
-    "Your request must be verified before your bidding capacity increases."
+    "Automatic capacity approval is not yet available. No upgrade request or fee has been submitted."
   );
      return;
 }    
