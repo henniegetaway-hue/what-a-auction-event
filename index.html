@@ -25029,7 +25029,7 @@ window.openWhatGroupPage=function(groupId=null){
   gallery.replaceChildren(view);
   gallery.hidden=false;
   $('whatEventGroupsArea').classList.add('is-viewing-auction');
-  const {data:auction,error}=await db().from('event_group_auctions').select('title,auction_number,auction_date,status')
+  const {data:auction,error}=await db().from('event_group_auctions').select('title,auction_number,auction_date,scheduled_close_at,status')
    .eq('group_id',groupId).eq('id',auctionId).maybeSingle();
   if(viewToken!==groupViewToken||!view.isConnected)return;
   if(error||!auction)details.textContent='This auction could not be opened.';
@@ -25039,7 +25039,8 @@ window.openWhatGroupPage=function(groupId=null){
    const date=auction.auction_date
     ? new Date(auction.auction_date).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})
     : 'Date to be announced';
-   details.textContent=date+' · '+auction.status;
+   const close=groupAuctionCloseLabel(auction);
+   details.textContent=[date,close,auction.status].filter(Boolean).join(' · ');
    const items=document.createElement('div');
    items.className='whatGroupDraftPreview';
    view.append(items);
@@ -25444,10 +25445,19 @@ window.openWhatGroupPage=function(groupId=null){
   }
   grid.replaceChildren(blocks);
  }
+ function groupAuctionCloseLabel(auction){
+  if(!auction?.scheduled_close_at)return '';
+  const options={timeZone:'Africa/Johannesburg',hour:'2-digit',minute:'2-digit',hour12:false};
+  const close=new Date(auction.scheduled_close_at);
+  const start=new Date(auction.auction_date);
+  const dateOptions={timeZone:options.timeZone,year:'numeric',month:'short',day:'numeric'};
+  const sameDate=close.toLocaleDateString('en-ZA',dateOptions)===start.toLocaleDateString('en-ZA',dateOptions);
+  return 'Closes '+(sameDate?close.toLocaleTimeString('en-ZA',options):close.toLocaleString('en-ZA',{...options,...dateOptions}))+' SAST';
+ }
  async function renderAuctionSlots(){
   const groupId=activeGroup?.id;
   if(!groupId)return;
-  const {data,error}=await db().from('event_group_auctions').select('id,auction_number,title,auction_date,status').eq('group_id',groupId).order('auction_number');
+  const {data,error}=await db().from('event_group_auctions').select('id,auction_number,title,auction_date,scheduled_close_at,status').eq('group_id',groupId).order('auction_number');
   if(activeGroup?.id!==groupId)return;
   if(error){say('Cannot load group auctions: '+error.message);return;}
   groupAuctionDrafts=data||[];
@@ -25458,7 +25468,10 @@ window.openWhatGroupPage=function(groupId=null){
    title.textContent='AUCTION '+(i+1);
    subtitle.textContent=item?item.title:'EMPTY SPACE';
    const dateText=slot.querySelectorAll('small')[1];
-   if(dateText)dateText.textContent=item?.auction_date?'Date: '+new Date(item.auction_date).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'}):'Date: To be set';
+   if(dateText){
+    const starts=item?.auction_date?'Date: '+new Date(item.auction_date).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'}):'Date: To be set';
+    dateText.textContent=[starts,groupAuctionCloseLabel(item)].filter(Boolean).join(' · ');
+   }
    btn.disabled=item?.status==='CLOSED'||item?.status==='OPEN';btn.textContent=item?.status==='CLOSED'?'AUCTION CLOSED':item?.status==='OPEN'?'AUCTION OPEN':item?'EDIT AUCTION DRAFT':'CREATE AUCTION DRAFT';
    btn.onclick=()=>openGroupAuctionEditor(i+1);
    slot.querySelectorAll('.whatGroupStatusAction').forEach(el=>el.remove());
