@@ -3051,6 +3051,7 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatGroupAuctionGallery .whatGroupSellerStats div{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px}
 #whatGroupAuctionGallery .whatGroupSellerStats dt{font-weight:700}
 #whatGroupAuctionGallery .whatGroupSellerStats dd{margin:0;color:#ffbb63;font-weight:700}
+#whatGroupAuctionGallery .whatEventShareCluster[hidden]{display:none!important}
 #whatGroupAuctionGallery .whatEventShareCluster{padding:6px 9px 10px;align-items:flex-end}
 #whatGroupAuctionGallery .whatEventShareIcons{display:flex!important;flex-wrap:wrap}
 #whatGroupAuctionGallery .whatEventShareIcons > :is(a,button){flex:0 0 30px;visibility:visible!important}
@@ -24601,11 +24602,15 @@ function whatGroupShareUrl(group){
 function configureWhatGroupShare(cluster,group,lotShare){
   const name=lotShare?.name||group?.name||'Group Auctions';
   const url=lotShare?.url||whatGroupShareUrl(group).href;
-  const text='Join me at '+name;
+  const text=lotShare?.text||'Join me at '+name;
   cluster.querySelector('.whatShareWhatsApp').href='https://api.whatsapp.com/send?text='+encodeURIComponent(text+' '+url);
   cluster.querySelector('.whatShareFacebook').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url);
   cluster.querySelector('.whatEventShareCaption').textContent='SHARE '+name.toUpperCase()+' WITH FRIENDS AND PARTNERS';
   cluster.querySelector('.whatShareWorld').onclick=async()=>{
+    if(lotShare?.loadPhoto&&navigator.share&&navigator.canShare){
+      openWhatLotSharePhoto(name,text,url,lotShare.loadPhoto);
+      return;
+    }
     try{
       if(navigator.share){await navigator.share({title:name,text,url});return;}
       if(navigator.clipboard){await navigator.clipboard.writeText(text+' '+url);alert('Auction link copied.');return;}
@@ -24614,6 +24619,66 @@ function configureWhatGroupShare(cluster,group,lotShare){
     }
     window.prompt('Copy the link for '+name,url);
   };
+}
+
+function openWhatLotSharePhoto(title,text,url,loadPhoto){
+  const popup=document.createElement('dialog');
+  popup.className='whatGroupItemPopup';
+  popup.setAttribute('aria-label','Share '+title);
+  const heading=document.createElement('h3');
+  heading.textContent=title;
+  const caption=document.createElement('p');
+  caption.textContent=text;
+  const status=document.createElement('p');
+  status.setAttribute('role','status');
+  status.textContent='Preparing photo…';
+  const actions=document.createElement('div');
+  actions.className='whatGroupPhotoChoices';
+  const share=document.createElement('button');
+  share.type='button';
+  share.className='whatGroupSmallButton';
+  share.textContent='SHARE PRODUCT';
+  share.disabled=true;
+  const close=document.createElement('button');
+  close.type='button';
+  close.className='whatGroupSmallButton';
+  close.textContent='CLOSE';
+  close.onclick=()=>popup.close();
+  actions.append(share,close);
+  popup.append(heading,caption,status,actions);
+  document.getElementById('whatEventGroupsArea').append(popup);
+  popup.addEventListener('close',()=>popup.remove(),{once:true});
+  popup.showModal();
+  let attachment;
+  share.onclick=async()=>{
+    try{
+      const payload=attachment?{title,text:text+'\n'+url,files:[attachment]}:{title,text,url};
+      await navigator.share(payload);
+      popup.close();
+    }catch(error){
+      if(error.name==='AbortError')return;
+      if(attachment){
+        attachment=null;
+        status.textContent='This app could not share the photo. Tap again to share the product link.';
+      }else window.prompt('Copy the product link',url);
+    }
+  };
+  void (async()=>{
+    try{
+      const blob=await loadPhoto();
+      const extension={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[blob?.type];
+      if(extension){
+        const file=new File([blob],'auction-item.'+extension,{type:blob.type});
+        if(navigator.canShare({files:[file]}))attachment=file;
+      }
+    }catch{
+      // The exact product link can still be shared.
+    }
+    if(!popup.open)return;
+    status.textContent=attachment?'Photo ready to share.':'The product link is ready to share.';
+    share.disabled=false;
+    share.focus();
+  })();
 }
 
 function whatGroupPageUrl(groupId){
@@ -25210,7 +25275,17 @@ window.openWhatGroupPage=function(groupId=null){
     const url=whatGroupPageUrl(groupId);
     url.searchParams.set('groupAuction',auctionId);
     url.searchParams.set('groupLot',lot.id);
-    configureWhatGroupShare(share,galleryGroup,{name:lot.title+' — '+galleryGroup.name,url:url.href});
+    const title=lot.title+' — '+galleryGroup.name;
+    const text=title+'\nStarting bid: '+currency.format(lot.starting_bid)
+     +(lot.pickup_point?'\nCollection: '+lot.pickup_point:'');
+    const loadPhoto=thumbnail?async()=>{
+      const {data}=await db().storage.from('event-group-lot-photos').createSignedUrl(thumbnail,300);
+      if(!data?.signedUrl)return null;
+      const response=await fetch(data.signedUrl);
+      return response.ok?response.blob():null;
+    }:null;
+    configureWhatGroupShare(share,galleryGroup,{name:title,text,url:url.href,loadPhoto});
+    share.hidden=lot.status!=='PUBLISHED';
     share.querySelector('.whatEventShareCaption').remove();
     const brandPaths={
      WhatsApp:'M12 2a10 10 0 0 0-8.8 14.7L2 22l5.4-1.2A10 10 0 1 0 12 2Zm0 2a8 8 0 1 1-4 14.9l-.4-.2-2.9.6.7-2.8-.2-.4A8 8 0 0 1 12 4Zm-3.1 3.3c-.5 0-1 .3-1.4.8-1.6 2 1 5.8 3.5 7.2 2.4 1.3 4.7 1.2 5.3-.4l.2-.8c.1-.3-.1-.5-.4-.6l-2-1c-.3-.1-.5 0-.7.2l-.8 1c-.2.2-.4.2-.6.1-1.2-.5-2.2-1.4-2.9-2.6-.2-.3-.1-.4.1-.6l.5-.6c.2-.2.2-.4.1-.6l-.8-1.9c-.1-.2-.3-.3-.6-.3Z',
