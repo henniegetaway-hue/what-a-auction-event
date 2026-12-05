@@ -2924,6 +2924,7 @@ END OF BIDDING AND INVOICING MASTER RECORD
 </style>
 <style>
 #pageOwnEvent .whatGroupFormGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0;max-width:650px}
+#pageOwnEvent .whatGroupFormGrid[hidden]{display:none!important}
 #pageOwnEvent .whatGroupFormGrid label,#pageOwnEvent #whatEventGroupsArea label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700}
 #pageOwnEvent #whatEventGroupsArea input:not([type=checkbox]),#pageOwnEvent #whatEventGroupsArea select,#pageOwnEvent #whatEventGroupsArea textarea{box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid #91b86d;background:#fff;color:#111}
 #pageOwnEvent #whatEventGroupsArea input[type=checkbox]{width:auto}
@@ -3557,7 +3558,7 @@ document.getElementById('event80ShareWorld')?.addEventListener('click',async fun
         <button type="button" data-group-action="groups"><span>📋</span>MY GROUP AUCTIONS</button>
         <button type="button" data-group-action="new"><span>➕</span>NEW AUCTION</button>
         <button type="button" data-group-action="edit"><span>✏️</span>EDIT AUCTION</button>
-        <button type="button" data-group-action="lots" disabled title="Lot loading is not connected yet"><span>📷</span>LOAD LOTS — COMING NEXT</button>
+        <button type="button" data-group-action="lots"><span>📷</span>LOAD ITEMS</button>
         <button type="button" data-group-action="dates"><span>📅</span>AUCTION DATES</button>
         <button type="button" data-group-action="payments" title="Payment collection is not connected yet"><span>💳</span>PAYMENT INFORMATION</button>
       </div>
@@ -24725,14 +24726,101 @@ window.openWhatGroupPage=function(groupId=null){
    panel(dash,'🔒 PRIVATE / PUBLIC AUCTION',g.auction_access||'PRIVATE');
    const share=panel(dash,'📤 SHARE GROUP AUCTION','Invite friends and partners');share.append(button('COPY INVITATION LINK',()=>{const link=whatGroupPageUrl(g.id).href;navigator.clipboard?.writeText(link).then(()=>say('Link copied.')).catch(()=>window.prompt('Copy link:',link));}));
    panel(dash,'💳 GROUP AUCTION FEES','R200 per 30 days from launch. Payment collection is not yet connected.');
-   panel(dash,'✔ APPROVE ITEM LISTINGS','Item approvals will be available when group auction publishing is connected.');
-  }else{const {data:m}=await db().from('event_group_members').select('status').eq('group_id',id).eq('user_id',user.id).maybeSingle();if(m?.status!=='APPROVED'){panel(dash,'MEMBERSHIP PENDING','The President must approve your request.');return;}panel(dash,'GROUP MEMBER','You are an approved member.');}
+   addGroupItemLoader(dash,g);
+  }else{
+   const {data:m,error:memberError}=await db().from('event_group_members').select('status,can_load_lots').eq('group_id',id).eq('user_id',user.id).maybeSingle();
+   if(viewToken!==groupViewToken)return;
+   if(memberError){say('Unable to verify membership: '+memberError.message);return;}
+   if(m?.status!=='APPROVED'){panel(dash,'MEMBERSHIP PENDING','The President must approve your request.');return;}
+   panel(dash,'GROUP MEMBER','You are an approved member.');
+   if(m.can_load_lots) addGroupItemLoader(dash,g);
+  }
   const chat=panel(dash,'💬 GROUP COMMUNICATION','Private messages between the President and approved members.');
   const thread=document.createElement('div');thread.className='whatGroupMessages';chat.append(thread);
   const input=document.createElement('textarea');input.rows=3;input.maxLength=2000;input.placeholder='Write a group message';chat.append(input);
   async function refresh(){const {data,error}=await db().from('event_group_messages').select('sender_id,body,is_announcement,created_at').eq('group_id',id).order('created_at',{ascending:true}).limit(100);thread.replaceChildren();if(error){thread.textContent=error.message;return;}for(const m of data||[]){const line=document.createElement('div');line.className='whatGroupMessage';const head=document.createElement('strong');head.textContent=(m.is_announcement?'PRESIDENT ANNOUNCEMENT — ':'')+(m.sender_id===user.id?'YOU':'MEMBER')+' · '+new Date(m.created_at).toLocaleString();const body=document.createElement('p');body.textContent=m.body;line.append(head,body);thread.append(line);}if(!data?.length)thread.textContent='No messages yet.';}
   async function send(announcement){const body=input.value.trim();if(!body)return say('Write a message first.');const {error}=await db().from('event_group_messages').insert({group_id:id,sender_id:user.id,body,is_announcement:announcement});if(error)say(error.message);else{input.value='';await refresh();}}
   chat.append(button('SEND MESSAGE',()=>send(false)));if(president)chat.append(button('POST PRESIDENT ANNOUNCEMENT',()=>send(true)));chat.append(button('REFRESH MESSAGES',refresh));await refresh();area.scrollIntoView({block:'start',behavior:'smooth'});
+ }
+ function addGroupItemLoader(host,group){
+  const tile=panel(host,'LOAD ITEMS');
+  const form=document.createElement('form');
+  form.hidden=true;
+  form.className='whatGroupFormGrid';
+  form.innerHTML=`
+    <label>Auction<select name="auction" required></select></label>
+    <label>Item name<input name="title" required maxlength="140"></label>
+    <label>Item description<textarea name="description" maxlength="2000" rows="3"></textarea></label>
+    <label>Item condition<input name="condition" maxlength="100"></label>
+    <label>Starting bid (R)<input name="price" type="number" min="300" step="0.01" required></label>
+    <label>Photo (optional, up to 2 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <button type="submit" class="whatGroupSmallButton">SAVE ITEM AS DRAFT</button>
+  `;
+  const status=document.createElement('p');
+  status.setAttribute('role','status');
+  const option=form.elements.namedItem('auction');
+  const submit=form.querySelector('button[type="submit"]');
+  let attempt=null;
+  const open=button('LOAD ITEMS',async()=>{
+    const {data,error}=await db().from('event_group_auctions').select('id,title,auction_number')
+      .eq('group_id',group.id).in('status',['DRAFT','SCHEDULED']).order('auction_number');
+    if(!tile.isConnected)return;
+    if(error){status.textContent='Could not load auctions: '+error.message;return;}
+    if(!data?.length){status.textContent='No auction is ready for items yet. The President must create an auction first.';return;}
+    const selected=option.value;
+    option.replaceChildren(...data.map(a=>new Option('Auction '+a.auction_number+' — '+a.title,a.id)));
+    if(data.some(a=>a.id===selected)) option.value=selected;
+    form.hidden=false;
+    status.textContent='Saved items are drafts.';
+    option.focus();
+  });
+  open.id='whatGroupLoadItems';
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(submit.disabled)return;
+    const fields=form.elements;
+    const auctionId=option.value;
+    const title=fields.namedItem('title').value.trim();
+    const description=fields.namedItem('description').value.trim();
+    const condition=fields.namedItem('condition').value.trim()||'Not specified';
+    const price=Number(fields.namedItem('price').value);
+    const file=fields.namedItem('photo').files[0];
+    const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+    if(!auctionId||!title||!Number.isFinite(price)||price<300){status.textContent='Choose an auction, enter an item name and enter a starting bid of at least R300.';return;}
+    if(file&&(!extensions[file.type]||file.size>2*1024*1024)){status.textContent='Choose a JPG, PNG or WebP photo up to 2 MB.';return;}
+    submit.disabled=true;
+    status.textContent='Saving your item…';
+    try {
+      const member=await signedIn();
+      if(!member||!tile.isConnected)return;
+      const key=JSON.stringify([member.id,auctionId,title,description,condition,price]);
+      if(attempt?.key!==key||attempt?.file!==file) attempt={key,file,id:crypto.randomUUID(),path:null};
+      const pending=attempt;
+      if(file&&!pending.path){
+        const path=group.id+'/'+auctionId+'/'+member.id+'/'+pending.id+'.'+extensions[file.type];
+        const {error}=await db().storage.from('event-group-lot-photos').upload(path,file,{upsert:false,contentType:file.type});
+        if(error) throw error;
+        pending.path=path;
+      }
+      const payload={id:pending.id,group_id:group.id,auction_id:auctionId,seller_id:member.id,title,
+        description,item_condition:condition,starting_bid:price,photo_path:pending.path,status:'DRAFT'};
+      const result=await db().from('event_group_lots').insert(payload);
+      if(result.error){
+        const {data:existing}=await db().from('event_group_lots').select('id').eq('id',pending.id)
+          .eq('seller_id',member.id).eq('group_id',group.id).maybeSingle();
+        if(!existing) throw result.error;
+      }
+      attempt=null;
+      form.reset();
+      option.value=auctionId;
+      status.textContent='Draft saved. You can add another item.';
+    }catch(error){
+      status.textContent='Could not save your item: '+error.message;
+    }finally{
+      submit.disabled=false;
+    }
+  });
+  tile.append(open,form,status);
  }
  async function create(){if(!await signedIn())return;const name=$('whatGroupName').value.trim(),file=$('whatGroupLogo').files?.[0];if(name.length<3)return say('Enter the registered group name.');if(!file)return say('Upload your own group logo before registration.');if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>2*1024*1024)return say('Logo must be JPG, PNG or WebP, up to 2 MB.');if($('whatGroupInternational').value==='true'&&!$('whatGroupInternationalAccept').checked)return say('Accept international bidding responsibility first.');
   $('whatGroupRegistrationComplete').hidden=true;
@@ -24838,8 +24926,11 @@ window.openWhatGroupPage=function(groupId=null){
    document.querySelector('#whatGroupBuildWorkspace .whatGroupFourAuctions')?.scrollIntoView({behavior:'smooth',block:'start'});
   }else if(action==='payments'){
    [...document.querySelectorAll('#whatEventGroupsArea .whatGroupBox')].find(x=>x.textContent.includes('GROUP AUCTION FEE:'))?.scrollIntoView({behavior:'smooth'});
+  }else if(action==='lots'){
+   const load=document.getElementById('whatGroupLoadItems');
+   if(load){load.scrollIntoView({behavior:'smooth',block:'center'});load.click();}
   }else{
-   alert(action==='lots'?'Lot loading is not connected yet.':'Auction dates can be set when creating or editing a group auction draft.');
+   alert('Auction dates can be set when creating or editing a group auction draft.');
   }
  });
 })();
