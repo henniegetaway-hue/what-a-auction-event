@@ -3011,7 +3011,9 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatEventGroupsArea .whatGroupPhotoChoices{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 #whatEventGroupsArea .whatGroupPhotoChoices button[aria-pressed="true"]{background:#d4ff70!important}
 #whatEventGroupsArea .whatGroupItemPopup p{overflow-wrap:anywhere;white-space:pre-wrap}
-#whatGroupDraftSidebar .whatGroupViewAuctionLink{display:inline-block;margin-top:9px;text-decoration:none}
+#whatEventGroupsArea .whatGroupViewAuctionLink{display:inline-block;text-decoration:none}
+#whatGroupDraftSidebar .whatGroupViewAuctionLink{margin-top:9px}
+#whatGroupList .whatGroupEntryActions{display:flex;flex-wrap:wrap;gap:6px}
 #whatEventGroupsArea button.whatGroupDraftCard{text-align:left;cursor:pointer}
 #whatGroupDraftSidebar[hidden]{display:none!important}
 #whatEventGroupsArea .whatGroupDraftPreview{width:100%;min-width:0;text-align:left}
@@ -24696,18 +24698,65 @@ window.openWhatGroupPage=function(groupId=null){
  let openAuctionItems=null;
  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='whatGroupSmallButton';b.textContent=label;b.addEventListener('click',fn);return b;};
  async function signedIn(){const {data,error}=await db().auth.getUser();user=error?null:data?.user;if(!user){say('Sign in to WHAT A AUCTION EVENT first.');return null;}$('whatGroupPresident').value=user.email||'Verified signed-in member';return user;}
- async function loadGroups(groupId=null){groupViewToken++;clearGroupDraftSidebar();activeGroup=null;$('whatGroupBuildWorkspace').hidden=true;const list=$('whatGroupList');list.textContent='Loading groups…';$('whatGroupDetails').hidden=true;if(!await signedIn()){list.textContent='Sign in to view groups.';return;}
+ async function loadGroups(groupId=null){const viewToken=++groupViewToken;clearGroupDraftSidebar();activeGroup=null;$('whatGroupBuildWorkspace').hidden=true;const list=$('whatGroupList');list.textContent='Loading groups…';$('whatGroupDetails').hidden=true;if(!await signedIn()){list.textContent='Sign in to view groups.';return;}
   const {data:owned,error:e}=await db().from('event_groups').select('id,name,president_id,invite_code,created_at').eq('president_id',user.id).order('created_at',{ascending:false});
   if(e){list.textContent='Unable to load groups: '+e.message;return;}
   const {data:joined,error:je}=await db().from('event_group_members').select('group_id,status,event_groups(id,name,president_id)').eq('user_id',user.id);
   if(je){list.textContent='Unable to load memberships: '+je.message;return;}
-  list.replaceChildren();const seen=new Set();
-  for(const g of owned||[]){seen.add(g.id);const r=document.createElement('div');r.className='whatGroupEntry';r.append(document.createTextNode(g.name+' — PRESIDENT · '+new Date(g.created_at).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})+' '),button('OPEN PRESIDENT DASHBOARD',()=>showGroup(g.id)));list.append(r);}
-  for(const m of joined||[]){const g=m.event_groups;if(!g||seen.has(g.id))continue;seen.add(g.id);const r=document.createElement('div');r.className='whatGroupEntry';r.append(document.createTextNode(g.name+' — '+m.status+' '),button('OPEN GROUP',()=>showGroup(g.id)));list.append(r);}
-  if(!seen.size)list.textContent='No registered groups yet.';
+  if(viewToken!==groupViewToken)return;
+  list.replaceChildren();
+  const rows=new Map();
+  function addGroupRow(group,label,actionLabel,canView){
+   const row=document.createElement('div');
+   row.className='whatGroupEntry';
+   const actions=document.createElement('div');
+   actions.className='whatGroupEntryActions';
+   actions.append(button(actionLabel,()=>showGroup(group.id)));
+   row.append(document.createTextNode(group.name+' — '+label),actions);
+   list.append(row);
+   rows.set(group.id,{actions,canView});
+  }
+  for(const g of owned||[]){
+   const date=new Date(g.created_at).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'});
+   addGroupRow(g,'PRESIDENT · '+date,'OPEN PRESIDENT DASHBOARD',true);
+  }
+  for(const m of joined||[]){
+   const g=m.event_groups;
+   if(g&&!rows.has(g.id))addGroupRow(g,m.status,'OPEN GROUP',m.status==='APPROVED');
+  }
+  if(!rows.size)list.textContent='No registered groups yet.';
+  const groupIds=[...rows].filter(([,row])=>row.canView).map(([id])=>id);
+  if(groupIds.length){
+   void addRegisteredGroupAuctionLinks(rows,groupIds);
+  }
   if(groupId && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(groupId)){
    await showGroup(groupId);
   }
+ }
+ async function addRegisteredGroupAuctionLinks(rows,groupIds){
+  const {data,error}=await db().from('event_group_auctions').select('id,group_id,status')
+   .in('group_id',groupIds).in('status',['OPEN','SCHEDULED','DRAFT','CLOSED'])
+   .order('auction_date',{nullsFirst:false}).order('auction_number');
+  if(error)return;
+  const rank=['OPEN','SCHEDULED','DRAFT','CLOSED'];
+  const selected=new Map();
+  for(const auction of data||[]){
+   const current=selected.get(auction.group_id);
+   if(!current||rank.indexOf(auction.status)<rank.indexOf(current.status))selected.set(auction.group_id,auction);
+  }
+  for(const [groupId,auction] of selected){
+   const actions=rows.get(groupId)?.actions;
+   if(actions?.isConnected)actions.append(groupAuctionViewLink(groupId,auction.id));
+  }
+ }
+ function groupAuctionViewLink(groupId,auctionId){
+  const link=document.createElement('a');
+  const url=whatGroupPageUrl(groupId);
+  url.searchParams.set('groupAuction',auctionId);
+  link.href=url.href;
+  link.className='whatGroupSmallButton whatGroupViewAuctionLink';
+  link.textContent='VIEW AUCTION';
+  return link;
  }
  function panel(host,title,description){const x=document.createElement('section');x.className='whatGroupDashboardTile';const h=document.createElement('strong');h.textContent=title;x.append(h);if(description){const p=document.createElement('p');p.textContent=description;x.append(p);}host.append(x);return x;}
  function setWhatGroupHeading(group,next){
@@ -25001,13 +25050,7 @@ window.openWhatGroupPage=function(groupId=null){
    if(loaderViewToken!==groupViewToken||!tile.isConnected||!option.value)return;
    const preview=document.createElement('div');
    preview.className='whatGroupDraftPreview';
-   const link=document.createElement('a');
-   const auctionUrl=whatGroupPageUrl(group.id);
-   auctionUrl.searchParams.set('groupAuction',option.value);
-   link.href=auctionUrl.href;
-   link.className='whatGroupSmallButton whatGroupViewAuctionLink';
-   link.textContent='VIEW AUCTION';
-   draftArea.replaceChildren(preview,link);
+   draftArea.replaceChildren(preview,groupAuctionViewLink(group.id,option.value));
    draftArea.hidden=false;
    void showGroupDraftCards(preview,group.id,option.value,option.selectedOptions[0]?.textContent);
   }
