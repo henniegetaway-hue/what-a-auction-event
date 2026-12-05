@@ -2952,7 +2952,8 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing>.whatEventShareCluster{grid-column:2;grid-row:1;justify-self:center;margin:0!important;display:flex;align-items:center;flex-direction:column;gap:4px}
 #pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing>#whatGroupBack{grid-column:3;grid-row:1;justify-self:end}
 #pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing .whatEventShareIcons{display:flex;gap:7px;justify-content:center}
-#pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing .whatEventShareCaption{display:block;font-size:9px;text-align:center;white-space:nowrap}
+#pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing .whatEventShareCaption{display:block;font-size:9px;text-align:center;overflow-wrap:anywhere;white-space:normal}
+#whatGroupDetailsContent .whatEventShareCaption{white-space:normal;overflow-wrap:anywhere}
 @media(max-width:600px){#pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing{grid-template-columns:1fr auto;row-gap:10px}#pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing>.whatEventShareCluster{grid-column:1/-1;grid-row:2}#pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing>#whatGroupBack{grid-column:2;grid-row:1}}
 </style>
 
@@ -24537,6 +24538,31 @@ window.addEventListener("DOMContentLoaded",()=>{
 </script>
 <script>
 /* Dedicated WHAT A AUCTION EVENT group page, separate from personal creator-load. */
+const langebaanShareGroupId='25912ee5-2cc9-4ae7-a7b8-057142d2c1ca';
+function whatGroupShareUrl(group){
+  return group?.id===langebaanShareGroupId && group.auction_access==='PUBLIC'
+    ? new URL('/langebaan-auction.html',location.origin)
+    : whatGroupPageUrl(group?.id);
+}
+
+function configureWhatGroupShare(cluster,group){
+  const name=group?.name||'Group Auctions';
+  const url=whatGroupShareUrl(group).href;
+  const text='Join me at '+name;
+  cluster.querySelector('.whatShareWhatsApp').href='https://api.whatsapp.com/send?text='+encodeURIComponent(text+' '+url);
+  cluster.querySelector('.whatShareFacebook').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url);
+  cluster.querySelector('.whatEventShareCaption').textContent='SHARE '+name.toUpperCase()+' WITH FRIENDS AND PARTNERS';
+  cluster.querySelector('.whatShareWorld').onclick=async()=>{
+    try{
+      if(navigator.share){await navigator.share({title:name,text,url});return;}
+      if(navigator.clipboard){await navigator.clipboard.writeText(text+' '+url);alert('Auction link copied.');return;}
+    }catch(error){
+      if(error.name==='AbortError')return;
+    }
+    window.prompt('Copy the link for '+name,url);
+  };
+}
+
 function whatGroupPageUrl(groupId){
   const url=new URL(location.origin+location.pathname);
   url.searchParams.set("page","group-page");
@@ -24553,6 +24579,7 @@ window.openWhatGroupPage=function(groupId=null){
   if(typeof showOwnEventPage==='function')void showOwnEventPage();
   // Retain the group-only view when async creator setup finishes.
   auctionRouteUpdate('group-page');
+  configureWhatGroupShare(document.querySelector('#whatEventGroupsArea .whatGroupTitleWithSharing .whatEventShareCluster'),null);
   if(!groupId){
     const url=whatGroupPageUrl(null);
     if(new URLSearchParams(location.search).has('group')){
@@ -24706,6 +24733,8 @@ window.openWhatGroupPage=function(groupId=null){
     history.pushState({page:'group-page'},'',pageUrl.pathname+pageUrl.search);
   }
   setWhatGroupHeading(g,null);
+  const headerShare=document.querySelector('#whatEventGroupsArea .whatGroupTitleWithSharing .whatEventShareCluster');
+  configureWhatGroupShare(headerShare,g);
   const president=g.president_id===user.id;activeGroup=president?g:null;$('whatGroupBuildWorkspace').hidden=true;$('whatGroupOpenBuilder').hidden=!president;const area=$('whatGroupDetails'),dash=$('whatGroupDashboard'),content=$('whatGroupDetailsContent');area.hidden=false;$('whatGroupDetailsTitle').textContent=g.name;dash.replaceChildren();content.replaceChildren();
   const landingPanel=document.createElement('section');landingPanel.className='whatGroupDashboardTile';
   const landingHeading=document.createElement('h4');landingHeading.textContent='GROUP LANDING PAGE — NEXT UPCOMING AUCTION';landingPanel.append(landingHeading);
@@ -24717,6 +24746,10 @@ window.openWhatGroupPage=function(groupId=null){
     logo.style.cssText='display:block;max-width:min(160px,100%);max-height:160px;object-fit:contain;margin-bottom:10px;';
     landingPanel.prepend(logo);
   }
+  const landingShare=headerShare.cloneNode(true);
+  landingShare.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+  configureWhatGroupShare(landingShare,g);
+  landingPanel.append(landingShare);
   content.append(landingPanel);
   const {data:nextAuction,error:nextError}=await db().rpc('event_group_next_auction',{p_group_id:id});
   if(viewToken!==groupViewToken)return;
@@ -24816,7 +24849,7 @@ window.openWhatGroupPage=function(groupId=null){
    const dates=dashboardControl('📅','Auction dates','Set a date when you create or edit an auction draft.');
    dates.append(button('CONTINUE TO BUILD GROUP AUCTIONS',openBuilder));
    dashboardControl('🔒','Auction access',g.auction_access==='PUBLIC'?'Public — registered bidders':'Private — approved members only');
-   const share=dashboardControl('📤','Share auction');share.append(button('COPY INVITATION LINK',()=>{const link=whatGroupPageUrl(g.id).href;navigator.clipboard?.writeText(link).then(()=>say('Link copied.')).catch(()=>window.prompt('Copy link:',link));}));
+   const share=dashboardControl('📤','Share auction');share.append(button('COPY INVITATION LINK',()=>{const link=whatGroupShareUrl(g).href;navigator.clipboard?.writeText(link).then(()=>say('Link copied.')).catch(()=>window.prompt('Copy link:',link));}));
    dashboardControl('💳','Auction fees','R200 per 30 days from launch. Payment collection is not yet connected.');
    let requestedAuction;
    const itemPanel=dashboardControl('📦','Load items',null,()=>openItems(requestedAuction));
@@ -25227,19 +25260,6 @@ window.openWhatGroupPage=function(groupId=null){
 })();
 </script>
 
-<script>
-(function(){
-  const shareLink='https://whatauction.top/?page=group-page';
-  const shareText='Join me at WHAT A AUCTION EVENT: '+shareLink;
-  document.getElementById('whatShareWorld')?.addEventListener('click',async function(){
-    try {
-      if(navigator.share){await navigator.share({title:'WHAT A AUCTION EVENT',text:'Join me at WHAT A AUCTION EVENT',url:shareLink});return;}
-      if(navigator.clipboard && window.isSecureContext){await navigator.clipboard.writeText(shareText);alert('Auction link copied. Share it with your friends and partners.');return;}
-      window.prompt('Copy this link to invite friends and partners:',shareLink);
-    }catch(err){if(err && err.name==='AbortError')return;window.prompt('Copy this link to invite friends and partners:',shareLink);}
-  });
-})();
-</script>
 <script id="whatGroupCreatorSidebarActions">
 (function(){
  document.addEventListener('click',function(e){
