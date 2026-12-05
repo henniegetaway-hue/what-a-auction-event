@@ -25240,7 +25240,7 @@ window.openWhatGroupPage=function(groupId=null){
   if(!response.ok&&result?.status!=='AUCTION_SIGN_IN')throw new Error('Eligibility check unavailable');
   return result.status;
  }
- function addGroupBidAccessPrompt(strip,controls,enterBid=null){
+ function addGroupBidAccessPrompt(strip,controls,enterBid=null,maxControl=null){
   const feedback=document.createElement('div');
   feedback.className='whatGroupBidAccessMessage';
   feedback.hidden=true;
@@ -25254,6 +25254,7 @@ window.openWhatGroupPage=function(groupId=null){
   strip.append(feedback);
   let checking=false;
   async function explain(event){
+   const control=event.currentTarget;
    if(checking)return;
    checking=true;
    feedback.hidden=false;
@@ -25262,9 +25263,10 @@ window.openWhatGroupPage=function(groupId=null){
    try{
     const status=await groupBidderRegistrationStatus();
     if(!strip.isConnected)return;
-    if(status==='ELIGIBLE_FOR_REVIEW'&&enterBid){
+    const maxViewOnly=status==='CAPACITY_REACHED'&&control===maxControl;
+    if(enterBid&&(status==='ELIGIBLE_FOR_REVIEW'||maxViewOnly)){
      feedback.hidden=true;
-     enterBid(event.target);
+     enterBid(control,maxViewOnly);
      return;
     }
     const notices={
@@ -25300,12 +25302,12 @@ window.openWhatGroupPage=function(groupId=null){
   }catch{}
   return {accepting:false,phase:'CLOSED',prices:{}};
  }
- function openGroupBidForm(lot,mode,minimum,suggested,onSaved){
+ function openGroupBidForm(lot,mode,minimum,suggested,onSaved,viewOnly=false){
   const isMax=mode==='MAX';
   const isLive=mode==='LIVE';
   const modal=document.createElement('dialog');
   modal.className='whatGroupItemPopup';
-  const action=isMax?'Set max bid':isLive?'Place live bid':'Place pre-bid';
+  const action=isMax?(viewOnly?'Your max bid':'Set max bid'):isLive?'Place live bid':'Place pre-bid';
   modal.setAttribute('aria-label',action);
   const heading=document.createElement('h3');
   heading.textContent=action+' — '+lot.title;
@@ -25321,6 +25323,9 @@ window.openWhatGroupPage=function(groupId=null){
   label.append(input);
   const explanation=document.createElement('p');
   explanation.textContent=isMax?'Your maximum is private. Automatic bids increase by R50 up to that amount.':'Bids increase by R50 from the starting bid or current bid.';
+  const savedLimit=document.createElement('p');
+  savedLimit.setAttribute('role','status');
+  const currency=new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'});
   const feedback=document.createElement('p');
   feedback.setAttribute('role','status');
   const send=document.createElement('button');
@@ -25328,7 +25333,12 @@ window.openWhatGroupPage=function(groupId=null){
   send.className='whatGroupSmallButton';
   send.textContent=isMax?'SAVE MAX BID':isLive?'CONFIRM LIVE BID':'CONFIRM PRE-BID';
   const close=button('CLOSE',()=>modal.close());
-  form.append(label,explanation,feedback,send,close);
+  if(!viewOnly)form.append(label);
+  form.append(explanation);
+  if(isMax)form.append(savedLimit);
+  form.append(feedback);
+  if(!viewOnly)form.append(send);
+  form.append(close);
   modal.append(heading,form);
   $('whatEventGroupsArea').append(modal);
   modal.addEventListener('close',()=>modal.remove(),{once:true});
@@ -25336,7 +25346,7 @@ window.openWhatGroupPage=function(groupId=null){
   let request=null;
   form.addEventListener('submit',async event=>{
    event.preventDefault();
-   if(send.disabled)return;
+   if(send.disabled||viewOnly)return;
    const amount=request?.amount||input.value.trim();
    if(!/^\d{1,12}(?:\.\d{1,2})?$/.test(amount)||Number(amount)<minimum){
     feedback.textContent='Enter an amount of at least '+minimum+' rand.';
@@ -25375,6 +25385,7 @@ window.openWhatGroupPage=function(groupId=null){
      saved=true;
      const confirmation=isMax?'Max bid saved.':isLive?'Live bid saved.':'Pre-bid saved.';
      feedback.textContent=capacityRefreshPending?confirmation+' Available bidding limits are still updating.':confirmation;
+     if(isMax)savedLimit.textContent='Your saved max bid: '+currency.format(request.amount);
      void onSaved();
     }else if(status==='RETRY_SAME_REQUEST'||!status||response.status>=500){
      feedback.textContent='The server hasn’t confirmed the result. Retry this same amount.';
@@ -25391,7 +25402,28 @@ window.openWhatGroupPage=function(groupId=null){
    }
   });
   modal.showModal();
-  input.focus();
+  if(!isMax){input.focus();return;}
+  savedLimit.textContent='Checking your saved max bid…';
+  input.readOnly=send.disabled=true;
+  close.focus();
+  void (async()=>{
+   try{
+    const {data,error}=await db().rpc('event_group_my_saved_max',{lot_uuid:lot.id});
+    if(!modal.open)return;
+    if(error)throw error;
+    const saved=data===null?null:Number(data);
+    if(saved!==null&&(!Number.isFinite(saved)||saved<=0))throw new Error('Invalid saved max bid');
+    savedLimit.textContent=saved===null?'You haven’t set a max bid for this item.':'Your saved max bid: '+currency.format(saved);
+    if(viewOnly){feedback.textContent='Your available bidding limit is fully committed.';return;}
+    if(saved!==null)minimum=Math.max(minimum,Number((saved+50).toFixed(2)));
+    input.min=String(minimum);
+    if(Number(input.value)<minimum)input.value=String(minimum);
+    send.disabled=input.readOnly=false;
+    input.focus();
+   }catch{
+    if(modal.open)savedLimit.textContent='Could not load your saved max bid. Close this form and try again.';
+   }
+  })();
  }
  async function showGroupItemCards(preview,groupId,auctionId,auctionLabel,galleryGroup=null,canAdd=false,refreshItems=null,publicItems){
   const heading=document.createElement('h4');
@@ -25490,16 +25522,16 @@ window.openWhatGroupPage=function(groupId=null){
     showCurrentBid();
     if(lot.status==='PUBLISHED'){
      const controls=acceptingLive?[bid,setMax]:acceptingPrebids?[preBid,setMax]:[preBid,amount,setMax];
-     const enter=acceptingMax?control=>{
+     const enter=acceptingMax?(control,viewOnly)=>{
       const mode=control===setMax?'MAX':control===bid?'LIVE':'PREBID';
       const minimum=Number(current===null?lot.starting_bid:(Number(current)+50).toFixed(2));
       openGroupBidForm(lot,mode,minimum,mode==='MAX'?amount.value.trim():'',async()=>{
        const updated=await refreshGroupPrebidMarket(auctionId);
        current=updated.prices?.[lot.id]??null;
        showCurrentBid();
-      });
+      },viewOnly);
      }:null;
-     addGroupBidAccessPrompt(bidStrip,controls,enter);
+     addGroupBidAccessPrompt(bidStrip,controls,enter,setMax);
     }
 
     const details=document.createElement('div');
