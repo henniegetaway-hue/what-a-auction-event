@@ -3567,7 +3567,6 @@ document.getElementById('event80ShareWorld')?.addEventListener('click',async fun
   <div id="whatGroupRegistrationComplete" class="whatGroupBox" role="status" hidden>
     Group registered. Please open your registered group under <a href="#whatGroupList"><strong>My Registered Groups</strong></a><span class="whatGroupRightHint"> in the right-hand column</span>.
   </div>
-  <div class="whatGroupBox"><h4>GROUP AUCTION FEE: R200 PER 30 DAYS</h4><p>R200 is payable when the Group Auction launches and covers 30 days from its launch date. If the auction continues beyond the paid period, another R200 is payable for the next 30 days.</p><p class="small">This is NOT a monthly subscription. No separate activation fee applies. One group can hold multiple auctions; each additional group requires its own payment arrangement.</p></div>
   </div>
   <div class="whatGroupMembershipColumn">
   <div class="whatGroupBox">
@@ -3620,6 +3619,7 @@ document.getElementById('event80ShareWorld')?.addEventListener('click',async fun
       <p class="whatGroupSlotNotice">Register and open a group to create its four auction drafts. Lot loading and live bidding are not enabled yet.</p>
     </div>
   </aside></div>
+  <div class="whatGroupBox" id="whatGroupFeeDetails"><h4>GROUP AUCTION FEE: R200 PER 30 DAYS</h4><p>R200 is payable when the Group Auction launches and covers 30 days from its launch date. If the auction continues beyond the paid period, another R200 is payable for the next 30 days.</p><p class="small">This is NOT a monthly subscription. No separate activation fee applies. One group can hold multiple auctions; each additional group requires its own payment arrangement.</p></div>
   </section>
 <div id="creatorLandingOverview" class="panel" aria-live="polite" style="margin:0 0 14px;">
   <h2 style="margin-bottom:8px">CHOOSE YOUR AUCTION</h2>
@@ -25354,7 +25354,7 @@ window.openWhatGroupPage=function(groupId=null){
   if(action==='groups'||action==='new'||action==='edit'){
    document.querySelector('#whatGroupBuildWorkspace .whatGroupFourAuctions')?.scrollIntoView({behavior:'smooth',block:'start'});
   }else if(action==='payments'){
-   [...document.querySelectorAll('#whatEventGroupsArea .whatGroupBox')].find(x=>x.textContent.includes('GROUP AUCTION FEE:'))?.scrollIntoView({behavior:'smooth'});
+   document.getElementById('whatGroupFeeDetails')?.scrollIntoView({behavior:'smooth'});
   }else if(action==='lots'){
    const load=document.getElementById('whatGroupLoadItems');
    if(load){load.scrollIntoView({behavior:'smooth',block:'center'});if(load.getAttribute('aria-expanded')!=='true')load.click();}
