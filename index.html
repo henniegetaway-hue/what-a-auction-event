@@ -25054,33 +25054,33 @@ window.openWhatGroupPage=function(groupId=null){
    items.className='whatGroupDraftPreview';
    view.append(items);
    const canAdd=canLoadItems&&['DRAFT','SCHEDULED'].includes(auction.status);
-   void showGroupDraftCards(items,groupId,auctionId,null,group,canAdd);
+   void showGroupItemCards(items,groupId,auctionId,null,group,canAdd);
   }
   view.focus({preventScroll:true});
   view.scrollIntoView({block:'start'});
  }
- async function loadGroupDraftItems(groupId,auctionId){
+ async function loadGroupAuctionItems(groupId,auctionId){
   const {data,error}=await db().from('event_group_lots')
-   .select('id,title,starting_bid,photo_path,photo_2_path,description,item_condition,pickup_point')
-   .eq('group_id',groupId).eq('auction_id',auctionId).eq('status','DRAFT').order('created_at').order('id');
+   .select('id,title,starting_bid,photo_path,photo_2_path,description,item_condition,pickup_point,status')
+   .eq('group_id',groupId).eq('auction_id',auctionId).order('created_at').order('id');
   if(error)throw error;
   return data||[];
  }
- async function showGroupDraftCards(preview,groupId,auctionId,auctionLabel,galleryGroup=null,canAdd=false){
+ async function showGroupItemCards(preview,groupId,auctionId,auctionLabel,galleryGroup=null,canAdd=false,refreshItems=null){
   const heading=document.createElement('h4');
-  heading.textContent=auctionLabel?'Draft items · '+auctionLabel:'Draft items';
+  heading.textContent=auctionLabel?'Items · '+auctionLabel:'Auction items';
   const feedback=document.createElement('p');
-  feedback.textContent='Loading draft items…';
+  feedback.textContent='Loading items…';
   preview.append(heading,feedback);
   let lots;
   try {
-   lots=await loadGroupDraftItems(groupId,auctionId);
+   lots=await loadGroupAuctionItems(groupId,auctionId);
   } catch {
-   feedback.textContent='Could not load draft items. Reopen the auction to try again.';
+   feedback.textContent='Could not load items. Reopen the auction to try again.';
    return;
   }
   if(!preview.isConnected)return;
-  if(!lots.length&&!canAdd){feedback.textContent='No draft items yet.';return;}
+  if(!lots.length&&!canAdd){feedback.textContent='No items yet.';return;}
   feedback.remove();
   const cards=document.createElement('div');
   cards.className='whatGroupDraftCards';
@@ -25098,7 +25098,7 @@ window.openWhatGroupPage=function(groupId=null){
    if(galleryGroup){
     const number=document.createElement('span');
     number.className='whatGroupGalleryNumber';
-    number.textContent='LOT-'+String(index+1).padStart(3,'0');
+    number.textContent='LOT-'+String(index+1).padStart(3,'0')+(lot.status==='DRAFT'?' · DRAFT':'');
     const frame=button('',()=>openGroupItemPopup(lot));
     frame.className='whatGroupGalleryPhoto';
     frame.setAttribute('aria-label','View photos and details for '+lot.title);
@@ -25195,7 +25195,17 @@ window.openWhatGroupPage=function(groupId=null){
     card.append(number,frame,bidStrip,details,share);
    }else{
     card.append(name,price);
-    addDraftTownEditor(card,lot,groupId,auctionId);
+    const state=document.createElement('span');
+    state.textContent=lot.status==='PUBLISHED'?'Published':'Draft';
+    card.append(state);
+    if(lot.status==='DRAFT'){
+     addDraftTownEditor(card,lot,groupId,auctionId);
+     if(activeGroup?.id===groupId&&refreshItems)addGroupItemPublishButton(card,lot,refreshItems);
+    }else {
+     const town=document.createElement('span');
+     town.textContent='Pick-up town: '+lot.pickup_point;
+     card.append(town);
+    }
    }
    if(thumbnail)photos.set(thumbnail,photoTarget);
    cards.append(card);
@@ -25227,6 +25237,35 @@ window.openWhatGroupPage=function(groupId=null){
   } catch {
    // Item names and prices remain visible if photos cannot be loaded.
   }
+ }
+ function addGroupItemPublishButton(card,lot,refreshItems){
+  const feedback=document.createElement('p');
+  feedback.className='whatGroupTownResult';
+  feedback.setAttribute('role','status');
+  const publish=button('PUBLISH ITEM',async()=>{
+   if(!lot.pickup_point){
+    feedback.textContent='Save the pick-up town before publishing.';
+    return;
+   }
+   if(!window.confirm('Publish this item for approved group members to view?'))return;
+   publish.disabled=true;
+   feedback.textContent='Publishing…';
+   try{
+    const {data,error}=await db().rpc('event_group_publish_item',{lot_uuid:lot.id});
+    if(!card.isConnected)return;
+    if(error||data!==true){
+     feedback.textContent='Could not publish. Check that the auction is scheduled and the town is saved.';
+     return;
+    }
+    say('Item published.');
+    refreshItems();
+   }catch{
+    feedback.textContent='Could not publish. Try again.';
+   }finally{
+    publish.disabled=false;
+   }
+  });
+  card.append(publish,feedback);
  }
  function addDraftTownEditor(card,lot,groupId,auctionId){
   const town=document.createElement('span');
@@ -25335,7 +25374,7 @@ window.openWhatGroupPage=function(groupId=null){
    preview.className='whatGroupDraftPreview';
    draftArea.replaceChildren(preview,groupAuctionViewLink(group.id,option.value));
    draftArea.hidden=false;
-   void showGroupDraftCards(preview,group.id,option.value,option.selectedOptions[0]?.textContent);
+   void showGroupItemCards(preview,group.id,option.value,option.selectedOptions[0]?.textContent,null,false,refreshDraftItems);
   }
   option.addEventListener('change',refreshDraftItems);
   let attempt=null;
@@ -25514,7 +25553,7 @@ window.openWhatGroupPage=function(groupId=null){
   if(auction){
    grid.textContent='Loading items…';
    try {
-    lots=await loadGroupDraftItems(groupId,auction.id);
+    lots=await loadGroupAuctionItems(groupId,auction.id);
    } catch {
     grid.textContent='Could not load items. Reopen the auction dashboard to try again.';
     return;
