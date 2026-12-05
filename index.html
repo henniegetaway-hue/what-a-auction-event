@@ -3049,6 +3049,12 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatGroupAuctionGallery .whatGroupGalleryMax{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px;flex:1 0 100%;min-width:0;font-size:10px;font-weight:bold}
 #pageOwnEvent #whatGroupAuctionGallery .whatGroupGalleryMax input{min-width:0;width:100%;margin:0;padding:3px 4px;border:1px solid #52704d;border-radius:4px;font-size:11px;color:#142010;background:#eef9e9}
 #whatGroupAuctionGallery .whatGroupGalleryBidStrip button:disabled{opacity:.8;cursor:not-allowed}
+#whatGroupAuctionGallery .whatGroupAddItem{position:relative;display:grid;isolation:isolate;place-items:center;aspect-ratio:1;align-self:stretch;overflow:hidden;border:1px solid #6e813a;border-radius:10px;background:#142219;color:#ddffab;text-align:center;text-decoration:none;font-weight:800;font-size:clamp(13px,1.7vw,21px);padding:8px}
+#whatGroupAuctionGallery .whatGroupAddItem img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.22;z-index:-1}
+#whatGroupAuctionGallery .whatGroupAddItem:focus-visible{outline:3px solid #d4ff80}
+#whatGroupAuctionGallery .whatGroupAddItem:hover{border-color:#b5e277}
+@media(min-width:361px) and (max-width:760px){#whatGroupAuctionGallery .whatGroupAddItem.is-extra-medium{display:none}}
+@media(max-width:360px){#whatGroupAuctionGallery .whatGroupAddItem.is-extra-narrow{display:none}}
 @media(max-width:760px){#whatGroupAuctionGallery .whatGroupDraftCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 @media(max-width:360px){#whatGroupAuctionGallery .whatGroupDraftCards{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -24818,6 +24824,9 @@ window.openWhatGroupPage=function(groupId=null){
   const params=new URLSearchParams(location.search);
   const requestedAuction=params.get('group')===String(g.id)?params.get('groupAuction'):null;
   const auctionToView=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestedAuction||'')?requestedAuction:null;
+  const requestedLoad=params.get('group')===String(g.id)?params.get('loadGroupAuction'):null;
+  const auctionToLoad=!auctionToView&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestedLoad||'')?requestedLoad:null;
+  if(auctionToLoad)pageUrl.searchParams.set('loadGroupAuction',auctionToLoad);
   if(auctionToView){
    pageUrl.searchParams.set('groupAuction',auctionToView);
    const lot=params.get('groupLot');
@@ -24831,16 +24840,18 @@ window.openWhatGroupPage=function(groupId=null){
   configureWhatGroupShare(headerShare,g);
   const president=g.president_id===user.id;
   if(auctionToView){
+   let canLoadItems=president;
    if(!president){
-    const {data:membership,error}=await db().from('event_group_members').select('status')
+    const {data:membership,error}=await db().from('event_group_members').select('status,can_load_lots')
      .eq('group_id',id).eq('user_id',user.id).maybeSingle();
     if(viewToken!==groupViewToken)return;
     if(error||membership?.status!=='APPROVED'){
      say('An approved group membership is required to open this auction.');
      return;
     }
+    canLoadItems=membership.can_load_lots;
    }
-   await showGroupAuctionView(g,auctionToView);
+   await showGroupAuctionView(g,auctionToView,canLoadItems);
    return;
   }
   activeGroup=president?g:null;$('whatGroupBuildWorkspace').hidden=true;$('whatGroupOpenBuilder').hidden=!president;const area=$('whatGroupDetails'),dash=$('whatGroupDashboard'),content=$('whatGroupDetailsContent');area.hidden=false;$('whatGroupDetailsTitle').textContent=g.name;dash.replaceChildren();content.replaceChildren();
@@ -24978,7 +24989,7 @@ window.openWhatGroupPage=function(groupId=null){
    if(memberError){say('Unable to verify membership: '+memberError.message);return;}
    if(m?.status!=='APPROVED'){panel(dash,'MEMBERSHIP PENDING','The President must approve your request.');return;}
    panel(dash,'GROUP MEMBER','You are an approved member.');
-   if(m.can_load_lots) addGroupItemLoader(dash,g);
+   if(m.can_load_lots) openAuctionItems=addGroupItemLoader(dash,g);
   }
   chat ??= panel(dash,'💬 GROUP COMMUNICATION','Private messages between the President and approved members.');
   const thread=document.createElement('div');thread.className='whatGroupMessages';chat.append(thread);
@@ -24986,10 +24997,14 @@ window.openWhatGroupPage=function(groupId=null){
   async function refresh(){const {data,error}=await db().from('event_group_messages').select('sender_id,body,is_announcement,created_at').eq('group_id',id).order('created_at',{ascending:true}).limit(100);thread.replaceChildren();if(error){thread.textContent=error.message;return;}for(const m of data||[]){const line=document.createElement('div');line.className='whatGroupMessage';const head=document.createElement('strong');head.textContent=(m.is_announcement?'PRESIDENT ANNOUNCEMENT — ':'')+(m.sender_id===user.id?'YOU':'MEMBER')+' · '+new Date(m.created_at).toLocaleString();const body=document.createElement('p');body.textContent=m.body;line.append(head,body);thread.append(line);}if(!data?.length)thread.textContent='No messages yet.';}
   async function send(announcement){const body=input.value.trim();if(!body)return say('Write a message first.');const {error}=await db().from('event_group_messages').insert({group_id:id,sender_id:user.id,body,is_announcement:announcement});if(error)say(error.message);else{input.value='';await refresh();}}
   chat.append(button('SEND MESSAGE',()=>send(false)));if(president)chat.append(button('POST PRESIDENT ANNOUNCEMENT',()=>send(true)));chat.append(button('REFRESH MESSAGES',refresh));
-  area.scrollIntoView({block:'start',behavior:'smooth'});
+  if(auctionToLoad&&openAuctionItems)void openAuctionItems(auctionToLoad);
+  else{
+   if(auctionToLoad)say('Ask the Group President for permission to load items.');
+   area.scrollIntoView({block:'start',behavior:'smooth'});
+  }
   await refresh();
  }
- async function showGroupAuctionView(group,auctionId){
+ async function showGroupAuctionView(group,auctionId,canLoadItems){
   const groupId=group.id;
   const viewToken=groupViewToken;
   const gallery=$('whatGroupAuctionGallery');
@@ -25026,7 +25041,8 @@ window.openWhatGroupPage=function(groupId=null){
    const items=document.createElement('div');
    items.className='whatGroupDraftPreview';
    view.append(items);
-   void showGroupDraftCards(items,groupId,auctionId,null,group);
+   const canAdd=canLoadItems&&['DRAFT','SCHEDULED'].includes(auction.status);
+   void showGroupDraftCards(items,groupId,auctionId,null,group,canAdd);
   }
   view.focus({preventScroll:true});
   view.scrollIntoView({block:'start'});
@@ -25038,7 +25054,7 @@ window.openWhatGroupPage=function(groupId=null){
   if(error)throw error;
   return data||[];
  }
- async function showGroupDraftCards(preview,groupId,auctionId,auctionLabel,galleryGroup=null){
+ async function showGroupDraftCards(preview,groupId,auctionId,auctionLabel,galleryGroup=null,canAdd=false){
   const heading=document.createElement('h4');
   heading.textContent=auctionLabel?'Draft items · '+auctionLabel:'Draft items';
   const feedback=document.createElement('p');
@@ -25052,7 +25068,7 @@ window.openWhatGroupPage=function(groupId=null){
    return;
   }
   if(!preview.isConnected)return;
-  if(!lots.length){feedback.textContent='No draft items yet.';return;}
+  if(!lots.length&&!canAdd){feedback.textContent='No draft items yet.';return;}
   feedback.remove();
   const cards=document.createElement('div');
   cards.className='whatGroupDraftCards';
@@ -25146,6 +25162,7 @@ window.openWhatGroupPage=function(groupId=null){
    if(thumbnail)photos.set(thumbnail,photoTarget);
    cards.append(card);
   }
+  if(canAdd)appendGroupAddItemCards(cards,galleryGroup,auctionId,lots.length);
   preview.append(cards);
   if(galleryGroup){
    const lotId=new URLSearchParams(location.search).get('groupLot');
@@ -25171,6 +25188,27 @@ window.openWhatGroupPage=function(groupId=null){
    }
   } catch {
    // Item names and prices remain visible if photos cannot be loaded.
+  }
+ }
+ function appendGroupAddItemCards(cards,group,auctionId,itemCount){
+  const url=whatGroupPageUrl(group.id);
+  url.searchParams.set('loadGroupAuction',auctionId);
+  const image=group.logo_path
+   ? db().storage.from('event-group-logos').getPublicUrl(group.logo_path).data.publicUrl
+   : 'Colorful%20Auction%20Event%20Emblem.png';
+  for(let index=0;index<4-itemCount%4;index++){
+   const link=document.createElement('a');
+   link.className='whatGroupAddItem';
+   if(index>=2-itemCount%2)link.classList.add('is-extra-medium');
+   if(index>0)link.classList.add('is-extra-narrow');
+   link.href=url.href;
+   const background=document.createElement('img');
+   background.src=image;
+   background.alt='';
+   background.loading='lazy';
+   background.addEventListener('error',()=>background.remove(),{once:true});
+   link.append(background,document.createTextNode('ADD YOUR ITEM'));
+   cards.append(link);
   }
  }
  function addGroupItemLoader(host,group,detail=null){
@@ -25218,6 +25256,10 @@ window.openWhatGroupPage=function(groupId=null){
     if(!tile.isConnected)return;
     if(error){status.textContent='Could not load auctions: '+error.message;return;}
     if(!data?.length){status.textContent='No auction is ready for items yet. The President must create an auction first.';return;}
+    if(auctionId&&!data.some(a=>a.id===auctionId)){
+      status.textContent='This auction is no longer accepting items.';
+      return;
+    }
     const selected=auctionId||option.value;
     option.replaceChildren(...data.map(a=>new Option('Auction '+a.auction_number+' — '+a.title,a.id)));
     if(data.some(a=>a.id===selected)) option.value=selected;
@@ -25227,7 +25269,7 @@ window.openWhatGroupPage=function(groupId=null){
     option.focus();
   }
   if(!detail){
-    const open=button('LOAD ITEMS',openItems);
+    const open=button('LOAD ITEMS',()=>openItems());
     open.id='whatGroupLoadItems';
     tile.append(open);
   }
