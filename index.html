@@ -3061,7 +3061,10 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatGroupAuctionGallery .whatGroupGalleryMax{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px;flex:1 0 100%;min-width:0;font-size:10px;font-weight:bold}
 #pageOwnEvent #whatGroupAuctionGallery .whatGroupGalleryMax input{min-width:0;width:100%;margin:0;padding:3px 4px;border:1px solid #52704d;border-radius:4px;font-size:11px;color:#142010;background:#eef9e9}
 #whatGroupAuctionGallery .whatGroupGalleryBidStrip button:disabled{opacity:.8;cursor:not-allowed}
-#whatGroupAuctionGallery .whatGroupGalleryBidStrip .whatGroupGalleryPreBidButton:enabled,
+#whatGroupAuctionGallery .whatGroupBidAccessMessage{flex:1 0 100%;font-size:11px;line-height:1.35}
+#whatGroupAuctionGallery .whatGroupBidAccessMessage[hidden]{display:none}
+#whatGroupAuctionGallery .whatGroupBidAccessMessage a{color:inherit;font-weight:bold;text-decoration:underline}
+#whatGroupAuctionGallery .whatGroupGalleryBidStrip .whatGroupGalleryPreBidButton[data-accepts-bids="true"]:enabled,
 #whatGroupAuctionGallery .whatGroupGalleryBidStrip .whatGroupGalleryBidButton{background:#ff9d21;color:#000;border-color:#c96f00;opacity:1}
 #whatGroupAuctionGallery .whatGroupAddItem{position:relative;display:grid;isolation:isolate;place-items:center;box-sizing:border-box;width:100%;min-width:0;aspect-ratio:1;overflow:hidden;border:1px solid #6e813a;border-radius:10px;background:#142219;color:#e7ffad;text-align:center;text-decoration:none;font-weight:800;font-size:clamp(12px,1.45vw,19px);padding:8px}
 #whatGroupAuctionGallery .whatGroupAddItem img{position:absolute;inset:0;width:100%;max-width:100%;height:100%;object-fit:contain;opacity:.45;z-index:-1}
@@ -25132,7 +25135,7 @@ window.openWhatGroupPage=function(groupId=null){
   back.textContent=publicGallery?'BACK TO GROUP AUCTIONS':'BACK TO GROUP';
   if(publicGallery){
    const requirements=document.createElement('p');
-   requirements.textContent='Bidder registration is required to bid.';
+   requirements.textContent='Register to bid. Bidding up to R2,000 in total is free.';
    summary.append(requirements);
   }
   const actions=document.createElement('div');
@@ -25216,6 +25219,73 @@ window.openWhatGroupPage=function(groupId=null){
   if(error)throw error;
   return data||[];
  }
+ async function groupBidderRegistrationStatus(){
+  const [clivia,auction]=await Promise.all([cliviaSupabase.auth.getSession(),auctionSupabase.auth.getSession()]);
+  if(clivia.error||auction.error)throw new Error('Unable to read sign-in status');
+  const bidderToken=clivia.data?.session?.access_token;
+  if(!bidderToken)return 'REGISTER';
+  const auctionToken=auction.data?.session?.access_token;
+  if(!auctionToken)return 'AUCTION_SIGN_IN';
+  const response=await fetch(SUPABASE_URL+'/functions/v1/group-bidder-eligibility',{
+   method:'POST',
+   headers:{
+    apikey:SUPABASE_PUBLISHABLE_KEY,
+    Authorization:'Bearer '+auctionToken,
+    'x-clivia-session':bidderToken
+   }
+  });
+  const result=await response.json();
+  if(!response.ok&&result?.status!=='AUCTION_SIGN_IN')throw new Error('Eligibility check unavailable');
+  return result.status;
+ }
+ function addGroupBidAccessPrompt(strip,controls){
+  const feedback=document.createElement('div');
+  feedback.className='whatGroupBidAccessMessage';
+  feedback.hidden=true;
+  const message=document.createElement('span');
+  message.setAttribute('role','status');
+  const register=document.createElement('a');
+  register.href=new URL('/?page=register',location.origin).href;
+  register.textContent='Register or sign in';
+  register.hidden=true;
+  feedback.append(message,document.createTextNode(' '),register);
+  strip.append(feedback);
+  let checking=false;
+  async function explain(){
+   if(checking)return;
+   checking=true;
+   feedback.hidden=false;
+   register.hidden=true;
+   message.textContent='Checking bidder registration…';
+   try{
+    const status=await groupBidderRegistrationStatus();
+    if(!strip.isConnected)return;
+    const notices={
+     ELIGIBLE_FOR_REVIEW:'Your bidder checks passed. This auction isn’t accepting bids yet.',
+     CONFIRM_EMAIL:'Confirm your registered email address before bidding.',
+     REGISTER:'Register before placing a pre-bid or setting a max bid. Bidding up to R2,000 in total is free.',
+     AUCTION_SIGN_IN:'Sign in to What A Auction Event with your registered bidder email.',
+     ACCOUNT_MISMATCH:'Use the same confirmed email for your auction and bidder accounts.',
+     PAYMENT_HOLD:'Your bidder account has a payment hold or outstanding fees.',
+     BANK_OWNERSHIP_REQUIRED:'Confirm ownership of your registered bank account in My Account.',
+     CAPACITY_REACHED:'You have reached your current bidding limit.',
+     INTERNATIONAL_REVIEW:'Your account needs an international bidding check.'
+    };
+    message.textContent=notices[status]||'Could not check your bidder account. Try again.';
+    register.textContent=status==='AUCTION_SIGN_IN'?'Sign in to What A Auction Event':'Register or sign in';
+    register.hidden=!['REGISTER','AUCTION_SIGN_IN'].includes(status);
+    register.onclick=status==='AUCTION_SIGN_IN'?event=>{
+     event.preventDefault();
+     $('whatGroupSignInOpen').click();
+    }:null;
+   }catch{
+    message.textContent='Could not check your bidder account. Try again.';
+   }finally{
+    checking=false;
+   }
+  }
+  controls.forEach(control=>control.addEventListener('click',explain));
+ }
  async function showGroupItemCards(preview,groupId,auctionId,auctionLabel,galleryGroup=null,canAdd=false,refreshItems=null,publicItems){
   const heading=document.createElement('h4');
   heading.textContent=auctionLabel?'Items · '+auctionLabel:'Auction items';
@@ -25266,7 +25336,7 @@ window.openWhatGroupPage=function(groupId=null){
     bid.textContent='BID';
     const preBid=document.createElement('button');
     preBid.type='button';
-    preBid.disabled=true;
+    preBid.disabled=lot.status!=='PUBLISHED';
     preBid.className='whatGroupGalleryPreBidButton';
     preBid.textContent='PRE-BID';
     const maxBid=document.createElement('div');
@@ -25275,15 +25345,18 @@ window.openWhatGroupPage=function(groupId=null){
     maxLabel.textContent='MAX BID';
     const amount=document.createElement('input');
     amount.type='number';
-    amount.disabled=true;
+    amount.disabled=lot.status!=='PUBLISHED';
+    amount.readOnly=true;
     amount.placeholder='R MAX';
     amount.setAttribute('aria-label','Maximum bid in rand');
+    if(lot.status==='PUBLISHED')amount.addEventListener('keydown',event=>{if(event.key==='Enter')setMax.click();});
     const setMax=document.createElement('button');
     setMax.type='button';
-    setMax.disabled=true;
+    setMax.disabled=lot.status!=='PUBLISHED';
     setMax.textContent='SET';
     maxBid.append(maxLabel,amount,setMax);
     bidStrip.append(bid,preBid,maxBid);
+    if(lot.status==='PUBLISHED')addGroupBidAccessPrompt(bidStrip,[preBid,amount,setMax]);
 
     const details=document.createElement('div');
     details.className='whatGroupGalleryDetails';
