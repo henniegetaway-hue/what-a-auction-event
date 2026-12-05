@@ -2965,6 +2965,8 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatEventGroupsArea .whatGroupColumns{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);grid-template-areas:"groups membership" "builder builder";gap:12px;align-items:start}
 #whatEventGroupsArea .whatGroupLeftColumn{grid-area:groups}
 #whatEventGroupsArea .whatGroupMembershipColumn{grid-area:membership;min-width:0}
+#whatGroupRegistrationComplete a{color:inherit;text-decoration:underline}
+@media(max-width:850px){#whatGroupRegistrationComplete .whatGroupRightHint{display:none}}
 #whatEventGroupsArea #whatGroupBuildWorkspace{grid-area:builder}
 @media(max-width:850px){
   #whatEventGroupsArea .whatGroupColumns{grid-template-columns:minmax(0,1fr);grid-template-areas:"groups" "membership" "builder"}
@@ -3529,6 +3531,9 @@ document.getElementById('event80ShareWorld')?.addEventListener('click',async fun
   <button type="button" id="whatGroupCreate" class="whatGroupSmallButton">REGISTER GROUP</button></div>
   <div id="whatGroupStatus" role="status" aria-live="polite" class="small"></div>
   <section id="whatGroupDetails" hidden class="whatGroupBox"><h3 id="whatGroupDetailsTitle"></h3><button type="button" id="whatGroupOpenBuilder" class="whatGroupSmallButton" hidden>CONTINUE TO BUILD GROUP AUCTIONS</button><h4>GROUP PRESIDENT DASHBOARD</h4><div id="whatGroupDashboard" class="whatGroupDashboard"></div><div id="whatGroupDetailsContent"></div></section>
+  <div id="whatGroupRegistrationComplete" class="whatGroupBox" role="status" hidden>
+    Group registered. Please open your registered group under <a href="#whatGroupList"><strong>My Registered Groups</strong></a><span class="whatGroupRightHint"> in the right-hand column</span>.
+  </div>
   <div class="whatGroupBox"><h4>GROUP AUCTION FEE: R200 PER 30 DAYS</h4><p>R200 is payable when the Group Auction launches and covers 30 days from its launch date. If the auction continues beyond the paid period, another R200 is payable for the next 30 days.</p><p class="small">This is NOT a monthly subscription. No separate activation fee applies. One group can hold multiple auctions; each additional group requires its own payment arrangement.</p></div>
   </div>
   <div class="whatGroupMembershipColumn">
@@ -24689,6 +24694,7 @@ window.openWhatGroupPage=function(){
   chat.append(button('SEND MESSAGE',()=>send(false)));if(president)chat.append(button('POST PRESIDENT ANNOUNCEMENT',()=>send(true)));chat.append(button('REFRESH MESSAGES',refresh));await refresh();area.scrollIntoView({block:'start',behavior:'smooth'});
  }
  async function create(){if(!await signedIn())return;const name=$('whatGroupName').value.trim(),file=$('whatGroupLogo').files?.[0];if(name.length<3)return say('Enter the registered group name.');if(!file)return say('Upload your own group logo before registration.');if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>2*1024*1024)return say('Logo must be JPG, PNG or WebP, up to 2 MB.');if($('whatGroupInternational').value==='true'&&!$('whatGroupInternationalAccept').checked)return say('Accept international bidding responsibility first.');
+  $('whatGroupRegistrationComplete').hidden=true;
   say('Checking group registration…');
   const {data:g,error}=await db().from('event_groups').insert({name,president_id:user.id,auction_access:$('whatGroupAccess').value,international_bidding:$('whatGroupInternational').value==='true'}).select('id').single();
   if(error)return say('Could not register group: '+error.message);
@@ -24696,7 +24702,7 @@ window.openWhatGroupPage=function(){
   const {error:uploadError}=await db().storage.from('event-group-logos').upload(path,file,{upsert:false,contentType:file.type});
   if(uploadError){say('Group created but logo upload failed: '+uploadError.message+' — contact admin before launching.');await loadGroups();return;}
   const {error:logoError}=await db().from('event_groups').update({logo_path:path}).eq('id',g.id);
-  if(logoError){say('Group created but logo confirmation failed: '+logoError.message);await loadGroups();return;}await loadGroups();await showGroup(g.id);say('Group registered. Click CONTINUE TO BUILD GROUP AUCTIONS to open the next stage.');
+  if(logoError){say('Group created but logo confirmation failed: '+logoError.message);await loadGroups();return;}await loadGroups();say('');$('whatGroupRegistrationComplete').hidden=false;
  }
  async function join(){if(!await signedIn())return;const code=$('whatGroupJoinCode').value.trim();if(!/^[a-f0-9-]{36}$/i.test(code))return say('Enter the invitation code from the President.');const {error}=await db().rpc('event_group_request_join',{code});if(error)say(error.message);else{say('Membership request sent.');await loadGroups();}}
  async function openBuilder(){
