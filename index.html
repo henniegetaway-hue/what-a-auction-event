@@ -3000,6 +3000,7 @@ END OF BIDDING AND INVOICING MASTER RECORD
 @media(max-width:550px){#whatEventGroupsArea .whatGroupAuctionSlots{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#whatEventGroupsArea .whatGroupAuctionSlot strong{font-size:12px}#whatEventGroupsArea .whatGroupAuctionSlot small{font-size:10px}#whatEventGroupsArea .whatGroupAuctionSlot button{font-size:11px;padding:9px 3px}}
 </style>
 <style>
+#whatGroupDraftSidebar[hidden]{display:none!important}
 #whatEventGroupsArea .whatGroupDraftPreview{width:100%;min-width:0;text-align:left}
 #whatEventGroupsArea .whatGroupDraftPreview h4{margin:8px 0 5px;font-size:13px;color:#e6ff9f}
 #whatEventGroupsArea .whatGroupDraftPreview p{margin:4px 0;font-size:12px}
@@ -3567,6 +3568,7 @@ document.getElementById('event80ShareWorld')?.addEventListener('click',async fun
     <p class="small">New President? Find your group below and click <strong>Open President Dashboard</strong>. Use <strong>Members &amp; Invitations</strong> to invite and approve members. To create your first auction, click <strong>Continue to Build Group Auctions</strong>, then <strong>New Auction</strong>.</p>
     <div id="whatGroupList">Sign in to view your groups.</div>
   </div>
+  <section id="whatGroupDraftSidebar" class="whatGroupBox" aria-label="Draft items" hidden></section>
   </div>
   <aside class="whatGroupRightColumn" id="whatGroupBuildWorkspace" hidden aria-label="Group auction creator dashboard">
     <div class="whatGroupCreatorDash">
@@ -24654,7 +24656,7 @@ window.openWhatGroupPage=function(groupId=null){
  let auctionEditorGroupId=null;
  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='whatGroupSmallButton';b.textContent=label;b.addEventListener('click',fn);return b;};
  async function signedIn(){const {data,error}=await db().auth.getUser();user=error?null:data?.user;if(!user){say('Sign in to WHAT A AUCTION EVENT first.');return null;}$('whatGroupPresident').value=user.email||'Verified signed-in member';return user;}
- async function loadGroups(groupId=null){groupViewToken++;activeGroup=null;$('whatGroupBuildWorkspace').hidden=true;const list=$('whatGroupList');list.textContent='Loading groups…';$('whatGroupDetails').hidden=true;if(!await signedIn()){list.textContent='Sign in to view groups.';return;}
+ async function loadGroups(groupId=null){groupViewToken++;clearGroupDraftSidebar();activeGroup=null;$('whatGroupBuildWorkspace').hidden=true;const list=$('whatGroupList');list.textContent='Loading groups…';$('whatGroupDetails').hidden=true;if(!await signedIn()){list.textContent='Sign in to view groups.';return;}
   const {data:owned,error:e}=await db().from('event_groups').select('id,name,president_id,invite_code,created_at').eq('president_id',user.id).order('created_at',{ascending:false});
   if(e){list.textContent='Unable to load groups: '+e.message;return;}
   const {data:joined,error:je}=await db().from('event_group_members').select('group_id,status,event_groups(id,name,president_id)').eq('user_id',user.id);
@@ -24682,7 +24684,12 @@ window.openWhatGroupPage=function(groupId=null){
     ? new Date(next.auction_date).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})
     : 'Auction date to be announced';
  }
- async function showGroup(id){const viewToken=++groupViewToken;if(!await signedIn()||viewToken!==groupViewToken)return;
+ function clearGroupDraftSidebar(){
+  const sidebar=$('whatGroupDraftSidebar');
+  sidebar.hidden=true;
+  sidebar.replaceChildren();
+ }
+ async function showGroup(id){const viewToken=++groupViewToken;clearGroupDraftSidebar();if(!await signedIn()||viewToken!==groupViewToken)return;
   const {data:g,error:e}=await db().from('event_groups').select('*').eq('id',id).single();if(viewToken!==groupViewToken||new URLSearchParams(location.search).get('page')!=='group-page')return;if(e||!g){say('Unable to open group. Sign in with a group account or request membership using your invitation code.');return;}
   const pageUrl=whatGroupPageUrl(g.id);
   if(location.pathname+location.search!==pageUrl.pathname+pageUrl.search){
@@ -24792,6 +24799,7 @@ window.openWhatGroupPage=function(groupId=null){
    invitationCode.textContent='Invite code: '+g.invite_code;
    invitations.append(invitationCode);
    const {data:members,error:me}=await db().from('event_group_members').select('user_id,status,can_load_lots').eq('group_id',id);
+   if(viewToken!==groupViewToken)return;
    if(me)say('Member list: '+me.message);
    for(const m of members||[]){const line=document.createElement('div');line.className='whatGroupEntry';line.append(document.createTextNode('Member '+m.user_id.slice(0,8)+' — '+m.status+' '));if(m.status==='PENDING')line.append(button('APPROVE',async()=>{const {error:err}=await db().from('event_group_members').update({status:'APPROVED',can_load_lots:true}).eq('group_id',id).eq('user_id',m.user_id);if(err)say(err.message);else await showGroup(id);}));invitations.append(line);}
    dashboardControl('🌍','International bidding',g.international_bidding?'Enabled':'Disabled');
@@ -24819,9 +24827,9 @@ window.openWhatGroupPage=function(groupId=null){
   async function send(announcement){const body=input.value.trim();if(!body)return say('Write a message first.');const {error}=await db().from('event_group_messages').insert({group_id:id,sender_id:user.id,body,is_announcement:announcement});if(error)say(error.message);else{input.value='';await refresh();}}
   chat.append(button('SEND MESSAGE',()=>send(false)));if(president)chat.append(button('POST PRESIDENT ANNOUNCEMENT',()=>send(true)));chat.append(button('REFRESH MESSAGES',refresh));await refresh();area.scrollIntoView({block:'start',behavior:'smooth'});
  }
- async function showGroupDraftCards(preview,groupId,auctionId){
+ async function showGroupDraftCards(preview,groupId,auctionId,auctionLabel){
   const heading=document.createElement('h4');
-  heading.textContent='Draft items';
+  heading.textContent=auctionLabel?'Draft items · '+auctionLabel:'Draft items';
   const feedback=document.createElement('p');
   feedback.textContent='Loading draft items…';
   preview.append(heading,feedback);
@@ -24889,12 +24897,15 @@ window.openWhatGroupPage=function(groupId=null){
   status.setAttribute('role','status');
   const option=form.elements.namedItem('auction');
   const submit=form.querySelector('button[type="submit"]');
-  const draftArea=document.createElement('div');
+  const draftArea=$('whatGroupDraftSidebar');
+  const loaderViewToken=groupViewToken;
   function refreshDraftItems(){
+   if(loaderViewToken!==groupViewToken||!tile.isConnected||!option.value)return;
    const preview=document.createElement('div');
    preview.className='whatGroupDraftPreview';
    draftArea.replaceChildren(preview);
-   if(option.value) void showGroupDraftCards(preview,group.id,option.value);
+   draftArea.hidden=false;
+   void showGroupDraftCards(preview,group.id,option.value,option.selectedOptions[0]?.textContent);
   }
   option.addEventListener('change',refreshDraftItems);
   let attempt=null;
@@ -24967,7 +24978,7 @@ window.openWhatGroupPage=function(groupId=null){
       option.disabled=false;
     }
   });
-  tile.append(form,status,draftArea);
+  tile.append(form,status);
   return openItems;
  }
  async function create(){if(!await signedIn())return;const name=$('whatGroupName').value.trim(),file=$('whatGroupLogo').files?.[0];if(name.length<3)return say('Enter the registered group name.');if(!file)return say('Upload your own group logo before registration.');if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>2*1024*1024)return say('Logo must be JPG, PNG or WebP, up to 2 MB.');if($('whatGroupInternational').value==='true'&&!$('whatGroupInternationalAccept').checked)return say('Accept international bidding responsibility first.');
