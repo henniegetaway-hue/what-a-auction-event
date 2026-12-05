@@ -25056,7 +25056,7 @@ window.openWhatGroupPage=function(groupId=null){
  }
  async function loadGroupDraftItems(groupId,auctionId){
   const {data,error}=await db().from('event_group_lots')
-   .select('id,title,starting_bid,photo_path,photo_2_path,description,item_condition')
+   .select('id,title,starting_bid,photo_path,photo_2_path,description,item_condition,pickup_point')
    .eq('group_id',groupId).eq('auction_id',auctionId).eq('status','DRAFT').order('created_at').order('id');
   if(error)throw error;
   return data||[];
@@ -25139,6 +25139,12 @@ window.openWhatGroupPage=function(groupId=null){
      line.textContent=value;
      details.append(line);
     }
+
+    const pickup=document.createElement('p');
+    pickup.textContent='Pick-up town: '+(lot.pickup_point||'To be arranged');
+    const contactNote=document.createElement('p');
+    contactNote.textContent='The seller will contact the highest bidder after the auction.';
+    details.append(pickup,contactNote);
 
     const sellerStats=document.createElement('dl');
     sellerStats.className='whatGroupSellerStats';
@@ -25247,6 +25253,7 @@ window.openWhatGroupPage=function(groupId=null){
     <label>Item name<input name="title" required maxlength="140"></label>
     <label>Item description<textarea name="description" maxlength="2000" rows="3"></textarea></label>
     <label>Item condition<input name="condition" maxlength="100"></label>
+    <label>Pick-up town<input name="pickupPoint" maxlength="120" placeholder="Enter town" required></label>
     <label>Starting bid (R)<input name="price" type="number" min="300" step="0.01" required></label>
     <label>Photo 1 (optional, up to 2 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
     <label>Photo 2 (optional, up to 2 MB)<input name="photo2" type="file" accept="image/jpeg,image/png,image/webp"></label>
@@ -25307,6 +25314,8 @@ window.openWhatGroupPage=function(groupId=null){
     const title=fields.namedItem('title').value.trim();
     const description=fields.namedItem('description').value.trim();
     const condition=fields.namedItem('condition').value.trim()||'Not specified';
+    const pickupPoint=fields.namedItem('pickupPoint').value.trim();
+    if(!pickupPoint){status.textContent='Enter the pick-up town.';return;}
     const price=Number(fields.namedItem('price').value);
     const files=['photo','photo2'].map(field=>fields.namedItem(field).files[0]);
     const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
@@ -25318,7 +25327,7 @@ window.openWhatGroupPage=function(groupId=null){
     try {
       const member=await signedIn();
       if(!member||!tile.isConnected)return;
-      const key=JSON.stringify([member.id,auctionId,title,description,condition,price]);
+      const key=JSON.stringify([member.id,auctionId,title,description,condition,pickupPoint,price]);
       if(attempt?.key!==key||files.some((file,index)=>attempt.files[index]!==file)){
         attempt={key,files,id:crypto.randomUUID(),paths:[null,null]};
       }
@@ -25332,7 +25341,7 @@ window.openWhatGroupPage=function(groupId=null){
         pending.paths[index]=path;
       }
       const payload={id:pending.id,group_id:group.id,auction_id:auctionId,seller_id:member.id,title,
-        description,item_condition:condition,starting_bid:price,photo_path:pending.paths[0],
+        description,item_condition:condition,pickup_point:pickupPoint,starting_bid:price,photo_path:pending.paths[0],
         photo_2_path:pending.paths[1],status:'DRAFT'};
       const result=await db().from('event_group_lots').insert(payload);
       if(result.error){
