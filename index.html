@@ -3000,6 +3000,14 @@ END OF BIDDING AND INVOICING MASTER RECORD
 @media(max-width:550px){#whatEventGroupsArea .whatGroupAuctionSlots{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#whatEventGroupsArea .whatGroupAuctionSlot strong{font-size:12px}#whatEventGroupsArea .whatGroupAuctionSlot small{font-size:10px}#whatEventGroupsArea .whatGroupAuctionSlot button{font-size:11px;padding:9px 3px}}
 </style>
 <style>
+#whatEventGroupsArea .whatGroupItemGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(24px,1fr));gap:4px;width:100%;padding:4px}
+#whatEventGroupsArea .whatGroupItemGrid .whatGroupItemBlock{display:block;aspect-ratio:1;min-height:24px;padding:0;border:1px solid #858e81;border-radius:3px;background:#222b24}
+#whatEventGroupsArea .whatGroupItemGrid .whatGroupItemBlock.is-occupied{background:#64d642;border-color:#a4eb85}
+#whatEventGroupsArea .whatGroupItemBlock:focus-visible{outline:2px solid white;outline-offset:1px}
+#whatEventGroupsArea .whatGroupItemPopup{width:min(420px,calc(100% - 24px));max-height:90vh;margin:auto;padding:16px;background:#14221a;color:#fff;border:1px solid #94cc65;border-radius:10px;overflow:auto}
+#whatEventGroupsArea .whatGroupItemPopup::backdrop{background:#000b}
+#whatEventGroupsArea .whatGroupItemPopup img{display:block;width:100%;max-height:45vh;object-fit:contain;margin:8px 0}
+#whatEventGroupsArea .whatGroupItemPopup p{overflow-wrap:anywhere;white-space:pre-wrap}
 #whatGroupDraftSidebar[hidden]{display:none!important}
 #whatEventGroupsArea .whatGroupDraftPreview{width:100%;min-width:0;text-align:left}
 #whatEventGroupsArea .whatGroupDraftPreview h4{margin:8px 0 5px;font-size:13px;color:#e6ff9f}
@@ -24654,6 +24662,7 @@ window.openWhatGroupPage=function(groupId=null){
  let user=null,activeGroup=null,groupViewToken=0;
  let groupAuctionDrafts=[];
  let auctionEditorGroupId=null;
+ let openAuctionItems=null;
  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='whatGroupSmallButton';b.textContent=label;b.addEventListener('click',fn);return b;};
  async function signedIn(){const {data,error}=await db().auth.getUser();user=error?null:data?.user;if(!user){say('Sign in to WHAT A AUCTION EVENT first.');return null;}$('whatGroupPresident').value=user.email||'Verified signed-in member';return user;}
  async function loadGroups(groupId=null){groupViewToken++;clearGroupDraftSidebar();activeGroup=null;$('whatGroupBuildWorkspace').hidden=true;const list=$('whatGroupList');list.textContent='Loading groups…';$('whatGroupDetails').hidden=true;if(!await signedIn()){list.textContent='Sign in to view groups.';return;}
@@ -24686,6 +24695,7 @@ window.openWhatGroupPage=function(groupId=null){
  }
  function clearGroupDraftSidebar(){
   const sidebar=$('whatGroupDraftSidebar');
+  openAuctionItems=null;
   sidebar.hidden=true;
   sidebar.replaceChildren();
  }
@@ -24808,9 +24818,18 @@ window.openWhatGroupPage=function(groupId=null){
    dashboardControl('🔒','Auction access',g.auction_access==='PUBLIC'?'Public — registered bidders':'Private — approved members only');
    const share=dashboardControl('📤','Share auction');share.append(button('COPY INVITATION LINK',()=>{const link=whatGroupPageUrl(g.id).href;navigator.clipboard?.writeText(link).then(()=>say('Link copied.')).catch(()=>window.prompt('Copy link:',link));}));
    dashboardControl('💳','Auction fees','R200 per 30 days from launch. Payment collection is not yet connected.');
-   const itemPanel=dashboardControl('📦','Load items',null,()=>openItems());
-   icons.lastElementChild.id='whatGroupLoadItems';
+   let requestedAuction;
+   const itemPanel=dashboardControl('📦','Load items',null,()=>openItems(requestedAuction));
+   const itemTrigger=icons.lastElementChild;
+   itemTrigger.id='whatGroupLoadItems';
    const openItems=addGroupItemLoader(dash,g,itemPanel);
+   openAuctionItems=auctionId=>{
+    requestedAuction=auctionId;
+    if(itemPanel.hidden) itemTrigger.click();
+    else void openItems(auctionId);
+    requestedAuction=undefined;
+    itemTrigger.scrollIntoView({block:'center',behavior:'smooth'});
+   };
    chat=dashboardControl('💬','Group messages','Private messages between the President and approved members.');
   }else{
    const {data:m,error:memberError}=await db().from('event_group_members').select('status,can_load_lots').eq('group_id',id).eq('user_id',user.id).maybeSingle();
@@ -24827,6 +24846,13 @@ window.openWhatGroupPage=function(groupId=null){
   async function send(announcement){const body=input.value.trim();if(!body)return say('Write a message first.');const {error}=await db().from('event_group_messages').insert({group_id:id,sender_id:user.id,body,is_announcement:announcement});if(error)say(error.message);else{input.value='';await refresh();}}
   chat.append(button('SEND MESSAGE',()=>send(false)));if(president)chat.append(button('POST PRESIDENT ANNOUNCEMENT',()=>send(true)));chat.append(button('REFRESH MESSAGES',refresh));await refresh();area.scrollIntoView({block:'start',behavior:'smooth'});
  }
+ async function loadGroupDraftItems(groupId,auctionId){
+  const {data,error}=await db().from('event_group_lots')
+   .select('id,title,starting_bid,photo_path,description,item_condition')
+   .eq('group_id',groupId).eq('auction_id',auctionId).eq('status','DRAFT').order('created_at').order('id');
+  if(error)throw error;
+  return data||[];
+ }
  async function showGroupDraftCards(preview,groupId,auctionId,auctionLabel){
   const heading=document.createElement('h4');
   heading.textContent=auctionLabel?'Draft items · '+auctionLabel:'Draft items';
@@ -24835,10 +24861,7 @@ window.openWhatGroupPage=function(groupId=null){
   preview.append(heading,feedback);
   let lots;
   try {
-   const {data,error}=await db().from('event_group_lots').select('id,title,starting_bid,photo_path')
-    .eq('group_id',groupId).eq('auction_id',auctionId).eq('status','DRAFT').order('created_at').order('id');
-   if(error) throw error;
-   lots=data||[];
+   lots=await loadGroupDraftItems(groupId,auctionId);
   } catch {
    feedback.textContent='Could not load draft items. Reopen the auction to try again.';
    return;
@@ -24909,14 +24932,21 @@ window.openWhatGroupPage=function(groupId=null){
   }
   option.addEventListener('change',refreshDraftItems);
   let attempt=null;
-  async function openItems(){
-    if(!form.hidden){option.focus();return;}
+  async function openItems(auctionId){
+    if(!form.hidden&&(!auctionId||Array.from(option.options).some(entry=>entry.value===auctionId))){
+      if(auctionId&&!submit.disabled){
+        option.value=auctionId;
+        refreshDraftItems();
+      }
+      option.focus();
+      return;
+    }
     const {data,error}=await db().from('event_group_auctions').select('id,title,auction_number')
       .eq('group_id',group.id).in('status',['DRAFT','SCHEDULED']).order('auction_number');
     if(!tile.isConnected)return;
     if(error){status.textContent='Could not load auctions: '+error.message;return;}
     if(!data?.length){status.textContent='No auction is ready for items yet. The President must create an auction first.';return;}
-    const selected=option.value;
+    const selected=auctionId||option.value;
     option.replaceChildren(...data.map(a=>new Option('Auction '+a.auction_number+' — '+a.title,a.id)));
     if(data.some(a=>a.id===selected)) option.value=selected;
     form.hidden=false;
@@ -25001,6 +25031,65 @@ window.openWhatGroupPage=function(groupId=null){
   await renderAuctionSlots();
   $('whatGroupBuildWorkspace').scrollIntoView({behavior:'smooth',block:'start'});
  }
+ async function openGroupItemPopup(lot){
+  const popup=document.createElement('dialog');
+  popup.className='whatGroupItemPopup';
+  popup.setAttribute('aria-label',lot.title);
+  const heading=document.createElement('h3');
+  heading.textContent=lot.title;
+  const info=document.createElement('p');
+  const currency=new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'});
+  info.textContent=['Starting bid '+currency.format(lot.starting_bid),lot.item_condition,lot.description]
+   .filter(Boolean).join('\n');
+  const close=button('CLOSE',()=>popup.close());
+  popup.append(heading,info,close);
+  popup.addEventListener('close',()=>popup.remove(),{once:true});
+  $('whatEventGroupsArea').append(popup);
+  popup.showModal();
+  if(!lot.photo_path)return;
+  try {
+   const {data}=await db().storage.from('event-group-lot-photos').createSignedUrl(lot.photo_path,300);
+   if(!popup.open||!data?.signedUrl)return;
+   const img=document.createElement('img');
+   img.alt=lot.title;
+   img.addEventListener('error',()=>img.remove(),{once:true});
+   img.src=data.signedUrl;
+   info.before(img);
+  } catch {
+   // The draft details remain available if the photo cannot be loaded.
+  }
+ }
+ async function renderGroupItemBlocks(grid,groupId,auction,number){
+  let lots=[];
+  if(auction){
+   grid.textContent='Loading items…';
+   try {
+    lots=await loadGroupDraftItems(groupId,auction.id);
+   } catch {
+    grid.textContent='Could not load items. Reopen the auction dashboard to try again.';
+    return;
+   }
+  }
+  if(!grid.isConnected)return;
+  const blocks=document.createDocumentFragment();
+  const canLoad=!auction||['DRAFT','SCHEDULED'].includes(auction.status);
+  const count=Math.max(24,lots.length+(canLoad?1:0));
+  for(let index=0;index<count;index++){
+   const lot=lots[index];
+   const block=button('',()=>{
+    if(lot) void openGroupItemPopup(lot);
+    else if(auction) openAuctionItems?.(auction.id);
+    else openGroupAuctionEditor(number);
+   });
+   block.className=lot?'whatGroupItemBlock is-occupied':'whatGroupItemBlock';
+   block.disabled=!lot&&!canLoad;
+   const label=lot?'View '+lot.title:!canLoad?'Empty item block':auction?'Load item':'Create auction first';
+   block.setAttribute('aria-label',label+' — block '+(index+1));
+   block.title=label;
+   blocks.append(block);
+  }
+  grid.replaceChildren(blocks);
+ }
  async function renderAuctionSlots(){
   const groupId=activeGroup?.id;
   if(!groupId)return;
@@ -25011,20 +25100,21 @@ window.openWhatGroupPage=function(groupId=null){
   const slots=document.querySelectorAll('#whatGroupBuildWorkspace .whatGroupAuctionSlot');
   for(let i=0;i<slots.length;i++){
    const slot=slots[i],item=(data||[]).find(x=>x.auction_number===i+1);
-   const title=slot.querySelector('strong'),subtitle=slot.querySelector('small'),btn=slot.querySelector('button');
+   const title=slot.querySelector('strong'),subtitle=slot.querySelector('small'),btn=slot.querySelector(':scope > button');
    title.textContent='AUCTION '+(i+1);
    subtitle.textContent=item?item.title:'EMPTY SPACE';
    const dateText=slot.querySelectorAll('small')[1];
    if(dateText)dateText.textContent=item?.auction_date?'Date: '+new Date(item.auction_date).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'}):'Date: To be set';
    btn.disabled=item?.status==='CLOSED'||item?.status==='OPEN';btn.textContent=item?.status==='CLOSED'?'AUCTION CLOSED':item?.status==='OPEN'?'AUCTION OPEN':item?'EDIT AUCTION DRAFT':'CREATE AUCTION DRAFT';
    btn.onclick=()=>openGroupAuctionEditor(i+1);
-   slot.querySelectorAll('.whatGroupStatusAction,.whatGroupDraftPreview').forEach(el=>el.remove());
-   slot.querySelector('.whatGroupSlotGrid').hidden=Boolean(item);
+   slot.querySelectorAll('.whatGroupStatusAction').forEach(el=>el.remove());
+   const grid=document.createElement('div');
+   grid.className='whatGroupItemGrid';
+   grid.setAttribute('role','group');
+   grid.setAttribute('aria-label','Auction '+(i+1)+' item blocks');
+   slot.querySelector('.whatGroupSlotGrid,.whatGroupItemGrid').replaceWith(grid);
+   void renderGroupItemBlocks(grid,groupId,item,i+1);
    if(item){
-    const preview=document.createElement('div');
-    preview.className='whatGroupDraftPreview';
-    slot.insertBefore(preview,btn);
-    void showGroupDraftCards(preview,groupId,item.id);
     const state=document.createElement('small');state.className='whatGroupStatusAction';state.textContent='Status: '+item.status;slot.append(state);
     if(item.status==='DRAFT'&&item.auction_date){const schedule=button('SCHEDULE AUCTION',()=>changeAuctionStatus(item,'SCHEDULED'));schedule.classList.add('whatGroupStatusAction');slot.append(schedule);}
     if(['SCHEDULED','OPEN'].includes(item.status)){const close=button('MARK AUCTION CLOSED',()=>changeAuctionStatus(item,'CLOSED'));close.classList.add('whatGroupStatusAction');slot.append(close);}
