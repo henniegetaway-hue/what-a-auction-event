@@ -3031,6 +3031,8 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatGroupAuctionGallery[hidden]{display:none!important}
 #whatEventGroupsArea.is-viewing-auction > :is(.whatGroupTitleRow,.whatGroupColumns,p,#whatGroupFeeDetails){display:none!important}
 #whatGroupAuctionGallery .whatGroupGalleryHeader{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:#19241b;padding:13px;border:1px solid #506841;border-radius:10px;margin-bottom:14px}
+#whatGroupAuctionGallery .whatGroupGalleryActions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#whatGroupAuctionGallery .whatGroupGalleryActions p{flex-basis:100%;margin:0;font-size:12px}
 #whatGroupAuctionGallery .whatGroupGalleryHeader h2{margin:0;color:#d4ff80;font-size:clamp(17px,2.4vw,26px)}
 #whatGroupAuctionGallery .whatGroupGalleryHeader p{margin:5px 0 0;font-size:14px}
 #whatGroupAuctionGallery .whatGroupDraftCards{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -25133,7 +25135,11 @@ window.openWhatGroupPage=function(groupId=null){
    requirements.textContent='Bidder registration is required to bid.';
    summary.append(requirements);
   }
-  header.append(summary,back);
+  const actions=document.createElement('div');
+  actions.className='whatGroupGalleryActions';
+  actions.append(back);
+  if(publicGallery)addAuctionJoinRequest(actions,groupId,auctionId);
+  header.append(summary,actions);
   view.append(header);
   gallery.replaceChildren(view);
   gallery.hidden=false;
@@ -25158,6 +25164,48 @@ window.openWhatGroupPage=function(groupId=null){
   }
   view.focus({preventScroll:true});
   view.scrollIntoView({block:'start'});
+ }
+ function addAuctionJoinRequest(actions,groupId,auctionId){
+  const feedback=document.createElement('p');
+  feedback.setAttribute('role','status');
+  feedback.hidden=true;
+  function report(message){
+   feedback.textContent=message;
+   feedback.hidden=!message;
+  }
+  let finished=false;
+  const request=button('REQUEST TO JOIN GROUP',async()=>{
+   request.disabled=true;
+   report('');
+   try{
+    const {data:auth}=await db().auth.getUser();
+    if(!auth?.user||auth.user.is_anonymous){
+     report('Sign in, then click Request to Join Group again.');
+     $('whatGroupSignInOpen').click();
+     return;
+    }
+    if(!auth.user.email_confirmed_at){report('Confirm your email address before requesting membership.');return;}
+    const {data,error}=await db().rpc('event_group_request_join_from_auction',{group_uuid:groupId,auction_uuid:auctionId});
+    if(!actions.isConnected)return;
+    if(error){report('Could not send the request. Try again.');return;}
+    const messages={
+     PENDING:'Request sent. The President will review it.',
+     APPROVED:'You are already an approved group member.',
+     PRESIDENT:'You are the Group President.',
+     REJECTED:'Your request was declined. Contact the Group President.',
+     CONFIRM_EMAIL:'Confirm your email address before requesting membership.',
+     NOT_AVAILABLE:'This auction no longer accepts requests from this page.'
+    };
+    report(messages[data]||'Could not send the request. Try again.');
+    if(['PENDING','APPROVED','PRESIDENT','REJECTED'].includes(data))finished=true;
+    if(data==='PENDING')request.textContent='REQUEST PENDING';
+   }catch{
+    report('Could not send the request. Try again.');
+   }finally{
+    request.disabled=finished;
+   }
+  });
+  actions.append(request,feedback);
  }
  async function loadGroupAuctionItems(groupId,auctionId){
   const {data,error}=await db().from('event_group_lots')
