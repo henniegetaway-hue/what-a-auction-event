@@ -3008,6 +3008,8 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatEventGroupsArea .whatGroupItemPopup{width:min(420px,calc(100% - 24px));max-height:90vh;margin:auto;padding:16px;background:#14221a;color:#fff;border:1px solid #94cc65;border-radius:10px;overflow:auto}
 #whatEventGroupsArea .whatGroupItemPopup::backdrop{background:#000b}
 #whatEventGroupsArea .whatGroupItemPopup img{display:block;width:100%;max-height:45vh;object-fit:contain;margin:8px 0}
+#whatEventGroupsArea .whatGroupPhotoChoices{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#whatEventGroupsArea .whatGroupPhotoChoices button[aria-pressed="true"]{background:#d4ff70!important}
 #whatEventGroupsArea .whatGroupItemPopup p{overflow-wrap:anywhere;white-space:pre-wrap}
 #whatGroupDraftSidebar[hidden]{display:none!important}
 #whatEventGroupsArea .whatGroupDraftPreview{width:100%;min-width:0;text-align:left}
@@ -24881,7 +24883,7 @@ window.openWhatGroupPage=function(groupId=null){
  }
  async function loadGroupDraftItems(groupId,auctionId){
   const {data,error}=await db().from('event_group_lots')
-   .select('id,title,starting_bid,photo_path,description,item_condition')
+   .select('id,title,starting_bid,photo_path,photo_2_path,description,item_condition')
    .eq('group_id',groupId).eq('auction_id',auctionId).eq('status','DRAFT').order('created_at').order('id');
   if(error)throw error;
   return data||[];
@@ -24914,7 +24916,8 @@ window.openWhatGroupPage=function(groupId=null){
    const price=document.createElement('span');
    price.textContent='Starts at '+currency.format(lot.starting_bid);
    card.append(name,price);
-   if(lot.photo_path)photos.set(lot.photo_path,card);
+   const thumbnail=lot.photo_path||lot.photo_2_path;
+   if(thumbnail)photos.set(thumbnail,card);
    cards.append(card);
   }
   preview.append(cards);
@@ -24946,7 +24949,8 @@ window.openWhatGroupPage=function(groupId=null){
     <label>Item description<textarea name="description" maxlength="2000" rows="3"></textarea></label>
     <label>Item condition<input name="condition" maxlength="100"></label>
     <label>Starting bid (R)<input name="price" type="number" min="300" step="0.01" required></label>
-    <label>Photo (optional, up to 2 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <label>Photo 1 (optional, up to 2 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <label>Photo 2 (optional, up to 2 MB)<input name="photo2" type="file" accept="image/jpeg,image/png,image/webp"></label>
     <button type="submit" class="whatGroupSmallButton">SAVE ITEM AS DRAFT</button>
   `;
   const status=document.createElement('p');
@@ -25001,10 +25005,10 @@ window.openWhatGroupPage=function(groupId=null){
     const description=fields.namedItem('description').value.trim();
     const condition=fields.namedItem('condition').value.trim()||'Not specified';
     const price=Number(fields.namedItem('price').value);
-    const file=fields.namedItem('photo').files[0];
+    const files=['photo','photo2'].map(field=>fields.namedItem(field).files[0]);
     const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
     if(!auctionId||!title||!Number.isFinite(price)||price<300){status.textContent='Choose an auction, enter an item name and enter a starting bid of at least R300.';return;}
-    if(file&&(!extensions[file.type]||file.size>2*1024*1024)){status.textContent='Choose a JPG, PNG or WebP photo up to 2 MB.';return;}
+    if(files.some(file=>file&&(!extensions[file.type]||file.size>2*1024*1024))){status.textContent='Each photo must be a JPG, PNG or WebP up to 2 MB.';return;}
     submit.disabled=true;
     option.disabled=true;
     status.textContent='Saving your item…';
@@ -25012,16 +25016,21 @@ window.openWhatGroupPage=function(groupId=null){
       const member=await signedIn();
       if(!member||!tile.isConnected)return;
       const key=JSON.stringify([member.id,auctionId,title,description,condition,price]);
-      if(attempt?.key!==key||attempt?.file!==file) attempt={key,file,id:crypto.randomUUID(),path:null};
+      if(attempt?.key!==key||files.some((file,index)=>attempt.files[index]!==file)){
+        attempt={key,files,id:crypto.randomUUID(),paths:[null,null]};
+      }
       const pending=attempt;
-      if(file&&!pending.path){
-        const path=group.id+'/'+auctionId+'/'+member.id+'/'+pending.id+'.'+extensions[file.type];
+      for(const [index,file] of files.entries()){
+        if(!file||pending.paths[index])continue;
+        const filename=pending.id+(index===1?'-2':'')+'.'+extensions[file.type];
+        const path=[group.id,auctionId,member.id,filename].join('/');
         const {error}=await db().storage.from('event-group-lot-photos').upload(path,file,{upsert:false,contentType:file.type});
         if(error) throw error;
-        pending.path=path;
+        pending.paths[index]=path;
       }
       const payload={id:pending.id,group_id:group.id,auction_id:auctionId,seller_id:member.id,title,
-        description,item_condition:condition,starting_bid:price,photo_path:pending.path,status:'DRAFT'};
+        description,item_condition:condition,starting_bid:price,photo_path:pending.paths[0],
+        photo_2_path:pending.paths[1],status:'DRAFT'};
       const result=await db().from('event_group_lots').insert(payload);
       if(result.error){
         const {data:existing}=await db().from('event_group_lots').select('id').eq('id',pending.id)
@@ -25079,18 +25088,50 @@ window.openWhatGroupPage=function(groupId=null){
   popup.addEventListener('close',()=>popup.remove(),{once:true});
   $('whatEventGroupsArea').append(popup);
   popup.showModal();
-  if(!lot.photo_path)return;
+  const photos=[lot.photo_path,lot.photo_2_path]
+   .map((path,index)=>({path,label:'Photo '+(index+1)})).filter(photo=>photo.path);
+  if(!photos.length)return;
+  const gallery=document.createElement('div');
+  const frame=document.createElement('div');
+  const choices=document.createElement('div');
+  choices.className='whatGroupPhotoChoices';
+  choices.setAttribute('role','group');
+  choices.setAttribute('aria-label','Item photos');
+  const feedback=document.createElement('p');
+  feedback.setAttribute('role','status');
+  feedback.textContent='Loading photos…';
+  frame.append(feedback);
+  gallery.append(frame);
+  info.before(gallery);
+  const urls=new Map();
   try {
-   const {data}=await db().storage.from('event-group-lot-photos').createSignedUrl(lot.photo_path,300);
-   if(!popup.open||!data?.signedUrl)return;
-   const img=document.createElement('img');
-   img.alt=lot.title;
-   img.addEventListener('error',()=>img.remove(),{once:true});
-   img.src=data.signedUrl;
-   info.before(img);
+   const {data}=await db().storage.from('event-group-lot-photos').createSignedUrls(photos.map(photo=>photo.path),300);
+   for(const photo of data||[]) if(photo.signedUrl) urls.set(photo.path,photo.signedUrl);
   } catch {
-   // The draft details remain available if the photo cannot be loaded.
+   // The popup still displays the item details when signing fails.
   }
+  if(!popup.open)return;
+  function showPhoto(index){
+   const photo=photos[index];
+   const url=urls.get(photo.path);
+   Array.from(choices.children).forEach((choice,position)=>choice.setAttribute('aria-pressed',String(index===position)));
+   if(!url){
+    frame.textContent=photo.label+' is unavailable.';
+    return;
+   }
+   const img=document.createElement('img');
+   img.alt=lot.title+' — '+photo.label;
+   img.addEventListener('error',()=>{
+    if(img.parentNode===frame) frame.textContent=photo.label+' is unavailable.';
+   },{once:true});
+   img.src=url;
+   frame.replaceChildren(img);
+  }
+  if(photos.length>1){
+   photos.forEach((photo,index)=>choices.append(button(photo.label,()=>showPhoto(index))));
+   gallery.prepend(choices);
+  }
+  showPhoto(0);
  }
  async function renderGroupItemBlocks(grid,groupId,auction,number){
   let lots=[];
