@@ -3039,9 +3039,13 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatGroupAuctionGallery .whatGroupGalleryBidStrip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:5px 6px;background:linear-gradient(110deg,#baff48,#42e55c);color:#142010}
 #whatGroupAuctionGallery .whatGroupGalleryBidStrip button{background:#22442a;color:#effac1;border:1px solid #afe878;border-radius:20px;padding:3px 8px;font-size:11px;line-height:1.2}
 #whatGroupAuctionGallery .whatGroupGalleryDetails{display:grid;gap:6px;padding:10px}
-#whatGroupAuctionGallery .whatGroupGalleryDetails b{font-size:16px;line-height:1.35}
-#whatGroupAuctionGallery .whatGroupGalleryDetails p{margin:0;color:#d0decc;font-size:13px;white-space:pre-wrap}
-#whatGroupAuctionGallery .whatGroupGalleryPrice{display:block;border:1px solid #80602f;border-radius:4px;padding:7px;color:#ffbb63;text-align:center;font-weight:bold;font-size:14px}
+#whatGroupAuctionGallery .whatGroupGalleryDetails b{font-size:14px;line-height:1.3}
+#whatGroupAuctionGallery .whatGroupGalleryDetails p{margin:0;color:#d0decc;font-size:12px;white-space:pre-wrap}
+#whatGroupAuctionGallery .whatGroupGalleryPrice{display:block;border:1px solid #80602f;border-radius:4px;padding:7px;color:#ffbb63;text-align:center;font-weight:bold;font-size:12px}
+#whatGroupAuctionGallery .whatGroupSellerStats{display:grid;gap:4px;margin:2px 0 0;padding:6px 8px;border:1px solid #496345;border-radius:6px;background:#122418;font-size:11px;line-height:1.25}
+#whatGroupAuctionGallery .whatGroupSellerStats div{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px}
+#whatGroupAuctionGallery .whatGroupSellerStats dt{font-weight:700}
+#whatGroupAuctionGallery .whatGroupSellerStats dd{margin:0;color:#ffbb63;font-weight:700}
 #whatGroupAuctionGallery .whatEventShareCluster{padding:6px 9px 10px;align-items:flex-end}
 #whatGroupAuctionGallery .whatEventShareIcons{display:flex!important;flex-wrap:wrap}
 #whatGroupAuctionGallery .whatEventShareIcons > :is(a,button){flex:0 0 30px;visibility:visible!important}
@@ -25135,6 +25139,24 @@ window.openWhatGroupPage=function(groupId=null){
      line.textContent=value;
      details.append(line);
     }
+
+    const sellerStats=document.createElement('dl');
+    sellerStats.className='whatGroupSellerStats';
+    for(const [icon,label] of [['🏆','Successful Deals'],['😊','Happy Buyers']]){
+     const stat=document.createElement('div');
+     const term=document.createElement('dt');
+     const symbol=document.createElement('span');
+     symbol.textContent=icon+' ';
+     symbol.setAttribute('aria-hidden','true');
+     term.append(symbol,label+':');
+     const value=document.createElement('dd');
+     value.textContent='—';
+     value.setAttribute('aria-label','Statistics unavailable');
+     value.title='Statistics unavailable';
+     stat.append(term,value);
+     sellerStats.append(stat);
+    }
+    details.append(sellerStats);
 
     const share=$('whatEventGroupsArea').querySelector('.whatGroupTitleWithSharing .whatEventShareCluster').cloneNode(true);
     share.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
