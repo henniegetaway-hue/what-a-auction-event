@@ -24639,7 +24639,7 @@ window.openWhatGroupPage=function(groupId=null){
  function setWhatGroupHeading(group,next){
   document.title=group.name+' | What A Auction Event';
   $('siteBrandName').textContent=group.name;
-  $('siteBrandTagline').textContent='Group Auctions';
+  $('siteBrandTagline').replaceChildren('Group Auctions',document.createElement('br'),'Where members can add their items');
   $('siteLogo').src=group.logo_path
     ? db().storage.from('event-group-logos').getPublicUrl(group.logo_path).data.publicUrl
     : 'Colorful%20Auction%20Event%20Emblem.png';
