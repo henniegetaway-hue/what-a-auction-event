@@ -25298,18 +25298,20 @@ window.openWhatGroupPage=function(groupId=null){
    const {data,error}=await db().rpc('event_group_prebid_prices',{auction_uuid:auctionId});
    if(!error&&data)return data;
   }catch{}
-  return {accepting:false,prices:{}};
+  return {accepting:false,phase:'CLOSED',prices:{}};
  }
- function openGroupPrebidForm(lot,mode,minimum,suggested,onSaved){
+ function openGroupBidForm(lot,mode,minimum,suggested,onSaved){
   const isMax=mode==='MAX';
+  const isLive=mode==='LIVE';
   const modal=document.createElement('dialog');
   modal.className='whatGroupItemPopup';
-  modal.setAttribute('aria-label',isMax?'Set max bid':'Place pre-bid');
+  const action=isMax?'Set max bid':isLive?'Place live bid':'Place pre-bid';
+  modal.setAttribute('aria-label',action);
   const heading=document.createElement('h3');
-  heading.textContent=(isMax?'Set max bid':'Place pre-bid')+' — '+lot.title;
+  heading.textContent=action+' — '+lot.title;
   const form=document.createElement('form');
   const label=document.createElement('label');
-  label.textContent=isMax?'Private maximum in rand':'Pre-bid amount in rand';
+  label.textContent=isMax?'Private maximum in rand':'Bid amount in rand';
   const input=document.createElement('input');
   input.type='number';
   input.min=String(minimum);
@@ -25318,13 +25320,13 @@ window.openWhatGroupPage=function(groupId=null){
   input.value=suggested||String(minimum);
   label.append(input);
   const explanation=document.createElement('p');
-  explanation.textContent=isMax?'Your maximum is private. Automatic bids increase by R50 up to that amount.':'Pre-bids increase by R50 from the starting bid or current bid.';
+  explanation.textContent=isMax?'Your maximum is private. Automatic bids increase by R50 up to that amount.':'Bids increase by R50 from the starting bid or current bid.';
   const feedback=document.createElement('p');
   feedback.setAttribute('role','status');
   const send=document.createElement('button');
   send.type='submit';
   send.className='whatGroupSmallButton';
-  send.textContent=isMax?'SAVE MAX BID':'CONFIRM PRE-BID';
+  send.textContent=isMax?'SAVE MAX BID':isLive?'CONFIRM LIVE BID':'CONFIRM PRE-BID';
   const close=button('CLOSE',()=>modal.close());
   form.append(label,explanation,feedback,send,close);
   modal.append(heading,form);
@@ -25356,11 +25358,12 @@ window.openWhatGroupPage=function(groupId=null){
        'x-clivia-session':bidderToken,'Content-Type':'application/json'},
      body:JSON.stringify({lotId:lot.id,requestId:request.id,mode,amount:request.amount})
     });
-    const {status}=await response.json();
+    const {status,capacity_refresh_pending:capacityRefreshPending}=await response.json();
     const notices={
      BID_STEP:'The next valid bid is at least R50 above the current bid. Check the price and try again.',
      OWN_ITEM:'You cannot bid on your own item.',
      PREBID_CLOSED:'This item is no longer accepting pre-bids.',
+     BID_PHASE_CLOSED:'This auction has changed phase. Close this form and reopen the item before bidding again.',
      CAPACITY_REACHED:'This bid exceeds your remaining bidding limit.',
      PAYMENT_HOLD:'Your bidder account has a payment hold or outstanding fees.',
      BANK_OWNERSHIP_REQUIRED:'Confirm ownership of your registered bank account in My Account.',
@@ -25370,7 +25373,8 @@ window.openWhatGroupPage=function(groupId=null){
     };
     if(status==='ACCEPTED'){
      saved=true;
-     feedback.textContent=isMax?'Max bid saved.':'Pre-bid saved.';
+     const confirmation=isMax?'Max bid saved.':isLive?'Live bid saved.':'Pre-bid saved.';
+     feedback.textContent=capacityRefreshPending?confirmation+' Available bidding limits are still updating.':confirmation;
      void onSaved();
     }else if(status==='RETRY_SAME_REQUEST'||!status||response.status>=500){
      feedback.textContent='The server hasn’t confirmed the result. Retry this same amount.';
@@ -25405,8 +25409,20 @@ window.openWhatGroupPage=function(groupId=null){
   if(!preview.isConnected)return;
   if(!lots.length&&!canAdd){feedback.textContent='No items yet.';return;}
   feedback.remove();
-  const market=galleryGroup?await refreshGroupPrebidMarket(auctionId):{accepting:false,prices:{}};
+  const market=galleryGroup?await refreshGroupPrebidMarket(auctionId):{accepting:false,phase:'CLOSED',prices:{}};
   if(!preview.isConnected)return;
+  if(galleryGroup&&market.accepting){
+   const boundary=market.phase==='PREBID'?market.starts_at:market.closes_at;
+   const serverTime=Date.parse(market.server_time);
+   const remaining=new Date(boundary).getTime()-(Number.isFinite(serverTime)?serverTime:Date.now());
+   if(Number.isFinite(remaining)&&remaining>=0){
+    setTimeout(()=>{
+     if(!preview.isConnected)return;
+     preview.replaceChildren();
+     void showGroupItemCards(preview,groupId,auctionId,auctionLabel,galleryGroup,canAdd,refreshItems,publicItems);
+    },Math.min(2147483000,remaining+500));
+   }
+  }
   const cards=document.createElement('div');
   cards.className='whatGroupDraftCards';
   const photos=new Map();
@@ -25436,14 +25452,16 @@ window.openWhatGroupPage=function(groupId=null){
     bidStrip.className='whatGroupGalleryBidStrip';
     const bid=document.createElement('button');
     bid.type='button';
-    bid.disabled=true;
+    const acceptingPrebids=lot.status==='PUBLISHED'&&market.accepting===true&&market.phase==='PREBID';
+    const acceptingLive=lot.status==='PUBLISHED'&&market.accepting===true&&market.phase==='LIVE';
+    const acceptingMax=acceptingPrebids||acceptingLive;
+    bid.disabled=!acceptingLive;
     bid.className='whatGroupGalleryBidButton';
     bid.textContent='BID';
     const preBid=document.createElement('button');
     preBid.type='button';
-    preBid.disabled=lot.status!=='PUBLISHED';
+    preBid.disabled=lot.status!=='PUBLISHED'||acceptingLive;
     preBid.className='whatGroupGalleryPreBidButton';
-    const acceptingPrebids=lot.status==='PUBLISHED'&&market.accepting===true;
     if(acceptingPrebids)preBid.dataset.acceptsBids='true';
     preBid.textContent='PRE-BID';
     const maxBid=document.createElement('div');
@@ -25453,7 +25471,7 @@ window.openWhatGroupPage=function(groupId=null){
     const amount=document.createElement('input');
     amount.type='number';
     amount.disabled=lot.status!=='PUBLISHED';
-    amount.readOnly=!acceptingPrebids;
+    amount.readOnly=!acceptingMax;
     amount.placeholder='R MAX';
     amount.setAttribute('aria-label','Maximum bid in rand');
     if(lot.status==='PUBLISHED')amount.addEventListener('keydown',event=>{if(event.key==='Enter')setMax.click();});
@@ -25471,11 +25489,11 @@ window.openWhatGroupPage=function(groupId=null){
     }
     showCurrentBid();
     if(lot.status==='PUBLISHED'){
-     const controls=acceptingPrebids?[preBid,setMax]:[preBid,amount,setMax];
-     const enter=acceptingPrebids?control=>{
-      const mode=control===setMax?'MAX':'PREBID';
+     const controls=acceptingLive?[bid,setMax]:acceptingPrebids?[preBid,setMax]:[preBid,amount,setMax];
+     const enter=acceptingMax?control=>{
+      const mode=control===setMax?'MAX':control===bid?'LIVE':'PREBID';
       const minimum=Number(current===null?lot.starting_bid:(Number(current)+50).toFixed(2));
-      openGroupPrebidForm(lot,mode,minimum,mode==='MAX'?amount.value.trim():'',async()=>{
+      openGroupBidForm(lot,mode,minimum,mode==='MAX'?amount.value.trim():'',async()=>{
        const updated=await refreshGroupPrebidMarket(auctionId);
        current=updated.prices?.[lot.id]??null;
        showCurrentBid();
@@ -25575,7 +25593,10 @@ window.openWhatGroupPage=function(groupId=null){
   if(galleryGroup){
    const lotId=new URLSearchParams(location.search).get('groupLot');
    const linkedLot=lots.find(lot=>lot.id===lotId);
-   if(linkedLot)void openGroupItemPopup(linkedLot);
+   if(linkedLot&&!preview.dataset.linkedItemOpened){
+    preview.dataset.linkedItemOpened='true';
+    void openGroupItemPopup(linkedLot);
+   }
   }
   if(!photos.size)return;
   try {
