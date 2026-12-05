@@ -2962,7 +2962,13 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #bidderLoginBox.cliviaAccountPopupOpen #cliviaLoginCloseBtn {display:block !important}
 </style>
 <style id="whatGroupRightDashboardStyles">
-#whatEventGroupsArea .whatGroupColumns{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+#whatEventGroupsArea .whatGroupColumns{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);grid-template-areas:"groups guide" "builder builder";gap:12px;align-items:start}
+#whatEventGroupsArea .whatGroupLeftColumn{grid-area:groups}
+#whatEventGroupsArea .whatGroupPresidentGuide{grid-area:guide;min-width:0}
+#whatEventGroupsArea #whatGroupBuildWorkspace{grid-area:builder}
+@media(max-width:850px){
+  #whatEventGroupsArea .whatGroupColumns{grid-template-columns:minmax(0,1fr);grid-template-areas:"guide" "groups" "builder"}
+}
 #whatEventGroupsArea .whatGroupLeftColumn,#whatEventGroupsArea .whatGroupRightColumn{min-width:0}
 #whatEventGroupsArea .whatGroupCreatorDash{background:#101010;border:1px solid #ffd700;border-radius:10px;padding:14px;color:#fff}
 #whatEventGroupsArea .whatGroupCreatorDash h3,#whatEventGroupsArea .whatGroupFourAuctions h3{text-align:center;color:#d4ff70;font-size:16px;margin:4px 0 9px}
@@ -3512,7 +3518,12 @@ document.getElementById('event80ShareWorld')?.addEventListener('click',async fun
       <span class="whatEventShareCaption">INVITE FRIENDS AND PARTNERS</span>
     </div><button type="button" class="whatGroupSmallButton" id="whatGroupBack">BACK TO MY AUCTIONS</button></div>
   <p class="small">Group Presidents manage members, auction dates, private or public auctions, international bidding, group branding and auction fees.</p>
-  <div class="whatGroupColumns"><div class="whatGroupLeftColumn">
+  <div class="whatGroupColumns">
+    <aside class="whatGroupBox whatGroupPresidentGuide" aria-labelledby="whatGroupPresidentGuideTitle">
+      <h4 id="whatGroupPresidentGuideTitle">NEW PRESIDENT GUIDE</h4>
+      <p class="small">Under <strong>My Registered Groups</strong>, find your group and click <strong>Open President Dashboard</strong>. Use <strong>Members &amp; Invitations</strong> to invite and approve members. To create your first auction, click <strong>Continue to Build Group Auctions</strong>, then <strong>New Auction</strong>.</p>
+    </aside>
+    <div class="whatGroupLeftColumn">
   <div class="whatGroupBox" id="whatGroupRegistration"><h4>REGISTER YOUR AUCTION GROUP</h4><p class="small">The registered President controls the group. The registered group name cannot be changed.</p>
   <div class="whatGroupFormGrid"><label>Registered Group Name *<input id="whatGroupName" maxlength="100" placeholder="Registered group name" required></label><label>Group Club Logo *<input id="whatGroupLogo" type="file" accept="image/png,image/jpeg,image/webp" required><small>Upload your own logo. No sample pictures.</small></label>
   <label>Group President<input id="whatGroupPresident" readonly placeholder="Sign in to your verified account"></label><label>Auction Access *<select id="whatGroupAccess"><option value="PRIVATE">PRIVATE — Approved Members Only</option><option value="PUBLIC">PUBLIC — Registered Bidders</option></select></label>
@@ -3521,8 +3532,16 @@ document.getElementById('event80ShareWorld')?.addEventListener('click',async fun
   <p class="small">The President must sign in with an existing verified WHAT A AUCTION EVENT account.</p><button type="button" id="whatGroupSignInOpen" class="whatGroupSmallButton">SIGN IN / FORGOT PASSWORD</button>
   <button type="button" id="whatGroupCreate" class="whatGroupSmallButton">REGISTER GROUP</button></div>
   <div id="whatGroupStatus" role="status" aria-live="polite" class="small"></div>
-  <div class="whatGroupBox"><h4>JOIN AN EXISTING GROUP</h4><label>Group invitation code<input id="whatGroupJoinCode" maxlength="36" placeholder="Code from the President"></label><button type="button" id="whatGroupJoin" class="whatGroupSmallButton">REQUEST MEMBERSHIP</button></div>
-  <div class="whatGroupBox"><h4>MY REGISTERED GROUPS</h4><div id="whatGroupList">Sign in to view your groups.</div></div>
+  <div class="whatGroupBox">
+    <h4>JOIN AN EXISTING GROUP</h4>
+    <p class="small">The Group President sends an invitation code to anyone they want to invite. If you’ve been invited, sign in, enter the code, and click <strong>Request Membership</strong>. The President will review your request before you can join.</p>
+    <label>Group invitation code<input id="whatGroupJoinCode" maxlength="36" placeholder="Code from the President"></label>
+    <button type="button" id="whatGroupJoin" class="whatGroupSmallButton">REQUEST MEMBERSHIP</button>
+  </div>
+  <div class="whatGroupBox">
+    <h4>MY REGISTERED GROUPS</h4>
+    <div id="whatGroupList">Sign in to view your groups.</div>
+  </div>
   <section id="whatGroupDetails" hidden class="whatGroupBox"><h3 id="whatGroupDetailsTitle"></h3><button type="button" id="whatGroupOpenBuilder" class="whatGroupSmallButton" hidden>CONTINUE TO BUILD GROUP AUCTIONS</button><h4>GROUP PRESIDENT DASHBOARD</h4><div id="whatGroupDashboard" class="whatGroupDashboard"></div><div id="whatGroupDetailsContent"></div></section>
   <div class="whatGroupBox"><h4>GROUP AUCTION FEE: R200 PER 30 DAYS</h4><p>R200 is payable when the Group Auction launches and covers 30 days from its launch date. If the auction continues beyond the paid period, another R200 is payable for the next 30 days.</p><p class="small">This is NOT a monthly subscription. No separate activation fee applies. One group can hold multiple auctions; each additional group requires its own payment arrangement.</p></div>
   </div>
@@ -24648,7 +24667,10 @@ window.openWhatGroupPage=function(){
     });
     logoPanel.append(logoInput,saveLogo,logoStatus);
    }
-   const invitations=panel(dash,'👥 MEMBERS & INVITATIONS','Invite code: '+g.invite_code);
+   const invitations=panel(dash,'👥 MEMBERS & INVITATIONS','Send your group link and the invitation code below by WhatsApp. Invitees enter the code under Join an Existing Group. Click APPROVE next to their request when it appears here.');
+   const invitationCode=document.createElement('p');
+   invitationCode.textContent='Invite code: '+g.invite_code;
+   invitations.append(invitationCode);
    const {data:members,error:me}=await db().from('event_group_members').select('user_id,status,can_load_lots').eq('group_id',id);
    if(me)say('Member list: '+me.message);
    for(const m of members||[]){const line=document.createElement('div');line.className='whatGroupEntry';line.append(document.createTextNode('Member '+m.user_id.slice(0,8)+' — '+m.status+' '));if(m.status==='PENDING')line.append(button('APPROVE',async()=>{const {error:err}=await db().from('event_group_members').update({status:'APPROVED',can_load_lots:true}).eq('group_id',id).eq('user_id',m.user_id);if(err)say(err.message);else await showGroup(id);}));invitations.append(line);}
