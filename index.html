@@ -3058,6 +3058,7 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatGroupAuctionGallery .whatGroupGalleryMax{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px;flex:1 0 100%;min-width:0;font-size:10px;font-weight:bold}
 #pageOwnEvent #whatGroupAuctionGallery .whatGroupGalleryMax input{min-width:0;width:100%;margin:0;padding:3px 4px;border:1px solid #52704d;border-radius:4px;font-size:11px;color:#142010;background:#eef9e9}
 #whatGroupAuctionGallery .whatGroupGalleryBidStrip button:disabled{opacity:.8;cursor:not-allowed}
+#whatGroupAuctionGallery .whatGroupGalleryBidStrip .whatGroupGalleryPreBidButton:enabled,
 #whatGroupAuctionGallery .whatGroupGalleryBidStrip .whatGroupGalleryBidButton{background:#ff9d21;color:#000;border-color:#c96f00;opacity:1}
 #whatGroupAuctionGallery .whatGroupAddItem{position:relative;display:grid;isolation:isolate;place-items:center;box-sizing:border-box;width:100%;min-width:0;aspect-ratio:1;overflow:hidden;border:1px solid #6e813a;border-radius:10px;background:#142219;color:#e7ffad;text-align:center;text-decoration:none;font-weight:800;font-size:clamp(12px,1.45vw,19px);padding:8px}
 #whatGroupAuctionGallery .whatGroupAddItem img{position:absolute;inset:0;width:100%;max-width:100%;height:100%;object-fit:contain;opacity:.45;z-index:-1}
@@ -24744,7 +24745,13 @@ window.openWhatGroupPage=function(groupId=null){
  let openAuctionItems=null;
  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='whatGroupSmallButton';b.textContent=label;b.addEventListener('click',fn);return b;};
  async function signedIn(){const {data,error}=await db().auth.getUser();user=error?null:data?.user;if(!user){say('Sign in to WHAT A AUCTION EVENT first.');return null;}$('whatGroupPresident').value=user.email||'Verified signed-in member';return user;}
- async function loadGroups(groupId=null){const viewToken=++groupViewToken;clearGroupDraftSidebar();activeGroup=null;$('whatGroupBuildWorkspace').hidden=true;const list=$('whatGroupList');list.textContent='Loading groups…';$('whatGroupDetails').hidden=true;if(!await signedIn()){list.textContent='Sign in to view groups.';return;}
+ async function loadGroups(groupId=null){const viewToken=++groupViewToken;clearGroupDraftSidebar();activeGroup=null;$('whatGroupBuildWorkspace').hidden=true;const list=$('whatGroupList');list.textContent='Loading groups…';$('whatGroupDetails').hidden=true;if(!await signedIn()){
+   if(viewToken!==groupViewToken)return;
+   const requestedAuction=groupAuctionFromUrl(groupId);
+   if(groupUuid(groupId)&&await showPublicGroupAuction(groupId,requestedAuction,viewToken))return;
+   if(viewToken===groupViewToken)list.textContent='Sign in to manage your groups.';
+   return;
+  }
   const {data:owned,error:e}=await db().from('event_groups').select('id,name,president_id,invite_code,created_at').eq('president_id',user.id).order('created_at',{ascending:false});
   if(e){list.textContent='Unable to load groups: '+e.message;return;}
   const {data:joined,error:je}=await db().from('event_group_members').select('group_id,status,event_groups(id,name,president_id)').eq('user_id',user.id);
@@ -24829,12 +24836,25 @@ window.openWhatGroupPage=function(groupId=null){
   sidebar.hidden=true;
   sidebar.replaceChildren();
  }
- async function showGroup(id){const viewToken=++groupViewToken;clearGroupDraftSidebar();if(!await signedIn()||viewToken!==groupViewToken)return;
-  const {data:g,error:e}=await db().from('event_groups').select('*').eq('id',id).single();if(viewToken!==groupViewToken||new URLSearchParams(location.search).get('page')!=='group-page')return;if(e||!g){say('Unable to open group. Sign in with a group account or request membership using your invitation code.');return;}
-  const pageUrl=whatGroupPageUrl(g.id);
+ function groupUuid(value){
+  return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value||'');
+ }
+ function groupAuctionFromUrl(groupId){
   const params=new URLSearchParams(location.search);
-  const requestedAuction=params.get('group')===String(g.id)?params.get('groupAuction'):null;
-  const auctionToView=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestedAuction||'')?requestedAuction:null;
+  const value=params.get('group')===String(groupId)?params.get('groupAuction'):null;
+  return groupUuid(value)?value:null;
+ }
+ async function showGroup(id){const viewToken=++groupViewToken;clearGroupDraftSidebar();if(!await signedIn()||viewToken!==groupViewToken)return;
+  const params=new URLSearchParams(location.search);
+  const auctionToView=groupAuctionFromUrl(id);
+  const {data:g,error:e}=await db().from('event_groups').select('*').eq('id',id).maybeSingle();
+  if(viewToken!==groupViewToken||new URLSearchParams(location.search).get('page')!=='group-page')return;
+  if(e||!g){
+   if(await showPublicGroupAuction(id,auctionToView,viewToken))return;
+   if(viewToken===groupViewToken)say('Unable to open group. Sign in with a group account or request membership using your invitation code.');
+   return;
+  }
+  const pageUrl=whatGroupPageUrl(g.id);
   const requestedLoad=params.get('group')===String(g.id)?params.get('loadGroupAuction'):null;
   const auctionToLoad=!auctionToView&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestedLoad||'')?requestedLoad:null;
   if(auctionToLoad)pageUrl.searchParams.set('loadGroupAuction',auctionToLoad);
@@ -24857,7 +24877,8 @@ window.openWhatGroupPage=function(groupId=null){
      .eq('group_id',id).eq('user_id',user.id).maybeSingle();
     if(viewToken!==groupViewToken)return;
     if(error||membership?.status!=='APPROVED'){
-     say('An approved group membership is required to open this auction.');
+     if(await showPublicGroupAuction(id,auctionToView,viewToken))return;
+     if(viewToken===groupViewToken)say('An approved group membership is required to open this auction.');
      return;
     }
     canLoadItems=membership.can_load_lots;
@@ -25015,7 +25036,16 @@ window.openWhatGroupPage=function(groupId=null){
   }
   await refresh();
  }
- async function showGroupAuctionView(group,auctionId,canLoadItems){
+ async function showPublicGroupAuction(groupId,auctionId,viewToken){
+  const {data,error}=await db().rpc('event_public_auction_gallery',{group_uuid:groupId,auction_uuid:auctionId});
+  if(viewToken!==groupViewToken||error||!data?.group||!data?.auction)return false;
+  activeGroup=null;
+  say('');
+  setWhatGroupHeading(data.group,null);
+  await showGroupAuctionView(data.group,data.auction.id,false,data);
+  return true;
+ }
+ async function showGroupAuctionView(group,auctionId,canLoadItems,publicGallery=null){
   const groupId=group.id;
   const viewToken=groupViewToken;
   const gallery=$('whatGroupAuctionGallery');
@@ -25031,15 +25061,20 @@ window.openWhatGroupPage=function(groupId=null){
   summary.append(heading,details);
   const back=document.createElement('a');
   back.className='whatGroupSmallButton whatGroupViewAuctionLink';
-  back.href=whatGroupPageUrl(groupId).href;
-  back.textContent='BACK TO GROUP';
+  back.href=whatGroupPageUrl(publicGallery?null:groupId).href;
+  back.textContent=publicGallery?'BACK TO GROUP AUCTIONS':'BACK TO GROUP';
+  if(publicGallery){
+   const requirements=document.createElement('p');
+   requirements.textContent='Bidder registration is required to bid.';
+   summary.append(requirements);
+  }
   header.append(summary,back);
   view.append(header);
   gallery.replaceChildren(view);
   gallery.hidden=false;
   $('whatEventGroupsArea').classList.add('is-viewing-auction');
-  const {data:auction,error}=await db().from('event_group_auctions').select('title,auction_number,auction_date,scheduled_close_at,status')
-   .eq('group_id',groupId).eq('id',auctionId).maybeSingle();
+  const {data:auction,error}=publicGallery?{data:publicGallery.auction}:await db().from('event_group_auctions')
+   .select('title,auction_number,auction_date,scheduled_close_at,status').eq('group_id',groupId).eq('id',auctionId).maybeSingle();
   if(viewToken!==groupViewToken||!view.isConnected)return;
   if(error||!auction)details.textContent='This auction could not be opened.';
   else{
@@ -25054,7 +25089,7 @@ window.openWhatGroupPage=function(groupId=null){
    items.className='whatGroupDraftPreview';
    view.append(items);
    const canAdd=canLoadItems&&['DRAFT','SCHEDULED'].includes(auction.status);
-   void showGroupItemCards(items,groupId,auctionId,null,group,canAdd);
+   void showGroupItemCards(items,groupId,auctionId,null,group,canAdd,null,publicGallery?.items);
   }
   view.focus({preventScroll:true});
   view.scrollIntoView({block:'start'});
@@ -25066,7 +25101,7 @@ window.openWhatGroupPage=function(groupId=null){
   if(error)throw error;
   return data||[];
  }
- async function showGroupItemCards(preview,groupId,auctionId,auctionLabel,galleryGroup=null,canAdd=false,refreshItems=null){
+ async function showGroupItemCards(preview,groupId,auctionId,auctionLabel,galleryGroup=null,canAdd=false,refreshItems=null,publicItems){
   const heading=document.createElement('h4');
   heading.textContent=auctionLabel?'Items · '+auctionLabel:'Auction items';
   const feedback=document.createElement('p');
@@ -25074,7 +25109,7 @@ window.openWhatGroupPage=function(groupId=null){
   preview.append(heading,feedback);
   let lots;
   try {
-   lots=await loadGroupAuctionItems(groupId,auctionId);
+   lots=publicItems??await loadGroupAuctionItems(groupId,auctionId);
   } catch {
    feedback.textContent='Could not load items. Reopen the auction to try again.';
    return;
@@ -25117,6 +25152,7 @@ window.openWhatGroupPage=function(groupId=null){
     const preBid=document.createElement('button');
     preBid.type='button';
     preBid.disabled=true;
+    preBid.className='whatGroupGalleryPreBidButton';
     preBid.textContent='PRE-BID';
     const maxBid=document.createElement('div');
     maxBid.className='whatGroupGalleryMax';
@@ -25247,7 +25283,8 @@ window.openWhatGroupPage=function(groupId=null){
     feedback.textContent='Save the pick-up town before publishing.';
     return;
    }
-   if(!window.confirm('Publish this item for approved group members to view?'))return;
+   const audience=activeGroup?.auction_access==='PUBLIC'?'anyone viewing this public auction':'approved group members';
+   if(!window.confirm('Publish this item for '+audience+' to view?'))return;
    publish.disabled=true;
    feedback.textContent='Publishing…';
    try{
