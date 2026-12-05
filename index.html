@@ -2962,7 +2962,7 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #bidderLoginBox.cliviaAccountPopupOpen #cliviaLoginCloseBtn {display:block !important}
 </style>
 <style id="whatGroupRightDashboardStyles">
-#whatEventGroupsArea .whatGroupColumns{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,470px);gap:12px;align-items:start}
+#whatEventGroupsArea .whatGroupColumns{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
 #whatEventGroupsArea .whatGroupLeftColumn,#whatEventGroupsArea .whatGroupRightColumn{min-width:0}
 #whatEventGroupsArea .whatGroupCreatorDash{background:#101010;border:1px solid #ffd700;border-radius:10px;padding:14px;color:#fff}
 #whatEventGroupsArea .whatGroupCreatorDash h3,#whatEventGroupsArea .whatGroupFourAuctions h3{text-align:center;color:#d4ff70;font-size:16px;margin:4px 0 9px}
@@ -2979,7 +2979,6 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatEventGroupsArea .whatGroupAuctionSlot button{width:100%;background:#ffd700;color:#111;border:0;border-radius:4px;padding:6px 0;font-size:9px;font-weight:bold}
 #whatEventGroupsArea .whatGroupAuctionSlot button:disabled{opacity:.65;cursor:not-allowed}
 #whatEventGroupsArea .whatGroupSlotNotice{font-size:10px;text-align:center;color:#ddd}
-@media(max-width:850px){#whatEventGroupsArea .whatGroupColumns{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:550px){#whatEventGroupsArea .whatGroupAuctionSlots{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#whatEventGroupsArea .whatGroupAuctionSlot strong{font-size:12px}#whatEventGroupsArea .whatGroupAuctionSlot small{font-size:10px}#whatEventGroupsArea .whatGroupAuctionSlot button{font-size:11px;padding:9px 3px}}
 </style>
 <style id="whatGroupBuilderStageStyles">#whatGroupBuildWorkspace[hidden],#whatGroupOpenBuilder[hidden]{display:none!important}#whatGroupOpenBuilder{margin:12px 0;background:#fff;color:#111;font-weight:800}</style><style id="globalSearchStyles">
@@ -3502,22 +3501,6 @@ document.getElementById('event80ShareWorld')?.addEventListener('click',async fun
   </div>
 </section>
 
-<style id="whatTemuSidebarStyles">
-#whatEventGroupsArea .whatTemuSidebar{min-width:0;grid-column:2;grid-row:1;align-self:start}
-#whatEventGroupsArea .whatTemuAd{box-sizing:border-box;background:#fff;color:#18231c;border:2px solid #ff6a00;border-radius:14px;padding:22px;max-width:100%;box-shadow:0 5px 18px #0002}
-#whatEventGroupsArea .whatTemuSponsored{font-size:11px;letter-spacing:.1em;color:#5d655f;font-weight:700}
-#whatEventGroupsArea .whatTemuBrand{color:#f05a00;font-size:clamp(30px,3.2vw,48px);font-weight:950;letter-spacing:.03em;margin:12px 0 0}
-#whatEventGroupsArea .whatTemuAd h3{color:#16281c;font-size:22px;margin:6px 0 12px}
-#whatEventGroupsArea .whatTemuAd p{font-size:14px;line-height:1.55;color:#27332b}
-#whatEventGroupsArea .whatTemuKeywords{padding:12px;background:#fff2e8;border-radius:9px}
-#whatEventGroupsArea .whatTemuShop{display:block;text-align:center;background:#f05a00;color:#fff!important;font-size:16px;font-weight:800;text-decoration:none;border-radius:9px;padding:13px 15px;margin:18px 0}
-#whatEventGroupsArea .whatTemuShop:focus-visible{outline:3px solid #142e66;outline-offset:3px}
-#whatEventGroupsArea .whatTemuAd .whatTemuDisclosure{font-size:11px;color:#525e55}
-#whatEventGroupsArea .whatTemuAbout{border-top:1px solid #d8ded8;margin-top:20px;padding-top:16px}
-#whatEventGroupsArea .whatTemuAbout strong{font-size:15px}
-#whatEventGroupsArea #whatGroupBuildWorkspace:not([hidden]){grid-column:1/-1;grid-row:auto}
-@media(max-width:850px){#whatEventGroupsArea .whatTemuSidebar{grid-column:1;grid-row:auto}}
-</style>
 <section id="pageOwnEvent" class="page hidden">
   <section id="whatEventGroupsArea" class="whatEventGroupsArea" hidden aria-label="Group Auctions">
   <div class="whatGroupTitleRow whatGroupTitleWithSharing"><h3>GROUP AUCTIONS</h3>    <div class="whatEventShareCluster" aria-label="Invite friends and partners">
@@ -3543,23 +3526,6 @@ document.getElementById('event80ShareWorld')?.addEventListener('click',async fun
   <section id="whatGroupDetails" hidden class="whatGroupBox"><h3 id="whatGroupDetailsTitle"></h3><button type="button" id="whatGroupOpenBuilder" class="whatGroupSmallButton" hidden>CONTINUE TO BUILD GROUP AUCTIONS</button><h4>GROUP PRESIDENT DASHBOARD</h4><div id="whatGroupDashboard" class="whatGroupDashboard"></div><div id="whatGroupDetailsContent"></div></section>
   <div class="whatGroupBox"><h4>GROUP AUCTION FEE: R200 PER 30 DAYS</h4><p>R200 is payable when the Group Auction launches and covers 30 days from its launch date. If the auction continues beyond the paid period, another R200 is payable for the next 30 days.</p><p class="small">This is NOT a monthly subscription. No separate activation fee applies. One group can hold multiple auctions; each additional group requires its own payment arrangement.</p></div>
   </div>
-  <aside class="whatTemuSidebar" aria-label="Temu sponsored shopping information">
-    <div class="whatTemuAd">
-      <div class="whatTemuSponsored">ADVERTISEMENT · TEMU</div>
-      <div class="whatTemuBrand">TEMU</div>
-      <h3>Discover more for less</h3>
-      <p>Explore a wide selection of everyday products on Temu, including gardening accessories, plant pots, home essentials, tools, clothing and gift ideas.</p>
-      <p class="whatTemuKeywords"><strong>Popular searches:</strong> Garden supplies · Plant pots · Gardening tools · Home &amp; living · Fashion · Accessories · Gifts</p>
-      <div class="whatTemuPromoCode" style="padding:13px 14px;border:2px dashed #f05a00;border-radius:10px;background:#fff7ef;text-align:center;margin-top:16px;">
-        <strong style="display:block;font-size:13px;color:#27332b;">TEMU PROMOTIONAL CODE</strong>
-        <strong style="display:block;font-size:25px;letter-spacing:.07em;color:#c84a00;user-select:text;">acg893325</strong>
-        <span style="font-size:12px;color:#4a514c;">Enter this code in the Temu app where eligible. Offer terms apply.</span>
-      </div>
-      <a class="whatTemuShop" href="https://temu.to/k/evyxivu05rp" target="_blank" rel="noopener noreferrer sponsored" aria-label="Shop Temu using our affiliate link">EXPLORE TEMU</a>
-      <p class="whatTemuDisclosure" style="font-size:12px;line-height:1.5;">Sponsored affiliate link: We may earn a commission on qualifying purchases. Offers and eligibility are determined by Temu.</p>
-      <div class="whatTemuAbout"><strong>ABOUT TEMU</strong><p>Temu is an online marketplace offering products across many categories. Browse products, compare prices, and check delivery costs, taxes, seller details and return conditions before ordering. Purchases are made on Temu, not on this auction website.</p></div>
-    </div>
-  </aside>
   <aside class="whatGroupRightColumn" id="whatGroupBuildWorkspace" hidden aria-label="Group auction creator dashboard">
     <div class="whatGroupCreatorDash">
       <h3>👑 AUCTION CREATOR DASHBOARD</h3>
