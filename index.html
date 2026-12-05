@@ -3023,6 +3023,11 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatEventGroupsArea .whatGroupDraftCard{display:grid;align-content:start;gap:3px;min-width:0;padding:5px;border:1px solid #6e813a;border-radius:6px;background:#172419;color:#fff;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
 #whatEventGroupsArea .whatGroupDraftCard img{display:block;width:100%;height:54px;object-fit:contain;background:#0c150f;border-radius:3px}
 #whatEventGroupsArea .whatGroupDraftCard b{font-size:12px}
+#whatGroupDraftSidebar :is(.whatGroupTownEditor,button)[hidden]{display:none!important}
+#whatGroupDraftSidebar .whatGroupTownEditor{display:grid;gap:4px;min-width:0}
+#whatGroupDraftSidebar .whatGroupDraftCard .whatGroupSmallButton{padding:4px 6px!important;font-size:10px!important;line-height:1.2;white-space:normal}
+#pageOwnEvent #whatGroupDraftSidebar .whatGroupTownEditor input{min-width:0;width:100%;padding:4px;margin:0;font-size:12px}
+#whatGroupDraftSidebar .whatGroupTownResult{font-size:11px;margin:0}
 #whatGroupAuctionGallery[hidden]{display:none!important}
 #whatEventGroupsArea.is-viewing-auction > :is(.whatGroupTitleRow,.whatGroupColumns,p,#whatGroupFeeDetails){display:none!important}
 #whatGroupAuctionGallery .whatGroupGalleryHeader{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:#19241b;padding:13px;border:1px solid #506841;border-radius:10px;margin-bottom:14px}
@@ -25190,6 +25195,7 @@ window.openWhatGroupPage=function(groupId=null){
     card.append(number,frame,bidStrip,details,share);
    }else{
     card.append(name,price);
+    addDraftTownEditor(card,lot,groupId,auctionId);
    }
    if(thumbnail)photos.set(thumbnail,photoTarget);
    cards.append(card);
@@ -25221,6 +25227,64 @@ window.openWhatGroupPage=function(groupId=null){
   } catch {
    // Item names and prices remain visible if photos cannot be loaded.
   }
+ }
+ function addDraftTownEditor(card,lot,groupId,auctionId){
+  const town=document.createElement('span');
+  function showTown(){town.textContent='Pick-up town: '+(lot.pickup_point||'To be arranged');}
+  showTown();
+  const form=document.createElement('form');
+  form.className='whatGroupTownEditor';
+  form.hidden=true;
+  const input=document.createElement('input');
+  input.type='text';
+  input.maxLength=120;
+  input.required=true;
+  input.setAttribute('aria-label','Pick-up town for '+lot.title);
+  const feedback=document.createElement('p');
+  feedback.className='whatGroupTownResult';
+  feedback.setAttribute('role','status');
+  const edit=button('EDIT TOWN',()=>{
+   input.value=lot.pickup_point||'';
+   feedback.textContent='';
+   edit.hidden=true;
+   form.hidden=false;
+   input.focus();
+  });
+  function close(){
+   form.hidden=true;
+   edit.hidden=false;
+   edit.focus();
+  }
+  const save=document.createElement('button');
+  save.type='submit';
+  save.className='whatGroupSmallButton';
+  save.textContent='SAVE TOWN';
+  const cancel=button('CANCEL',close);
+  form.append(input,save,cancel);
+  form.addEventListener('submit',async event=>{
+   event.preventDefault();
+   if(save.disabled)return;
+   const pickupPoint=input.value.trim();
+   if(!pickupPoint){feedback.textContent='Enter the collection town.';input.focus();return;}
+   save.disabled=cancel.disabled=input.disabled=true;
+   feedback.textContent='Saving…';
+   try{
+    const {data,error}=await db().from('event_group_lots').update({pickup_point:pickupPoint})
+     .eq('id',lot.id).eq('group_id',groupId).eq('auction_id',auctionId).select('pickup_point').maybeSingle();
+    if(!card.isConnected)return;
+    if(error||!data){feedback.textContent='Could not save. Check that the auction still accepts edits.';return;}
+    lot.pickup_point=data.pickup_point;
+    showTown();
+    close();
+    feedback.textContent='Town saved.';
+    if(activeGroup?.id===groupId&&!$('whatGroupBuildWorkspace').hidden)void renderAuctionSlots();
+   }catch{
+    feedback.textContent='Could not save the town. Try again.';
+   }finally{
+    save.disabled=cancel.disabled=input.disabled=false;
+   }
+  });
+  card.append(town,edit,form,feedback);
  }
  function appendGroupAddItemCards(cards,group,auctionId,itemCount){
   const url=whatGroupPageUrl(group.id);
