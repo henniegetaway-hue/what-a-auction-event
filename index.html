@@ -3029,14 +3029,20 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatGroupAuctionGallery .whatGroupGalleryHeader h2{margin:0;color:#d4ff80;font-size:clamp(17px,2.4vw,26px)}
 #whatGroupAuctionGallery .whatGroupGalleryHeader p{margin:5px 0 0;font-size:14px}
 #whatGroupAuctionGallery .whatGroupDraftCards{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-#whatGroupAuctionGallery .whatGroupDraftCard{grid-template-rows:auto auto 1fr auto;gap:0;padding:0;overflow:hidden;border-radius:10px;background:#121d15}
+#whatGroupAuctionGallery .whatGroupDraftCard{align-content:start;grid-template-rows:auto auto auto 1fr auto;gap:0;padding:0;overflow:hidden;border-radius:10px;background:#121910}
 #whatGroupAuctionGallery .whatGroupDraftCard:focus-visible{outline:3px solid #d4ff80}
 #whatGroupAuctionGallery .whatGroupGalleryNumber{padding:8px 10px;color:#d4ff80;font-size:12px;font-weight:bold}
-#whatGroupAuctionGallery .whatGroupGalleryPhoto{display:grid;place-items:center;width:100%;aspect-ratio:1;background:#0a120d;color:#cfdacc;font-size:14px}
+#whatGroupAuctionGallery .whatGroupGalleryPhoto{display:grid;place-items:center;width:100%;aspect-ratio:1;background:#0a120d;color:#cfdacc;font-size:14px;padding:0;border:0;border-radius:0;cursor:pointer}
 #whatGroupAuctionGallery .whatGroupGalleryPhoto img{grid-area:1/1;height:100%;width:100%;aspect-ratio:1;object-fit:contain;border-radius:0}
 #whatGroupAuctionGallery .whatGroupGalleryPhoto span{grid-area:1/1}
-#whatGroupAuctionGallery .whatGroupDraftCard b{padding:10px;font-size:16px;line-height:1.35}
-#whatGroupAuctionGallery .whatGroupGalleryPrice{padding:9px 10px;background:#263e24;color:#f4ffbe;font-weight:bold;font-size:15px}
+#whatGroupAuctionGallery .whatGroupGalleryPhoto:focus-visible{outline:3px solid #d4ff80;outline-offset:-4px}
+#whatGroupAuctionGallery .whatGroupGalleryBidStrip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:8px 10px;background:linear-gradient(110deg,#baff48,#42e55c);color:#142010}
+#whatGroupAuctionGallery .whatGroupGalleryBidStrip button{background:#22442a;color:#effac1;border:1px solid #afe878;border-radius:20px;padding:5px 14px}
+#whatGroupAuctionGallery .whatGroupGalleryDetails{display:grid;gap:6px;padding:10px}
+#whatGroupAuctionGallery .whatGroupGalleryDetails b{font-size:16px;line-height:1.35}
+#whatGroupAuctionGallery .whatGroupGalleryDetails p{margin:0;color:#d0decc;font-size:13px;white-space:pre-wrap}
+#whatGroupAuctionGallery .whatGroupGalleryPrice{display:block;border:1px solid #80602f;border-radius:4px;padding:7px;color:#ffbb63;text-align:center;font-weight:bold;font-size:14px}
+#whatGroupAuctionGallery .whatEventShareCluster{padding:6px 9px 10px;align-items:flex-end}
 @media(max-width:760px){#whatGroupAuctionGallery .whatGroupDraftCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 @media(max-width:360px){#whatGroupAuctionGallery .whatGroupDraftCards{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -24568,9 +24574,9 @@ function whatGroupShareUrl(group){
     : whatGroupPageUrl(group?.id);
 }
 
-function configureWhatGroupShare(cluster,group){
-  const name=group?.name||'Group Auctions';
-  const url=whatGroupShareUrl(group).href;
+function configureWhatGroupShare(cluster,group,lotShare){
+  const name=lotShare?.name||group?.name||'Group Auctions';
+  const url=lotShare?.url||whatGroupShareUrl(group).href;
   const text='Join me at '+name;
   cluster.querySelector('.whatShareWhatsApp').href='https://api.whatsapp.com/send?text='+encodeURIComponent(text+' '+url);
   cluster.querySelector('.whatShareFacebook').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url);
@@ -24806,7 +24812,11 @@ window.openWhatGroupPage=function(groupId=null){
   const params=new URLSearchParams(location.search);
   const requestedAuction=params.get('group')===String(g.id)?params.get('groupAuction'):null;
   const auctionToView=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestedAuction||'')?requestedAuction:null;
-  if(auctionToView)pageUrl.searchParams.set('groupAuction',auctionToView);
+  if(auctionToView){
+   pageUrl.searchParams.set('groupAuction',auctionToView);
+   const lot=params.get('groupLot');
+   if(/^[a-f0-9-]{36}$/i.test(lot||''))pageUrl.searchParams.set('groupLot',lot);
+  }
   if(location.pathname+location.search!==pageUrl.pathname+pageUrl.search){
     history.pushState({page:'group-page'},'',pageUrl.pathname+pageUrl.search);
   }
@@ -25010,7 +25020,7 @@ window.openWhatGroupPage=function(groupId=null){
    const items=document.createElement('div');
    items.className='whatGroupDraftPreview';
    view.append(items);
-   void showGroupDraftCards(items,groupId,auctionId,null,true);
+   void showGroupDraftCards(items,groupId,auctionId,null,group);
   }
   view.focus({preventScroll:true});
   view.scrollIntoView({block:'start'});
@@ -25022,7 +25032,7 @@ window.openWhatGroupPage=function(groupId=null){
   if(error)throw error;
   return data||[];
  }
- async function showGroupDraftCards(preview,groupId,auctionId,auctionLabel,interactive=false){
+ async function showGroupDraftCards(preview,groupId,auctionId,auctionLabel,galleryGroup=null){
   const heading=document.createElement('h4');
   heading.textContent=auctionLabel?'Draft items · '+auctionLabel:'Draft items';
   const feedback=document.createElement('p');
@@ -25043,32 +25053,68 @@ window.openWhatGroupPage=function(groupId=null){
   const photos=new Map();
   const currency=new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'});
   for(const [index,lot] of lots.entries()){
-   const card=interactive?button('',()=>openGroupItemPopup(lot)):document.createElement('div');
+   const card=document.createElement(galleryGroup?'article':'div');
    card.className='whatGroupDraftCard';
    const name=document.createElement('b');
    name.textContent=lot.title;
    const price=document.createElement('span');
-   price.textContent='Starts at '+currency.format(lot.starting_bid);
+   price.textContent='Starting bid: '+currency.format(lot.starting_bid);
    const thumbnail=lot.photo_path||lot.photo_2_path;
    let photoTarget=card;
-   if(interactive){
+   if(galleryGroup){
     const number=document.createElement('span');
     number.className='whatGroupGalleryNumber';
-    number.textContent='LOT '+String(index+1).padStart(3,'0');
-    const frame=document.createElement('div');
+    number.textContent='LOT-'+String(index+1).padStart(3,'0');
+    const frame=button('',()=>openGroupItemPopup(lot));
     frame.className='whatGroupGalleryPhoto';
+    frame.setAttribute('aria-label','View photos and details for '+lot.title);
     const fallback=document.createElement('span');
     fallback.textContent=thumbnail?'Photo unavailable':'No photo';
     frame.append(fallback);
     photoTarget=frame;
+
+    const bidStrip=document.createElement('div');
+    bidStrip.className='whatGroupGalleryBidStrip';
+    const status=document.createElement('strong');
+    status.textContent='Bidding unavailable';
+    const bid=document.createElement('button');
+    bid.type='button';
+    bid.disabled=true;
+    bid.textContent='BID';
+    bidStrip.append(status,bid);
+
+    const details=document.createElement('div');
+    details.className='whatGroupGalleryDetails';
     price.className='whatGroupGalleryPrice';
-    card.append(number,frame);
+    details.append(price,name);
+    for(const value of [lot.description,lot.item_condition&&'Condition: '+lot.item_condition]){
+     if(!value)continue;
+     const line=document.createElement('p');
+     line.textContent=value;
+     details.append(line);
+    }
+
+    const share=$('whatEventGroupsArea').querySelector('.whatGroupTitleWithSharing .whatEventShareCluster').cloneNode(true);
+    share.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+    const url=whatGroupPageUrl(groupId);
+    url.searchParams.set('groupAuction',auctionId);
+    url.searchParams.set('groupLot',lot.id);
+    configureWhatGroupShare(share,galleryGroup,{name:lot.title+' — '+galleryGroup.name,url:url.href});
+    share.querySelector('.whatEventShareCaption').remove();
+    share.setAttribute('aria-label','Share '+lot.title);
+    card.append(number,frame,bidStrip,details,share);
+   }else{
+    card.append(name,price);
    }
-   card.append(name,price);
    if(thumbnail)photos.set(thumbnail,photoTarget);
    cards.append(card);
   }
   preview.append(cards);
+  if(galleryGroup){
+   const lotId=new URLSearchParams(location.search).get('groupLot');
+   const linkedLot=lots.find(lot=>lot.id===lotId);
+   if(linkedLot)void openGroupItemPopup(linkedLot);
+  }
   if(!photos.size)return;
   try {
    const {data}=await db().storage.from('event-group-lot-photos').createSignedUrls([...photos.keys()],300);
@@ -25079,7 +25125,7 @@ window.openWhatGroupPage=function(groupId=null){
     const img=document.createElement('img');
     img.alt='';
     img.addEventListener('error',()=>img.remove(),{once:true});
-    if(interactive){
+    if(galleryGroup){
      img.loading='lazy';
      img.addEventListener('load',()=>{card.querySelector('span').hidden=true;},{once:true});
     }
