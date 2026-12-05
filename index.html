@@ -3049,6 +3049,7 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatGroupAuctionGallery .whatGroupGalleryMax{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px;flex:1 0 100%;min-width:0;font-size:10px;font-weight:bold}
 #pageOwnEvent #whatGroupAuctionGallery .whatGroupGalleryMax input{min-width:0;width:100%;margin:0;padding:3px 4px;border:1px solid #52704d;border-radius:4px;font-size:11px;color:#142010;background:#eef9e9}
 #whatGroupAuctionGallery .whatGroupGalleryBidStrip button:disabled{opacity:.8;cursor:not-allowed}
+#whatGroupAuctionGallery .whatGroupGalleryBidStrip .whatGroupGalleryBidButton{background:#ff9d21;color:#000;border-color:#c96f00;opacity:1}
 #whatGroupAuctionGallery .whatGroupAddItem{position:relative;display:grid;isolation:isolate;place-items:center;box-sizing:border-box;width:100%;min-width:0;aspect-ratio:1;overflow:hidden;border:1px solid #6e813a;border-radius:10px;background:#142219;color:#e7ffad;text-align:center;text-decoration:none;font-weight:800;font-size:clamp(12px,1.45vw,19px);padding:8px}
 #whatGroupAuctionGallery .whatGroupAddItem img{position:absolute;inset:0;width:100%;max-width:100%;height:100%;object-fit:contain;opacity:.45;z-index:-1}
 #whatGroupAuctionGallery .whatGroupAddItem span{max-width:100%;padding:6px 8px;border:1px solid #a4cd80;border-radius:6px;background:#0b1813e6;overflow-wrap:anywhere}
@@ -25101,6 +25102,7 @@ window.openWhatGroupPage=function(groupId=null){
     const bid=document.createElement('button');
     bid.type='button';
     bid.disabled=true;
+    bid.className='whatGroupGalleryBidButton';
     bid.textContent='BID';
     const preBid=document.createElement('button');
     preBid.type='button';
