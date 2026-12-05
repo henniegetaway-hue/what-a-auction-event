@@ -25138,7 +25138,6 @@ window.openWhatGroupPage=function(groupId=null){
   const actions=document.createElement('div');
   actions.className='whatGroupGalleryActions';
   actions.append(back);
-  if(publicGallery)addAuctionJoinRequest(actions,groupId,auctionId);
   header.append(summary,actions);
   view.append(header);
   gallery.replaceChildren(view);
@@ -25150,6 +25149,9 @@ window.openWhatGroupPage=function(groupId=null){
   if(error||!auction)details.textContent='This auction could not be opened.';
   else{
    heading.textContent=auction.title;
+   if(group.auction_access==='PUBLIC'&&['SCHEDULED','OPEN'].includes(auction.status)){
+    addAuctionJoinRequest(actions,groupId,auctionId);
+   }
    setWhatGroupHeading(group,auction);
    const date=auction.auction_date
     ? new Date(auction.auction_date).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})
@@ -25189,10 +25191,10 @@ window.openWhatGroupPage=function(groupId=null){
     if(!actions.isConnected)return;
     if(error){report('Could not send the request. Try again.');return;}
     const messages={
-     PENDING:'Request sent. The President will review it.',
+     PENDING:'Group membership request sent. Approval is pending.',
      APPROVED:'You are already an approved group member.',
-     PRESIDENT:'You are the Group President.',
-     REJECTED:'Your request was declined. Contact the Group President.',
+     PRESIDENT:'You already have access to this auction group.',
+     REJECTED:'Your request to join this auction group was declined.',
      CONFIRM_EMAIL:'Confirm your email address before requesting membership.',
      NOT_AVAILABLE:'This auction no longer accepts requests from this page.'
     };
