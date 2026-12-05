@@ -24616,12 +24616,12 @@ window.openWhatGroupPage=function(){
  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='whatGroupSmallButton';b.textContent=label;b.addEventListener('click',fn);return b;};
  async function signedIn(){const {data,error}=await db().auth.getUser();user=error?null:data?.user;if(!user){say('Sign in to WHAT A AUCTION EVENT first.');return null;}$('whatGroupPresident').value=user.email||'Verified signed-in member';return user;}
  async function loadGroups(){groupViewToken++;activeGroup=null;$('whatGroupBuildWorkspace').hidden=true;const list=$('whatGroupList');list.textContent='Loading groups…';$('whatGroupDetails').hidden=true;if(!await signedIn()){list.textContent='Sign in to view groups.';return;}
-  const {data:owned,error:e}=await db().from('event_groups').select('id,name,president_id,invite_code').eq('president_id',user.id);
+  const {data:owned,error:e}=await db().from('event_groups').select('id,name,president_id,invite_code,created_at').eq('president_id',user.id).order('created_at',{ascending:false});
   if(e){list.textContent='Unable to load groups: '+e.message;return;}
   const {data:joined,error:je}=await db().from('event_group_members').select('group_id,status,event_groups(id,name,president_id)').eq('user_id',user.id);
   if(je){list.textContent='Unable to load memberships: '+je.message;return;}
   list.replaceChildren();const seen=new Set();
-  for(const g of owned||[]){seen.add(g.id);const r=document.createElement('div');r.className='whatGroupEntry';r.append(document.createTextNode(g.name+' — PRESIDENT '),button('OPEN PRESIDENT DASHBOARD',()=>showGroup(g.id)));list.append(r);}
+  for(const g of owned||[]){seen.add(g.id);const r=document.createElement('div');r.className='whatGroupEntry';r.append(document.createTextNode(g.name+' — PRESIDENT · '+new Date(g.created_at).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})+' '),button('OPEN PRESIDENT DASHBOARD',()=>showGroup(g.id)));list.append(r);}
   for(const m of joined||[]){const g=m.event_groups;if(!g||seen.has(g.id))continue;seen.add(g.id);const r=document.createElement('div');r.className='whatGroupEntry';r.append(document.createTextNode(g.name+' — '+m.status+' '),button('OPEN GROUP',()=>showGroup(g.id)));list.append(r);}
   if(!seen.size)list.textContent='No registered groups yet.';
  }
@@ -24632,6 +24632,13 @@ window.openWhatGroupPage=function(){
   const landingPanel=document.createElement('section');landingPanel.className='whatGroupDashboardTile';
   const landingHeading=document.createElement('h4');landingHeading.textContent='GROUP LANDING PAGE — NEXT UPCOMING AUCTION';landingPanel.append(landingHeading);
   const landingInfo=document.createElement('p');landingInfo.id='whatGroupCurrentLanding';landingInfo.setAttribute('aria-live','polite');landingInfo.textContent='Checking upcoming auctions…';landingPanel.append(landingInfo);
+  if(g.logo_path){
+    const logo=document.createElement('img');
+    logo.src=db().storage.from('event-group-logos').getPublicUrl(g.logo_path).data.publicUrl;
+    logo.alt=g.name+' logo';
+    logo.style.cssText='display:block;max-width:min(160px,100%);max-height:160px;object-fit:contain;margin-bottom:10px;';
+    landingPanel.prepend(logo);
+  }
   content.append(landingPanel);
   const {data:nextAuction,error:nextError}=await db().rpc('event_group_next_auction',{p_group_id:id});
   if(viewToken!==groupViewToken)return;
@@ -24639,6 +24646,42 @@ window.openWhatGroupPage=function(){
   else if(nextAuction?.length){const next=nextAuction[0];landingInfo.textContent=next.title+' — '+(next.auction_date?new Date(next.auction_date).toLocaleString():'Date to be announced')+' — '+next.status;}
   else landingInfo.textContent='No upcoming scheduled group auction yet. Register a group auction and schedule it to display here.';
   if(president){
+   if(!g.logo_path){
+    const logoPanel=panel(dash,'GROUP LOGO','Choose a JPG, PNG or WebP image up to 2 MB.');
+    const logoInput=document.createElement('input');
+    logoInput.type='file';
+    logoInput.accept='image/jpeg,image/png,image/webp';
+    logoInput.setAttribute('aria-label','Group logo');
+    const logoStatus=document.createElement('p');
+    logoStatus.setAttribute('role','status');
+    const saveLogo=button('UPLOAD GROUP LOGO',async()=>{
+      const file=logoInput.files?.[0];
+      if(!file || !/^image\/(png|jpeg|webp)$/.test(file.type) || file.size>2*1024*1024){
+        logoStatus.textContent='Choose a JPG, PNG or WebP image up to 2 MB.';
+        return;
+      }
+      saveLogo.disabled=true;
+      logoStatus.textContent='Uploading group logo…';
+      try {
+        const member=await signedIn();
+        if(member?.id!==g.president_id || viewToken!==groupViewToken) return;
+        const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[file.type];
+        const path=member.id+'/'+g.id+'/logo-'+crypto.randomUUID()+'.'+ext;
+        const {error:uploadError}=await db().storage.from('event-group-logos').upload(path,file,{upsert:false,contentType:file.type});
+        if(uploadError) throw uploadError;
+        const {data:saved,error:saveError}=await db().from('event_groups').update({logo_path:path})
+          .eq('id',g.id).eq('president_id',member.id).is('logo_path',null).select('id').maybeSingle();
+        if(saveError) throw saveError;
+        if(!saved) throw new Error('The group changed while the logo was uploading. Reopen your dashboard.');
+        if(viewToken===groupViewToken){await showGroup(g.id);say('Group logo saved.');}
+      } catch(error) {
+        logoStatus.textContent='Could not save the group logo: '+error.message;
+      } finally {
+        saveLogo.disabled=false;
+      }
+    });
+    logoPanel.append(logoInput,saveLogo,logoStatus);
+   }
    const invitations=panel(dash,'👥 MEMBERS & INVITATIONS','Invite code: '+g.invite_code);
    const {data:members,error:me}=await db().from('event_group_members').select('user_id,status,can_load_lots').eq('group_id',id);
    if(me)say('Member list: '+me.message);
