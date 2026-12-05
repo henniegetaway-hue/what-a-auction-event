@@ -3043,6 +3043,13 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatGroupAuctionGallery .whatGroupGalleryDetails p{margin:0;color:#d0decc;font-size:13px;white-space:pre-wrap}
 #whatGroupAuctionGallery .whatGroupGalleryPrice{display:block;border:1px solid #80602f;border-radius:4px;padding:7px;color:#ffbb63;text-align:center;font-weight:bold;font-size:14px}
 #whatGroupAuctionGallery .whatEventShareCluster{padding:6px 9px 10px;align-items:flex-end}
+#whatGroupAuctionGallery .whatEventShareIcons{display:flex!important;flex-wrap:wrap}
+#whatGroupAuctionGallery .whatEventShareIcons > :is(a,button){flex:0 0 30px;visibility:visible!important}
+#whatGroupAuctionGallery .whatEventShareIcons svg{display:block;width:17px;height:17px;flex-shrink:0}
+#whatGroupAuctionGallery .whatGroupGalleryBidStrip .whatGroupGalleryMax{display:flex;align-items:center;flex-wrap:wrap;gap:4px;width:100%;font-size:12px;font-weight:bold}
+#whatGroupAuctionGallery .whatGroupGalleryMax input{flex:1;min-width:52px;width:52px;padding:4px;border:1px solid #52704d;border-radius:4px;font-size:12px;color:#142010;background:#eef9e9}
+#whatGroupAuctionGallery .whatGroupGalleryBidStrip button:disabled{opacity:.8;cursor:not-allowed}
+#whatGroupAuctionGallery .whatGroupGalleryBidStatus{flex-basis:100%;font-size:12px}
 @media(max-width:760px){#whatGroupAuctionGallery .whatGroupDraftCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 @media(max-width:360px){#whatGroupAuctionGallery .whatGroupDraftCards{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -25076,12 +25083,30 @@ window.openWhatGroupPage=function(groupId=null){
     const bidStrip=document.createElement('div');
     bidStrip.className='whatGroupGalleryBidStrip';
     const status=document.createElement('strong');
+    status.className='whatGroupGalleryBidStatus';
     status.textContent='Bidding unavailable';
     const bid=document.createElement('button');
     bid.type='button';
     bid.disabled=true;
     bid.textContent='BID';
-    bidStrip.append(status,bid);
+    const preBid=document.createElement('button');
+    preBid.type='button';
+    preBid.disabled=true;
+    preBid.textContent='PRE-BID';
+    const maxBid=document.createElement('label');
+    maxBid.className='whatGroupGalleryMax';
+    maxBid.textContent='MAX BID (R)';
+    const amount=document.createElement('input');
+    amount.type='number';
+    amount.disabled=true;
+    amount.placeholder='R MAX';
+    maxBid.append(amount);
+    const setMax=document.createElement('button');
+    setMax.type='button';
+    setMax.disabled=true;
+    setMax.textContent='SET';
+    maxBid.append(setMax);
+    bidStrip.append(status,bid,preBid,maxBid);
 
     const details=document.createElement('div');
     details.className='whatGroupGalleryDetails';
@@ -25101,6 +25126,21 @@ window.openWhatGroupPage=function(groupId=null){
     url.searchParams.set('groupLot',lot.id);
     configureWhatGroupShare(share,galleryGroup,{name:lot.title+' — '+galleryGroup.name,url:url.href});
     share.querySelector('.whatEventShareCaption').remove();
+    const brandPaths={
+     WhatsApp:'M12 2a10 10 0 0 0-8.8 14.7L2 22l5.4-1.2A10 10 0 1 0 12 2Zm0 2a8 8 0 1 1-4 14.9l-.4-.2-2.9.6.7-2.8-.2-.4A8 8 0 0 1 12 4Zm-3.1 3.3c-.5 0-1 .3-1.4.8-1.6 2 1 5.8 3.5 7.2 2.4 1.3 4.7 1.2 5.3-.4l.2-.8c.1-.3-.1-.5-.4-.6l-2-1c-.3-.1-.5 0-.7.2l-.8 1c-.2.2-.4.2-.6.1-1.2-.5-2.2-1.4-2.9-2.6-.2-.3-.1-.4.1-.6l.5-.6c.2-.2.2-.4.1-.6l-.8-1.9c-.1-.2-.3-.3-.6-.3Z',
+     Facebook:'M14 22v-9h3l.5-4H14V6.6c0-1.1.3-1.8 1.8-1.8H18V1.3C17.6 1.2 16.5 1 15 1c-3 0-5 1.8-5 5.2V9H7v4h3v9Z'
+    };
+    for(const [platform,pathData] of Object.entries(brandPaths)){
+     const anchor=share.querySelector('.whatShare'+platform);
+     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+     svg.setAttribute('viewBox','0 0 24 24');
+     svg.setAttribute('aria-hidden','true');
+     const path=document.createElementNS(svg.namespaceURI,'path');
+     path.setAttribute('d',pathData);
+     path.setAttribute('fill','white');
+     svg.append(path);
+     anchor.replaceChildren(svg);
+    }
     share.setAttribute('aria-label','Share '+lot.title);
     card.append(number,frame,bidStrip,details,share);
    }else{
