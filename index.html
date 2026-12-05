@@ -2984,11 +2984,21 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatEventGroupsArea .whatGroupAuctionSlots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 #whatEventGroupsArea .whatGroupAuctionSlot{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;border:1px solid #ffd700;border-radius:7px;padding:5px 2px;background:#101010;text-align:center;color:white}
 #whatEventGroupsArea .whatGroupAuctionSlot strong{font-size:10px}#whatEventGroupsArea .whatGroupAuctionSlot small{font-size:8px}
+#whatEventGroupsArea .whatGroupSlotGrid[hidden]{display:none}
 #whatEventGroupsArea .whatGroupSlotGrid{width:100%;height:145px;background-image:linear-gradient(#777 1px,transparent 1px),linear-gradient(90deg,#777 1px,transparent 1px);background-size:12px 12px;opacity:.5}
 #whatEventGroupsArea .whatGroupAuctionSlot button{width:100%;background:#ffd700;color:#111;border:0;border-radius:4px;padding:6px 0;font-size:9px;font-weight:bold}
 #whatEventGroupsArea .whatGroupAuctionSlot button:disabled{opacity:.65;cursor:not-allowed}
 #whatEventGroupsArea .whatGroupSlotNotice{font-size:10px;text-align:center;color:#ddd}
 @media(max-width:550px){#whatEventGroupsArea .whatGroupAuctionSlots{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#whatEventGroupsArea .whatGroupAuctionSlot strong{font-size:12px}#whatEventGroupsArea .whatGroupAuctionSlot small{font-size:10px}#whatEventGroupsArea .whatGroupAuctionSlot button{font-size:11px;padding:9px 3px}}
+</style>
+<style>
+#whatEventGroupsArea .whatGroupDraftPreview{width:100%;min-width:0;text-align:left}
+#whatEventGroupsArea .whatGroupDraftPreview h4{margin:8px 0 5px;font-size:13px;color:#e6ff9f}
+#whatEventGroupsArea .whatGroupDraftPreview p{margin:4px 0;font-size:12px}
+#whatEventGroupsArea .whatGroupDraftCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,88px),1fr));gap:5px}
+#whatEventGroupsArea .whatGroupDraftCard{display:grid;align-content:start;gap:3px;min-width:0;padding:5px;border:1px solid #6e813a;border-radius:6px;background:#172419;color:#fff;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+#whatEventGroupsArea .whatGroupDraftCard img{display:block;width:100%;height:54px;object-fit:contain;background:#0c150f;border-radius:3px}
+#whatEventGroupsArea .whatGroupDraftCard b{font-size:12px}
 </style>
 <style id="whatGroupBuilderStageStyles">#whatGroupBuildWorkspace[hidden],#whatGroupOpenBuilder[hidden],#whatGroupAuctionEditor[hidden]{display:none!important}#whatGroupOpenBuilder{margin:12px 0;background:#fff;color:#111;font-weight:800}</style><style id="globalSearchStyles">
 #globalSearchLauncher{position:fixed;right:14px;bottom:18px;z-index:2147483000;width:49px;height:49px;border-radius:50%;border:2px solid #fff;background:#164c83;color:white;box-shadow:0 3px 14px #0008;display:grid;place-items:center;cursor:pointer}#globalSearchLauncher svg{width:25px;height:25px}#globalSearchOverlay[hidden]{display:none!important}#globalSearchOverlay{position:fixed;inset:0;z-index:2147483001;background:#000a;display:flex;align-items:flex-start;justify-content:center;padding:clamp(12px,5vh,55px) 12px;overflow:auto}#globalSearchPanel{width:min(720px,100%);background:white;color:#111;border-radius:12px;padding:18px;box-shadow:0 14px 50px #0009}#globalSearchPanel *{box-sizing:border-box}#globalSearchPanel h2{color:#111;font-size:19px;margin:0}#globalSearchPanel input{width:100%;background:white;color:#111;border:1px solid #888;border-radius:7px;padding:13px;font-size:16px}#globalSearchPanel button{cursor:pointer}#globalSearchResults{max-height:55vh;overflow:auto;margin-top:12px}#globalSearchResults button{display:block;width:100%;text-align:left;background:#f4f7fb;color:#111;border:1px solid #d9e2ef;border-radius:7px;padding:12px;margin:7px 0}#globalSearchResults button strong{display:block;color:#174e86}#globalSearchResults button small{display:block;color:#444;font-size:12px;margin-top:3px;overflow-wrap:anywhere}#globalSearchClose{background:white;color:#111;border:1px solid #aaa;border-radius:6px;padding:7px 12px}#globalSearchPanel .searchHeading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
@@ -24756,6 +24766,58 @@ window.openWhatGroupPage=function(groupId=null){
   async function send(announcement){const body=input.value.trim();if(!body)return say('Write a message first.');const {error}=await db().from('event_group_messages').insert({group_id:id,sender_id:user.id,body,is_announcement:announcement});if(error)say(error.message);else{input.value='';await refresh();}}
   chat.append(button('SEND MESSAGE',()=>send(false)));if(president)chat.append(button('POST PRESIDENT ANNOUNCEMENT',()=>send(true)));chat.append(button('REFRESH MESSAGES',refresh));await refresh();area.scrollIntoView({block:'start',behavior:'smooth'});
  }
+ async function showGroupDraftCards(preview,groupId,auctionId){
+  const heading=document.createElement('h4');
+  heading.textContent='Draft items';
+  const feedback=document.createElement('p');
+  feedback.textContent='Loading draft items…';
+  preview.append(heading,feedback);
+  let lots;
+  try {
+   const {data,error}=await db().from('event_group_lots').select('id,title,starting_bid,photo_path')
+    .eq('group_id',groupId).eq('auction_id',auctionId).eq('status','DRAFT').order('created_at').order('id');
+   if(error) throw error;
+   lots=data||[];
+  } catch {
+   feedback.textContent='Could not load draft items. Reopen the auction to try again.';
+   return;
+  }
+  if(!preview.isConnected)return;
+  if(!lots.length){feedback.textContent='No draft items yet.';return;}
+  feedback.remove();
+  const cards=document.createElement('div');
+  cards.className='whatGroupDraftCards';
+  const photos=new Map();
+  const currency=new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'});
+  for(const lot of lots){
+   const card=document.createElement('div');
+   card.className='whatGroupDraftCard';
+   const name=document.createElement('b');
+   name.textContent=lot.title;
+   const price=document.createElement('span');
+   price.textContent='Starts at '+currency.format(lot.starting_bid);
+   card.append(name,price);
+   if(lot.photo_path)photos.set(lot.photo_path,card);
+   cards.append(card);
+  }
+  preview.append(cards);
+  if(!photos.size)return;
+  try {
+   const {data}=await db().storage.from('event-group-lot-photos').createSignedUrls([...photos.keys()],300);
+   if(!preview.isConnected)return;
+   for(const photo of data||[]){
+    const card=photos.get(photo.path);
+    if(!card||!photo.signedUrl)continue;
+    const img=document.createElement('img');
+    img.alt='';
+    img.addEventListener('error',()=>img.remove(),{once:true});
+    img.src=photo.signedUrl;
+    card.prepend(img);
+   }
+  } catch {
+   // Item names and prices remain visible if photos cannot be loaded.
+  }
+ }
  function addGroupItemLoader(host,group){
   const tile=panel(host,'LOAD ITEMS');
   const form=document.createElement('form');
@@ -24774,6 +24836,14 @@ window.openWhatGroupPage=function(groupId=null){
   status.setAttribute('role','status');
   const option=form.elements.namedItem('auction');
   const submit=form.querySelector('button[type="submit"]');
+  const draftArea=document.createElement('div');
+  function refreshDraftItems(){
+   const preview=document.createElement('div');
+   preview.className='whatGroupDraftPreview';
+   draftArea.replaceChildren(preview);
+   if(option.value) void showGroupDraftCards(preview,group.id,option.value);
+  }
+  option.addEventListener('change',refreshDraftItems);
   let attempt=null;
   const open=button('LOAD ITEMS',async()=>{
     const {data,error}=await db().from('event_group_auctions').select('id,title,auction_number')
@@ -24786,6 +24856,7 @@ window.openWhatGroupPage=function(groupId=null){
     if(data.some(a=>a.id===selected)) option.value=selected;
     form.hidden=false;
     status.textContent='Saved items are drafts.';
+    refreshDraftItems();
     option.focus();
   });
   open.id='whatGroupLoadItems';
@@ -24803,6 +24874,7 @@ window.openWhatGroupPage=function(groupId=null){
     if(!auctionId||!title||!Number.isFinite(price)||price<300){status.textContent='Choose an auction, enter an item name and enter a starting bid of at least R300.';return;}
     if(file&&(!extensions[file.type]||file.size>2*1024*1024)){status.textContent='Choose a JPG, PNG or WebP photo up to 2 MB.';return;}
     submit.disabled=true;
+    option.disabled=true;
     status.textContent='Saving your item…';
     try {
       const member=await signedIn();
@@ -24828,13 +24900,16 @@ window.openWhatGroupPage=function(groupId=null){
       form.reset();
       option.value=auctionId;
       status.textContent='Draft saved. You can add another item.';
+      refreshDraftItems();
+      if(activeGroup?.id===group.id&&!$('whatGroupBuildWorkspace').hidden) void renderAuctionSlots();
     }catch(error){
       status.textContent='Could not save your item: '+error.message;
     }finally{
       submit.disabled=false;
+      option.disabled=false;
     }
   });
-  tile.append(open,form,status);
+  tile.append(open,form,status,draftArea);
  }
  async function create(){if(!await signedIn())return;const name=$('whatGroupName').value.trim(),file=$('whatGroupLogo').files?.[0];if(name.length<3)return say('Enter the registered group name.');if(!file)return say('Upload your own group logo before registration.');if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>2*1024*1024)return say('Logo must be JPG, PNG or WebP, up to 2 MB.');if($('whatGroupInternational').value==='true'&&!$('whatGroupInternationalAccept').checked)return say('Accept international bidding responsibility first.');
   $('whatGroupRegistrationComplete').hidden=true;
@@ -24873,8 +24948,13 @@ window.openWhatGroupPage=function(groupId=null){
    if(dateText)dateText.textContent=item?.auction_date?'Date: '+new Date(item.auction_date).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'}):'Date: To be set';
    btn.disabled=item?.status==='CLOSED'||item?.status==='OPEN';btn.textContent=item?.status==='CLOSED'?'AUCTION CLOSED':item?.status==='OPEN'?'AUCTION OPEN':item?'EDIT AUCTION DRAFT':'CREATE AUCTION DRAFT';
    btn.onclick=()=>openGroupAuctionEditor(i+1);
-   slot.querySelectorAll('.whatGroupStatusAction').forEach(el=>el.remove());
+   slot.querySelectorAll('.whatGroupStatusAction,.whatGroupDraftPreview').forEach(el=>el.remove());
+   slot.querySelector('.whatGroupSlotGrid').hidden=Boolean(item);
    if(item){
+    const preview=document.createElement('div');
+    preview.className='whatGroupDraftPreview';
+    slot.insertBefore(preview,btn);
+    void showGroupDraftCards(preview,groupId,item.id);
     const state=document.createElement('small');state.className='whatGroupStatusAction';state.textContent='Status: '+item.status;slot.append(state);
     if(item.status==='DRAFT'&&item.auction_date){const schedule=button('SCHEDULE AUCTION',()=>changeAuctionStatus(item,'SCHEDULED'));schedule.classList.add('whatGroupStatusAction');slot.append(schedule);}
     if(['SCHEDULED','OPEN'].includes(item.status)){const close=button('MARK AUCTION CLOSED',()=>changeAuctionStatus(item,'CLOSED'));close.classList.add('whatGroupStatusAction');slot.append(close);}
