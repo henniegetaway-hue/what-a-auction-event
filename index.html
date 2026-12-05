@@ -24604,12 +24604,24 @@ function whatGroupShareUrl(group){
     : whatGroupPageUrl(group?.id);
 }
 
+const lotFacebookPreviewPages=new Set([
+  "975144c4-6c32-4c6a-8220-86643d4ad849",
+  "ac299b7b-b102-48bb-823e-6fe0c88ba0f8",
+  "43bba171-e5bf-4aba-ae72-e5ffeb8b2374",
+  "935f98e5-abce-4cf2-9c07-844cc4bd5542",
+  "2331bad3-1216-4a4f-84ea-03a821cb46fd",
+  "528dffb8-7b66-444d-8971-ae4cd2a04801",
+  "471784a0-9e50-422e-bdfd-5c558e719c59",
+  "64c684a7-5492-453a-87d7-8ca4b65112fa",
+  "2fb5b6c3-37ba-412c-bc2a-f4e121e7c882"
+]);
 function configureWhatGroupShare(cluster,group,lotShare){
   const name=lotShare?.name||group?.name||'Group Auctions';
   const url=lotShare?.url||whatGroupShareUrl(group).href;
   const text=lotShare?.text||'Join me at '+name;
   cluster.querySelector('.whatShareWhatsApp').href='https://api.whatsapp.com/send?text='+encodeURIComponent(text+' '+url);
-  cluster.querySelector('.whatShareFacebook').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url);
+  const facebookUrl=lotShare?.facebookUrl||url;
+  cluster.querySelector('.whatShareFacebook').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(facebookUrl);
   cluster.querySelector('.whatEventShareCaption').textContent='SHARE '+name.toUpperCase()+' WITH FRIENDS AND PARTNERS';
   cluster.querySelector('.whatShareWorld').onclick=async()=>{
     if(lotShare?.loadPhoto&&navigator.share&&navigator.canShare){
@@ -25583,7 +25595,10 @@ window.openWhatGroupPage=function(groupId=null){
       const response=await fetch(data.signedUrl);
       return response.ok?response.blob():null;
     }:null;
-    configureWhatGroupShare(share,galleryGroup,{name:title,text,url:url.href,loadPhoto});
+    const facebookUrl=galleryGroup.auction_access==='PUBLIC'&&lot.status==='PUBLISHED'&&lotFacebookPreviewPages.has(lot.id)
+     ? new URL('/lot-share-'+lot.id+'.html',location.origin).href
+     : url.href;
+    configureWhatGroupShare(share,galleryGroup,{name:title,text,url:url.href,loadPhoto,facebookUrl});
     share.hidden=lot.status!=='PUBLISHED';
     share.querySelector('.whatEventShareCaption').remove();
     const brandPaths={
