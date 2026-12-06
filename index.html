@@ -3502,6 +3502,7 @@ body:not(.showRegistration) #pageRegister {
     </p>
 
     <p id="publicEventTagline"></p>
+    <p id="publicEventDescription" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;"></p>
 
     <style>
       #publicEventLots { align-items:start; }
@@ -24402,6 +24403,10 @@ async function showPublicEventFromLink(auctionId, lotNumber) {
   }
 
   showPage("publicEvent");
+  setOwnEventHeader();
+  const publicDescription=document.getElementById("publicEventDescription");
+  publicDescription.textContent="";
+  publicDescription.hidden=true;
   document.getElementById("creatorAuctionPreviewBack").hidden=true;
 
   name.textContent = "WHAT A AUCTION EVENT";
@@ -24444,6 +24449,24 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
   lotsBox.replaceChildren();
   name.textContent = event.name || "Unnamed Auction";
   tagline.textContent = event.tagline || "";
+  const publicDescription=document.getElementById("publicEventDescription");
+  publicDescription.textContent=event.description || "";
+  publicDescription.hidden=!publicDescription.textContent.trim();
+
+  setOwnEventHeader();
+  document.getElementById("siteBrandName").textContent=name.textContent;
+  document.getElementById("siteBrandTagline").textContent=tagline.textContent;
+  const logo=validCreatorAuctionLogo(event.logo);
+  const logoImage=document.getElementById("siteLogo");
+  if(logo){
+    logoImage.src=logo;
+    logoImage.alt=name.textContent+" logo";
+  }
+  document.getElementById("auctionStatus").textContent=isDraft?"DRAFT":(event.eventStatus || "PUBLISHED");
+  document.getElementById("auctionTitleTop").textContent=[event.auctionDate,event.startTime].filter(Boolean).join(" · ");
+  document.getElementById("nextAuctionTop").textContent=event.closeTime
+    ? "Closes "+event.closeTime+(event.currency==="ZAR"?" SAST":"")
+    : "";
   message.textContent = isDraft ? "Private creator preview" : event.eventStatus === "SCHEDULED"
     ? [event.auctionDate, event.startTime, event.closeTime && "Closes " + event.closeTime + " SAST", "Scheduled"].filter(Boolean).join(" · ")
     : "Published auction";
