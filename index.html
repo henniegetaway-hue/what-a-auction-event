@@ -3517,6 +3517,7 @@ body:not(.showRegistration) #pageRegister {
       .creatorPublicLotBid input { max-width:90px; min-width:0; }
       .creatorPublicLotBid button { border:0; border-radius:14px; padding:4px 8px; font:inherit; background:#294627; color:white; }
       .creatorPublicLotBid button:first-child { background:#ffab27; color:#191600; }
+      .creatorPublicLotStats { padding:7px 8px; border:1px solid #405c3f; border-radius:5px; background:#112518; font-size:12px; font-weight:bold; }
       .creatorPublicLotShare { display:flex; justify-content:center; gap:7px; margin-top:12px; }
       .creatorPublicLotShare a,.creatorPublicLotShare button { display:grid;place-items:center;width:29px;height:29px;padding:0;border:0;border-radius:50%;color:#fff;font-weight:bold;text-decoration:none;cursor:pointer; }
       .creatorPublicLotShare a:first-child { background:#168943; }
@@ -20400,6 +20401,8 @@ if(lotName && enteredIncrement < minimumIncrement){
     startingBid: startingBid,
     increment: Number(lot.querySelector(".ownLotMinimumIncrement")?.value || 0),
     description: lot.querySelector(".ownLotDescription")?.value.trim() || "",
+    condition: lot.querySelector(".ownLotCondition")?.value.trim() || "",
+    pickupTown: lot.querySelector(".ownLotPickupTown")?.value.trim() || "",
 link: lot.querySelector(".ownLotLink")?.value.trim() || "",
 photos: Array.from({length:3},(_,slot)=>window.creatorLotPhotos?.[index+1]?.[slot]||null),
 photoCount: (window.creatorLotPhotos?.[index+1]||[]).filter(Boolean).length,
@@ -20421,9 +20424,9 @@ paymentStatus: "NOT_SOLD"
     document.getElementById("ownEventDescription")?.focus();
     return;
   }
-  const linkedLot=lots.find(lot=>creatorDescriptionUrlPattern.test(lot.description));
+  const linkedLot=lots.find(lot=>[lot.description,lot.condition,lot.pickupTown].some(value=>creatorDescriptionUrlPattern.test(value)));
   if(linkedLot){
-    alert("Remove website links from the description for LOT-"+String(linkedLot.lotNumber).padStart(3,"0")+" before saving.");
+    alert("Remove website links from the details for LOT-"+String(linkedLot.lotNumber).padStart(3,"0")+" before saving.");
     return;
   }
   if(invalidStartingBid){
@@ -20600,7 +20603,7 @@ try {
         if(!entered)return saved;
         if(!saved)return entered;
         return {...saved,name:entered.name,startingBid:entered.startingBid,increment:entered.increment,
-          description:entered.description,photos:entered.photos,photoCount:entered.photoCount};
+          description:entered.description,condition:entered.condition,pickupTown:entered.pickupTown,photos:entered.photos,photoCount:entered.photoCount};
       }),
       permanentHistory: previous.permanentHistory,
       activationInvoiceId: previous.activationInvoiceId ?? null,
@@ -21059,6 +21062,12 @@ font-size:10px;
     placeholder="Describe the item and its condition"
     style="width:100%;box-sizing:border-box;resize:vertical;border:1px solid ${accentColor};border-radius:6px;color:#fff;background:#000;"></textarea>
 </label>
+<label>Condition
+  <input type="text" class="ownLotCondition" maxlength="80" placeholder="e.g. Almost new" style="width:100%;box-sizing:border-box;color:#fff;background:#000;">
+</label>
+<label>Pick-up town
+  <input type="text" class="ownLotPickupTown" maxlength="100" placeholder="e.g. Langebaan" style="width:100%;box-sizing:border-box;color:#fff;background:#000;">
+</label>
 <label>Starting bid
 <input type="number" class="ownLotStartingBid" step="0.01"
        placeholder="${currencySymbols[currency] || currency} Starting bid"
@@ -21248,6 +21257,8 @@ function restoreCreatorAuctionLots(savedLots){
       ".ownLotStartingBid": saved.startingBid > 0 ? saved.startingBid : "",
       ".ownLotMinimumIncrement": saved.increment > 0 ? saved.increment : "",
       ".ownLotDescription": saved.description || "",
+      ".ownLotCondition": saved.condition || "",
+      ".ownLotPickupTown": saved.pickupTown || saved.pickup_point || "",
       ".ownLotLink": saved.link || ""
     };
 
@@ -24522,6 +24533,17 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
       line.textContent=label+": "+value;
       details.append(line);
     }
+    const contact=document.createElement("p");
+    contact.textContent="The seller will contact the highest bidder after the auction.";
+    details.append(contact);
+    const stats=document.createElement("div");
+    stats.className="creatorPublicLotStats";
+    for(const label of ["🏆 Successful Deals","😊 Happy Buyers"]){
+      const line=document.createElement("div");
+      line.textContent=label+": —";
+      stats.append(line);
+    }
+    details.append(stats);
     if(!isDraft && /^[1-9]\d*$/.test(String(event.id))){
       const url=new URL(location.origin);
       url.search=new URLSearchParams({page:"event",auction:String(event.id),lot:String(lot.lotNumber||index+1)}).toString();
@@ -24532,7 +24554,15 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
         ["Share on Facebook","f","https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url.href)]
       ]){
         const link=document.createElement("a");
-        link.textContent=icon;
+        if(label==="Share on WhatsApp"){
+          const iconImage=document.createElement("img");
+          iconImage.src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/whatsapp.svg";
+          iconImage.alt="";
+          iconImage.width=16;
+          iconImage.height=16;
+          iconImage.style.filter="brightness(0) invert(1)";
+          link.append(iconImage);
+        }else link.textContent=icon;
         link.title=label;
         link.setAttribute("aria-label",label);
         link.href=href;
