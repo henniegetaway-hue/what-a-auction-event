@@ -19807,6 +19807,10 @@ function renderCreatorAuctionManagement(events) {
   }
 
   viewButton.onclick = function() {
+    if(hasAuction && event.eventStatus==="SCHEDULED" && event.access==="PUBLIC"){
+      location.assign("?page=event&auction="+encodeURIComponent(record.id));
+      return;
+    }
     void openSavedAuction("create");
   };
 
@@ -19818,8 +19822,7 @@ function renderCreatorAuctionManagement(events) {
       const publish=document.createElement("button");
       publish.type="button";
       publish.style.cssText=viewButton.style.cssText+"margin-top:5px;";
-      publish.textContent=event.publicationRequestedAt ? "AWAITING APPROVAL" : "PUBLISH AUCTION";
-      publish.disabled=Boolean(event.publicationRequestedAt);
+      publish.textContent="PUBLISH AUCTION";
       publish.onclick=()=>requestCreatorAuctionPublication(record.id,publish);
       card.append(publish);
     }
@@ -19844,17 +19847,16 @@ async function requestCreatorAuctionPublication(auctionId,button){
     if(!draft || String(draft.eventStatus || "DRAFT").toUpperCase()!=="DRAFT"){
       throw new Error("Only a saved draft can be submitted.");
     }
-    if(draft.publicationRequestedAt){
-      submitted=true;
-      return;
-    }
     if(!Array.isArray(draft.lots) || !draft.lots.some(lot=>String(lot?.name || "").trim() && Number(lot.startingBid)>0)){
       throw new Error("Save at least one lot with a starting bid before publishing.");
     }
     if(!draft.auctionDate || !draft.startTime || !draft.closeTime){
       throw new Error("Save the auction date, start and closing times first.");
     }
-    if(!confirm("Submit "+(draft.name || "this auction")+" for owner approval?"))return;
+    if(draft.access!=="PUBLIC" || draft.currency!=="ZAR"){
+      throw new Error("Automatic publishing is available for public South African auctions.");
+    }
+    if(!confirm("Publish "+(draft.name || "this auction")+" after its saved photos pass review?"))return;
     for(const lot of draft.lots){
       if(!String(lot?.name || "").trim())continue;
       for(const [index,photo] of (Array.isArray(lot.photos)?lot.photos:[]).entries()){
@@ -19871,19 +19873,23 @@ async function requestCreatorAuctionPublication(auctionId,button){
         if(review?.approved!==true)throw new Error(label+" did not pass the photo check. Replace it and save the draft before trying again.");
       }
     }
-    const next={...draft,publicationRequestedAt:new Date().toISOString()};
-    const {data:updated,error:writeError}=await auctionSupabase.from("auction_events")
-      .update({event_data:next}).eq("id",auctionId).eq("creator_id",creator.id)
-      .eq("event_data",JSON.stringify(draft)).select("id");
-    if(writeError)throw writeError;
-    if(!updated?.length)throw new Error("The draft changed. Reload the auction and try again.");
+    button.textContent="PUBLISHING…";
+    const {data:result,error:publishError}=await auctionSupabase.functions.invoke("creator-photo-check",{
+      body:{auctionId,action:"publish"}
+    });
+    if(publishError){
+      const detail=await publishError.context?.json?.().catch(()=>null);
+      throw new Error(detail?.error || "Publication is temporarily unavailable.");
+    }
+    if(result?.published!==true)throw new Error("The server did not confirm publication.");
     submitted=true;
-    alert("Publication requested. The auction stays in draft until owner approval.");
+    await loadMyAuctions();
+    location.assign("?page=event&auction="+encodeURIComponent(auctionId));
   }catch(error){
     alert(error.message || "Could not request publication.");
   }finally{
     button.disabled=submitted;
-    button.textContent=submitted?"AWAITING APPROVAL":"PUBLISH AUCTION";
+    button.textContent=submitted?"PUBLISHED":"PUBLISH AUCTION";
   }
 }
 
@@ -24372,7 +24378,9 @@ async function showPublicEventFromLink(auctionId, lotNumber) {
 
   name.textContent = event.name;
   tagline.textContent = event.tagline || "";
-  message.textContent = "Published auction";
+  message.textContent = event.eventStatus === "SCHEDULED"
+    ? [event.auctionDate, event.startTime, event.closeTime && "Closes " + event.closeTime + " SAST", "Scheduled"].filter(Boolean).join(" · ")
+    : "Published auction";
 
   const lots = Array.isArray(event.lots) ? event.lots : [];
 
@@ -24396,7 +24404,17 @@ async function showPublicEventFromLink(auctionId, lotNumber) {
       (event.currency || "ZAR") + " " +
       (lot.startingBid ?? "Not specified");
 
-    card.append(heading, title, description, price);
+    card.append(heading);
+    for(const photo of (Array.isArray(lot.photos)?lot.photos:[])){
+      if(typeof photo!=="string" || !/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(photo))continue;
+      const image=document.createElement("img");
+      image.src=photo;
+      image.alt=lot.name || "Auction lot";
+      image.loading="lazy";
+      image.style.cssText="max-width:100%;max-height:240px;object-fit:contain;";
+      card.append(image);
+    }
+    card.append(title, description, price);
 
     if (String(lotNumber) === String(lot.lotNumber)) {
       card.style.border = "3px solid #9acd32";
