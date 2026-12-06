@@ -20097,9 +20097,21 @@ openButton.onclick = function(){
 }     
 let ownEventEditingId=null;
 
+let creatorDraftSaveInProgress=false;
+
 async function saveOwnEventDraftFromForm(button){
-  if(button.disabled)return;
+  if(button.disabled || creatorDraftSaveInProgress)return;
+  const lot=button.closest(".previewSampleLot");
+  const name=lot?.querySelector(".ownLotName");
+  if(lot && !name?.value.trim()){
+    alert("Enter the item name before clicking Add Lot.");
+    name?.focus();
+    return;
+  }
+  creatorDraftSaveInProgress=true;
+  const label=button.textContent.trim();
   button.disabled=true;
+  button.textContent="SAVING…";
   try{
     await creatorLogoReading;
     await Promise.all(creatorLotPhotoReads);
@@ -20108,7 +20120,9 @@ async function saveOwnEventDraftFromForm(button){
     console.error("Creator draft save failed:",error);
     alert("Could not save the auction draft. Please try again.");
   }finally{
+    creatorDraftSaveInProgress=false;
     button.disabled=false;
+    button.textContent=label;
   }
 }
 
@@ -20918,22 +20932,6 @@ font-size:10px;
      style="font-size:10px;text-align:center;opacity:.75;margin-top:2px;">
   Up to 3 photos
 </div>
-<button type="button"
-  disabled
-  style="
-    width:100%;
-    background:#9acd32;
-    color:#071b0d;
-    border:none;
-    border-radius:8px;
-    padding:12px 6px;
-    font-size:15px;
-    font-weight:bold;
-    cursor:default;
-    opacity:1;
-  ">
-   ADD LOT
-</button>
 <input type="text" class="ownLotName"
        placeholder="Lot / Item Name"
        style="width:100%;margin-top:5px;box-sizing:border-box;border:1px solid ${accentColor};color:#fff;background:#000;">
@@ -20942,16 +20940,6 @@ font-size:10px;
     placeholder="Describe the item and its condition"
     style="width:100%;box-sizing:border-box;resize:vertical;border:1px solid ${accentColor};border-radius:6px;color:#fff;background:#000;"></textarea>
 </label>
-<div style="
-  text-align:center;
-  color:#ff9b22;
-  font-size:15px;
-  font-weight:bold;
-  margin-top:6px;
-">
-  STARTING BID:
-  <span class="previewStartingBidAmount">—</span>
-</div>
 <label>Starting bid
 <input type="number" class="ownLotStartingBid" step="0.01"
        placeholder="${currencySymbols[currency] || currency} Starting bid"
@@ -20972,74 +20960,22 @@ font-size:10px;
        min="0"
       style="width:100%;margin-top:4px;box-sizing:border-box;border:1px solid ${accentColor};color:#fff;background:#000;">
 </label>
-<div style="
-  background:#06170b;
-  border:1px solid #315a38;
-  border-radius:8px;
-  padding:10px;
-  text-align:center;
-  margin-top:8px;
-">
-  <div style="
-    color:#ffffff;
-    font-size:12px;
+<button type="button"
+  onclick="saveOwnEventDraftFromForm(this)"
+  style="
+    width:100%;
+    background:#9acd32;
+    color:#071b0d;
+    border:none;
+    border-radius:8px;
+    padding:12px 6px;
+    font-size:15px;
     font-weight:bold;
+    cursor:pointer;
+    opacity:1;
   ">
-    CURRENT BID
-  </div>
-
-  <div style="
-    color:#ff9b22;
-    font-size:18px;
-    font-weight:bold;
-    margin-top:5px;
-  ">
-    NO BIDS YET
-  </div>
-</div>         
-   <!-- SHARE PLANT PREVIEW — THREE BUTTONS IN ONE ROW -->
-<!-- CREATOR AUCTION — SHARE EACH LOT -->
-<div class="plantShareRow">
-
-  <button type="button"
-    onclick="shareCreatorPreviewLot(${i})"
-   style="background:#17c96b;color:white;border-radius:50%;width:42px;height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;">
-    <span class="shareIcon">
-  <img src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/whatsapp.svg"
-       alt="WhatsApp"
-       style="width:18px;height:18px;">
-</span>
-  </button>
-
-  <button type="button"
-  onclick="shareCreatorPreviewFacebook(${i})"
-  title="Share on Facebook"
-  aria-label="Share on Facebook"
-  style="background:#1877f2;color:white;border-radius:50%;width:42px;height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;">
-
-  <span class="shareIcon">
-    <img src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/facebook.svg"
-         alt=""
-         style="width:16px;height:16px;filter:brightness(0) invert(1);">
-  </span>
-
+   ADD LOT
 </button>
-
-  <button type="button"
-    onclick="shareCreatorPreviewOther(${i})"
-    style="background:#ffcc80;color:black;">
-    <span class="shareIcon" style="display:flex;align-items:center;justify-content:center;">
-  <svg width="17" height="17" viewBox="0 0 24 24"
-       fill="none" stroke="black" stroke-width="2"
-       stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="12" cy="12" r="10"/>
-    <path d="M2 12h20"/>
-    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-  </svg>
-</span>
-  </button>
-
-</div>
     `;
 
    grid.appendChild(lot);
@@ -21047,35 +20983,6 @@ font-size:10px;
   field.addEventListener("input", saveOwnEventLots);
 });
 
-const startingBidInput = lot.querySelector(".ownLotStartingBid");
-const startingBidDisplay = lot.querySelector(".previewStartingBidAmount");
-
-if(startingBidInput && startingBidDisplay){
-
-  const updateStartingBidDisplay = function(){
-    const currency =
-      document.getElementById("ownEventCurrency")?.value || "ZAR";
-
-    const symbols = {
-      ZAR:"R", EUR:"€", USD:"$", GBP:"£",
-      AUD:"A$", NZD:"NZ$", CAD:"C$"
-    };
-
-    const amount = Number(startingBidInput.value);
-
-    startingBidDisplay.textContent =
-      startingBidInput.value !== "" && Number.isFinite(amount)
-        ? (symbols[currency] || currency) + " " +
-          amount.toLocaleString("en-ZA", {
-            minimumFractionDigits:2,
-            maximumFractionDigits:2
-          })
-        : "—";
-  };
-
-  startingBidInput.addEventListener("input", updateStartingBidDisplay);
-  updateStartingBidDisplay();
-}
   }
 
    updateOwnEventCurrency();
