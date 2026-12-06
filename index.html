@@ -3054,6 +3054,8 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatGroupAuctionGallery .whatGroupGalleryDetails{display:grid;gap:6px;padding:10px}
 #whatGroupAuctionGallery .whatGroupGalleryDetails b{font-size:14px;line-height:1.3}
 #whatGroupAuctionGallery .whatGroupGalleryDetails p{margin:0;color:#d0decc;font-size:12px;white-space:pre-wrap}
+#whatGroupAuctionGallery .whatGroupHotBid{background:#ff9d21;color:#17210e;padding:6px;border-radius:4px;font-weight:800}
+#whatGroupAuctionGallery .whatGroupHotBid[hidden]{display:none}
 #whatGroupAuctionGallery .whatGroupGalleryPrice{display:block;border:1px solid #80602f;border-radius:4px;padding:7px;color:#ffbb63;text-align:center;font-weight:bold;font-size:12px}
 #whatGroupAuctionGallery .whatGroupSellerStats{display:grid;gap:4px;margin:2px 0 0;padding:6px 8px;border:1px solid #496345;border-radius:6px;background:#122418;font-size:11px;line-height:1.25}
 #whatGroupAuctionGallery .whatGroupSellerStats div{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px}
@@ -25500,9 +25502,10 @@ window.openWhatGroupPage=function(groupId=null){
   const market=galleryGroup?await refreshGroupPrebidMarket(auctionId):{accepting:false,phase:'CLOSED',prices:{}};
   if(!preview.isConnected)return;
   if(galleryGroup&&market.accepting){
-   const boundary=market.phase==='PREBID'?market.starts_at:market.closes_at;
    const serverTime=Date.parse(market.server_time);
-   const remaining=new Date(boundary).getTime()-(Number.isFinite(serverTime)?serverTime:Date.now());
+   const reference=Number.isFinite(serverTime)?serverTime:Date.now();
+   const deadlines=market.phase==='PREBID'?[market.starts_at]:[market.closes_at,...Object.values(market.hot_closes||{})];
+   const remaining=Math.min(...deadlines.map(value=>Date.parse(value)-reference).filter(value=>value>=0));
    if(Number.isFinite(remaining)&&remaining>=0){
     setTimeout(()=>{
      if(!preview.isConnected)return;
@@ -25541,7 +25544,10 @@ window.openWhatGroupPage=function(groupId=null){
     const bid=document.createElement('button');
     bid.type='button';
     const acceptingPrebids=lot.status==='PUBLISHED'&&market.accepting===true&&market.phase==='PREBID';
-    const acceptingLive=lot.status==='PUBLISHED'&&market.accepting===true&&market.phase==='LIVE';
+    const marketTime=Date.parse(market.server_time);
+    const lotClose=Date.parse(market.hot_closes?.[lot.id]||market.closes_at);
+    const acceptingLive=lot.status==='PUBLISHED'&&market.accepting===true&&market.phase==='LIVE'
+     &&lotClose>(Number.isFinite(marketTime)?marketTime:Date.now());
     const acceptingMax=acceptingPrebids||acceptingLive;
     bid.disabled=!acceptingLive;
     bid.className='whatGroupGalleryBidButton';
@@ -25585,6 +25591,7 @@ window.openWhatGroupPage=function(groupId=null){
        const updated=await refreshGroupPrebidMarket(auctionId);
        current=updated.prices?.[lot.id]??null;
        showCurrentBid();
+       showHotBid(updated);
       },viewOnly);
      }:null;
      addGroupBidAccessPrompt(bidStrip,controls,enter,setMax);
@@ -25593,7 +25600,19 @@ window.openWhatGroupPage=function(groupId=null){
     const details=document.createElement('div');
     details.className='whatGroupGalleryDetails';
     price.className='whatGroupGalleryPrice';
-    details.append(price,currentPrice,name);
+    const hotBid=document.createElement('p');
+    hotBid.className='whatGroupHotBid';
+    function showHotBid(state){
+     const extended=Date.parse(state.hot_closes?.[lot.id]);
+     const now=Date.parse(state.server_time);
+     const active=state.phase==='LIVE'&&extended>(Number.isFinite(now)?now:Date.now());
+     hotBid.hidden=!active;
+     hotBid.textContent=active?'HOT BIDDING · Closes '+new Date(extended).toLocaleTimeString('en-ZA',{
+      hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Africa/Johannesburg'
+     })+' SAST':'';
+    }
+    showHotBid(market);
+    details.append(hotBid,price,currentPrice,name);
     for(const value of [lot.description,lot.item_condition&&'Condition: '+lot.item_condition]){
      if(!value)continue;
      const line=document.createElement('p');
