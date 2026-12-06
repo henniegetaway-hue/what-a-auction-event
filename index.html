@@ -4166,142 +4166,44 @@ margin-top:15px;
 <!-- MY AUCTIONS MANAGEMENT PANEL -->
 
 <!-- WHAT A AUCTION EVENT - CREATOR DASHBOARD -->
-<div id="ownEventCreatorDashboard" style="
-  margin:16px 0;
-  padding:14px;
-  background:#101010;
-  border:1px solid #ffd700;
-  border-radius:10px;
-  color:#fff;
-  box-sizing:border-box;
-">
-
-  <h3 style="
-    text-align:center;
-    color:#d4ff70;
-    margin:4px 0 8px;
-  ">
-    👑 AUCTION CREATOR DASHBOARD
-  </h3>
-
-  <p style="
-    text-align:center;
-    font-size:12px;
-    margin-bottom:18px;
-  ">
-    Manage Your WHAT A AUCTION EVENT Auctions
-  </p>
-
-  <div style="
-    display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:14px 10px;
-  ">
-
-    <button type="button"
-      onclick="loadMyAuctions()"
-      class="creatorRoundBtn">
-      <span class="creatorCircle">📋</span>
-      <span>MY AUCTIONS</span>
+<div id="ownEventCreatorDashboard">
+  <h3>👑 AUCTION CREATOR DASHBOARD</h3>
+  <div class="creatorIconActions">
+    <button type="button" class="creatorRoundBtn" onclick="loadMyAuctions()" aria-label="My Auctions" title="My Auctions">
+      <span class="creatorCircle" aria-hidden="true">📋</span>
+      <span class="creatorIconLabel">My auctions</span>
     </button>
-
-    <button type="button"
-      onclick="alert('Complete the current draft before starting another auction.')"
-      class="creatorRoundBtn">
-      <span class="creatorCircle">➕</span>
-      <span>NEW AUCTION</span>
+    <button type="button" class="creatorRoundBtn" onclick="alert('Complete the current draft before starting another auction.')" aria-label="New Auction" title="New Auction">
+      <span class="creatorCircle" aria-hidden="true">➕</span>
+      <span class="creatorIconLabel">New auction</span>
     </button>
-
-    <button type="button"
-      onclick="loadMyAuctions()"
-      class="creatorRoundBtn">
-      <span class="creatorCircle">✏️</span>
-      <span>EDIT AUCTION</span>
+    <button type="button" class="creatorRoundBtn" onclick="loadMyAuctions()" aria-label="Edit Auction" title="Edit Auction">
+      <span class="creatorCircle" aria-hidden="true">✏️</span>
+      <span class="creatorIconLabel">Edit auction</span>
     </button>
-
-    <button type="button"
-      onclick="document.getElementById('previewLotsGrid')?.scrollIntoView({behavior:'smooth',block:'start'})"
-      class="creatorRoundBtn">
-      <span class="creatorCircle">📷</span>
-      <span>LOAD LOTS</span>
+    <button type="button" class="creatorRoundBtn" onclick="document.getElementById('previewLotsGrid')?.scrollIntoView({behavior:'smooth',block:'start'})" aria-label="Load Lots" title="Load Lots">
+      <span class="creatorCircle" aria-hidden="true">📷</span>
+      <span class="creatorIconLabel">Load lots</span>
     </button>
-
-    <button type="button"
-      onclick="document.getElementById('ownEventDate')?.scrollIntoView({behavior:'smooth',block:'center'})"
-      class="creatorRoundBtn">
-      <span class="creatorCircle">📅</span>
-      <span>AUCTION DATES</span>
+    <button type="button" class="creatorRoundBtn" onclick="document.getElementById('ownEventDate')?.scrollIntoView({behavior:'smooth',block:'center'})" aria-label="Auction Dates" title="Auction Dates">
+      <span class="creatorCircle" aria-hidden="true">📅</span>
+      <span class="creatorIconLabel">Dates</span>
     </button>
-
-    <button type="button"
-      onclick="alert('Auction activation and payment details will be available after account verification.')"
-      class="creatorRoundBtn">
-      <span class="creatorCircle">💳</span>
-      <span>PAYMENTS</span>
+    <button type="button" class="creatorRoundBtn" onclick="alert('Auction activation and payment details will be available after account verification.')" aria-label="Payments" title="Payments">
+      <span class="creatorCircle" aria-hidden="true">💳</span>
+      <span class="creatorIconLabel">Payments</span>
     </button>
-
   </div>
-
   <style>
-    #ownEventCreatorDashboard .creatorRoundBtn {
-      display:flex;
-      align-items:center;
-      gap:9px;
-      width:100%;
-      min-width:0;
-      padding:6px 2px;
-      background:transparent;
-      border:none;
-      color:white;
-      font-size:11px;
-      font-weight:bold;
-      text-align:left;
-      cursor:pointer;
-    }
-
-    #ownEventCreatorDashboard .creatorCircle {
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      flex:0 0 36px;
-      width:36px;
-      height:36px;
-      border-radius:50%;
-      background:#d4ff70;
-      border:2px solid #fff;
-      color:#111;
-      font-size:18px;
-      box-sizing:border-box;
-    }
-
-    #ownEventCreatorDashboard .creatorRoundBtn:hover .creatorCircle {
-      background:#ffd700;
-    }
-
-    @media(max-width:600px) {
-      #ownEventCreatorDashboard .creatorRoundBtn {
-        font-size:10px;
-        gap:5px;
-      }
-
-      #ownEventCreatorDashboard .creatorCircle {
-        flex-basis:30px;
-        width:30px;
-        height:30px;
-        font-size:15px;
-      }
-    }
+    #ownEventCreatorDashboard{margin:10px 0;padding:7px 8px;background:#101010;border:1px solid #ffd700;border-radius:9px;color:#fff}
+    #ownEventCreatorDashboard h3{margin:0 0 3px;color:#d4ff70;text-align:center;font-size:13px}
+    #ownEventCreatorDashboard .creatorIconActions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+    #ownEventCreatorDashboard .creatorRoundBtn{display:grid;justify-items:center;align-content:start;gap:3px;min-width:0;min-height:44px;padding:3px 0;background:transparent;border:0;color:white;text-align:center;cursor:pointer}
+    #ownEventCreatorDashboard .creatorCircle{display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;background:#d4ff70;border:1px solid #fff;border-radius:50%;font-size:13px;line-height:1}
+    #ownEventCreatorDashboard .creatorIconLabel{font-size:9px;font-weight:bold;line-height:1.2}
+    #ownEventCreatorDashboard .creatorRoundBtn:hover .creatorCircle{background:#ffd700}
+    #ownEventCreatorDashboard .creatorRoundBtn:focus-visible{outline:2px solid #d4ff70;outline-offset:-2px;border-radius:4px}
   </style>
-
-  <p style="
-    margin:16px 0 0;
-    text-align:center;
-    color:#d4ff70;
-    font-size:11px;
-  ">
-    Only your registered creator auctions may be managed.
-  </p>
-
 </div>
 <!-- END CREATOR DASHBOARD -->
 <div id="creatorAuctionManagement" style="
