@@ -957,13 +957,21 @@ th,td{
 #pageSellerLoad .panel{
   margin-top:0 !important;
 }
+#previewLotsGrid .previewSampleLot label {
+  font-size: 16px;
+  line-height: 1.4;
+}
+#previewLotsGrid .previewSampleLot input:not([type="file"]),
+#previewLotsGrid .previewSampleLot textarea {
+  font: 400 16px/1.4 system-ui, sans-serif;
+  padding: 8px 10px;
+  min-height: 42px;
+}
 #previewLotsGrid input::placeholder,
-#previewLotsGrid textarea::placeholder{
-  color:#fff;
-  opacity:.75;
-  font-weight:400 !important;
-  font-size:8px;
-white-space:nowrap;
+#previewLotsGrid textarea::placeholder {
+  color: #d4ddd5;
+  opacity: 1;
+  font: inherit;
 }
 /* RETAIL PAYMENT LOGO SIZES */
 
@@ -4082,6 +4090,19 @@ margin-top:15px;
 </div>
 <button type="button" id="creatorAddAnotherLot" class="goldBtn" hidden style="margin:10px 0"
         onclick="openNextCreatorLot()">ADD ANOTHER LOT</button>
+<div id="creatorSavedLots"></div>
+<style>
+#pageOwnEvent #previewLotsGrid { grid-template-columns: minmax(0, 1fr) !important; }
+#creatorSavedLots { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 160px),1fr)); gap:8px; }
+#creatorSavedLots:empty { display:none; }
+#creatorSavedLots button {
+  display:flex; align-items:center; gap:8px; min-width:0; padding:8px;
+  background:#0e2617; color:#fff; border:1px solid #719747; border-radius:8px;
+  font:inherit; text-align:left; cursor:pointer;
+}
+#creatorSavedLots img { width:44px; height:44px; object-fit:cover; border-radius:4px; }
+#creatorSavedLots span { overflow-wrap:anywhere; }
+</style>
 <!-- SINGLE REUSABLE AUCTION LOT LOADING AREA -->
 <div id="creatorSingleLotLoadingArea"
      style="
@@ -20491,6 +20512,8 @@ if (eventSaveError) {
   return;
 }
 
+restoreCreatorAuctionLots(savedAuction.lots || []);
+
 alert(
   "AUCTION DRAFT SAVED\n\n" +
   "Your auction details have been saved.\n" +
@@ -20876,11 +20899,11 @@ font-size:10px;
 </button>
 <input type="text" class="ownLotName"
        placeholder="Lot / Item Name"
-       style="width:100%;margin-top:5px;padding:5px;font-size:11px;box-sizing:border-box;border:1px solid ${accentColor};color:#fff;background:#000;">
+       style="width:100%;margin-top:5px;box-sizing:border-box;border:1px solid ${accentColor};color:#fff;background:#000;">
 <label style="width:100%;margin-top:6px;">Item description
   <textarea class="ownLotDescription" rows="4" maxlength="2000"
     placeholder="Describe the item and its condition"
-    style="width:100%;box-sizing:border-box;resize:vertical;padding:7px;border:1px solid ${accentColor};border-radius:6px;color:#fff;background:#000;"></textarea>
+    style="width:100%;box-sizing:border-box;resize:vertical;border:1px solid ${accentColor};border-radius:6px;color:#fff;background:#000;"></textarea>
 </label>
 <div style="
   text-align:center;
@@ -20904,13 +20927,13 @@ font-size:10px;
   currency === 'NZD' ? 35 :
   currency === 'CAD' ? 25 : 20
 }"
-       style="width:100%;margin-top:4px;padding:5px;font-size:11px;box-sizing:border-box;border:1px solid ${accentColor};color:#fff;background:#000;">
+       style="width:100%;margin-top:4px;box-sizing:border-box;border:1px solid ${accentColor};color:#fff;background:#000;">
 </label>
 <label>Bid increase
 <input type="number" class="ownLotMinimumIncrement" step="0.01"
        placeholder="${currencySymbols[currency] || currency} Minimum increment"
        min="0"
-      style="width:100%;margin-top:4px;padding:5px;font-size:11px;box-sizing:border-box;border:1px solid ${accentColor};color:#fff;background:#000;">
+      style="width:100%;margin-top:4px;box-sizing:border-box;border:1px solid ${accentColor};color:#fff;background:#000;">
 </label>
 <div style="
   background:#06170b;
@@ -21020,40 +21043,38 @@ if(startingBidInput && startingBidDisplay){
 
    updateOwnEventCurrency();
 
+  delete grid.dataset.editorIndex;
+  document.getElementById("creatorSavedLots")?.replaceChildren();
   updateCreatorLotCardVisibility(grid);
 }
 
 function updateCreatorLotCardVisibility(grid){
   if(!grid)return;
   const cards=[...grid.querySelectorAll(".previewSampleLot")];
-  const populated=cards.filter(card=>card.querySelector(".ownLotName")?.value.trim());
-  const requested=cards.find(card=>card.dataset.openForLoading==="true"&&!populated.includes(card));
-  const editor=requested||(populated.length===0?cards[0]:null);
-  cards.forEach(card=>{
-    if(populated.includes(card))delete card.dataset.openForLoading;
-    card.style.display=populated.includes(card)||card===editor?"flex":"none";
-  });
+  const editor=grid.dataset.editorIndex===undefined ? cards[0] : cards[Number(grid.dataset.editorIndex)];
+  cards.forEach(card=>{card.style.display=card===editor?"flex":"none";});
   const add=document.getElementById("creatorAddAnotherLot");
   if(add){
-    add.hidden=Boolean(editor)||populated.length===cards.length;
+    add.hidden=Boolean(editor && !editor.dataset.savedLotName) ||
+      !cards.some(card=>!card.dataset.savedLotName);
     add.style.display=add.hidden?"none":"";
   }
 }
 
-function openNextCreatorLot(){
-  const grid=document.getElementById("previewLotsGrid");
-  const card=[...(grid?.querySelectorAll(".previewSampleLot")||[])].find(item=>!item.querySelector(".ownLotName")?.value.trim());
-  if(!card)return;
-  card.dataset.openForLoading="true";
+function selectCreatorLotEditor(grid,index){
+  grid.dataset.editorIndex=String(index);
   updateCreatorLotCardVisibility(grid);
-  card.querySelector(".ownLotName")?.focus();
+  grid.querySelectorAll(".ownLotName")[index]?.focus();
 }
 
-document.addEventListener("input",function(event){
-  if(event.target.matches("#previewLotsGrid .ownLotName")){
-    updateCreatorLotCardVisibility(document.getElementById("previewLotsGrid"));
-  }
-});
+function openNextCreatorLot(){
+  const grid=document.getElementById("previewLotsGrid");
+  if(!grid)return;
+  const cards=[...grid.querySelectorAll(".previewSampleLot")];
+  const index=cards.findIndex(card=>!card.dataset.savedLotName);
+  if(index>=0)selectCreatorLotEditor(grid,index);
+}
+
 const creatorLotPhotoReads=new Set();
 
 function renderCreatorLotPhoto(lotNumber,slot){
@@ -21128,6 +21149,9 @@ function restoreCreatorAuctionLots(savedLots){
   if(!grid) return;
 
   window.creatorLotPhotos={};
+  const summaries=document.getElementById("creatorSavedLots");
+  summaries?.replaceChildren();
+  let hasSavedLot=false;
   grid.querySelectorAll(".previewSampleLot").forEach((card, index) => {
     card.querySelectorAll('input[type="file"]').forEach(input=>{input.value="";});
     const saved = savedLots.find(
@@ -21139,6 +21163,26 @@ function restoreCreatorAuctionLots(savedLots){
         typeof photo==="string"&&/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(photo)?photo:null);
     }
     renderCreatorLotPhoto(index+1,1);
+    if(String(saved.name||"").trim()){
+      hasSavedLot=true;
+      card.dataset.savedLotName=saved.name;
+      const summary=document.createElement("button");
+      summary.type="button";
+      summary.addEventListener("click",()=>selectCreatorLotEditor(grid,index));
+      const photo=window.creatorLotPhotos[index+1]?.find(Boolean);
+      if(photo){
+        const image=document.createElement("img");
+        image.src=photo;
+        image.alt="";
+        summary.append(image);
+      }
+      const label=document.createElement("span");
+      label.textContent="LOT-"+String(index+1).padStart(3,"0")+" · "+saved.name;
+      summary.append(label);
+      summaries?.append(summary);
+    }else{
+      delete card.dataset.savedLotName;
+    }
 
     const fields = {
       ".ownLotName": saved.name || "",
@@ -21167,6 +21211,8 @@ function restoreCreatorAuctionLots(savedLots){
     }
 
   });
+  if(hasSavedLot)grid.dataset.editorIndex="-1";
+  else delete grid.dataset.editorIndex;
   updateCreatorLotCardVisibility(grid);
 }
      
