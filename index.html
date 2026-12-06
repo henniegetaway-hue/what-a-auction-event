@@ -21106,27 +21106,24 @@ if(startingBidInput && startingBidDisplay){
 
    updateOwnEventCurrency();
 
-  // Start with just one row (two slots). Reveal more only when lots are filled.
-  // Never delete completed lots or their inputs.
-  const loadingCards = [...grid.querySelectorAll(".previewSampleLot")];
-  const isFilled = card => Boolean(card.querySelector(".ownLotName")?.value.trim());
-  let lastFilled = -1;
-  loadingCards.forEach((card,index) => { if(isFilled(card)) lastFilled=index; });
-  const visibleCount = Math.min(loadingCards.length, Math.max(2,lastFilled+2));
-  loadingCards.forEach((card,index) => {
-    card.style.display = index < visibleCount ? "flex" : "none";
+  updateCreatorLotCardVisibility(grid);
+}
+
+function updateCreatorLotCardVisibility(grid){
+  if(!grid)return;
+  const cards=[...grid.querySelectorAll(".previewSampleLot")];
+  let lastFilled=-1;
+  cards.forEach((card,index)=>{
+    if(card.querySelector(".ownLotName")?.value.trim())lastFilled=index;
+  });
+  cards.forEach((card,index)=>{
+    card.style.display=index<=lastFilled+1?"flex":"none";
   });
 }
 
-document.addEventListener("input", function(e){
-  if(e.target.matches("#previewLotsGrid .ownLotName")){
-    const grid=document.getElementById("previewLotsGrid");
-    if(!grid)return;
-    const cards=[...grid.querySelectorAll(".previewSampleLot")];
-    let last=-1;
-    cards.forEach((card,i)=>{if(card.querySelector(".ownLotName")?.value.trim())last=i;});
-    const count=Math.min(cards.length,Math.max(2,last+2));
-    cards.forEach((card,i)=>{card.style.display=i<count?"flex":"none";});
+document.addEventListener("input",function(event){
+  if(event.target.matches("#previewLotsGrid .ownLotName")){
+    updateCreatorLotCardVisibility(document.getElementById("previewLotsGrid"));
   }
 });
 function restoreCreatorAuctionLots(savedLots){
@@ -21171,7 +21168,7 @@ function restoreCreatorAuctionLots(savedLots){
     }
 
   });
-
+  updateCreatorLotCardVisibility(grid);
 }
      
   function saveOwnEventLots(){
