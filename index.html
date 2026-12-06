@@ -19936,7 +19936,6 @@ const managementGrid =
   document.getElementById("creatorAuctionManagementGrid");
 
 const savedLots = document.getElementById("creatorSavedLots");
-savedLots?.replaceChildren();
 if(!display && !managementGrid) return;
 
   const { data: userData, error: userError } =
@@ -19972,6 +19971,7 @@ if(error){
   return;
 }
 
+savedLots?.replaceChildren();
 if(display){
   display.innerHTML = "";
 }
