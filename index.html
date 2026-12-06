@@ -24787,7 +24787,7 @@ window.openWhatGroupPage=function(groupId=null){
      const {data,error}=await client().auth.getUser();
      if(!error&&data?.user){
        if(!data.user.email_confirmed_at){msg.textContent='Confirm your email address before registering a group.';}
-       else {await refresh();$('whatGroupPresident').value=data.user.email||'Verified signed-in member';return;}
+       else {await refresh();$('whatGroupPresident').value='Verified account signed in';return;}
      }
    }catch(e){msg.textContent='Could not check your sign-in. Please try again.';}
    const saved=remembered();
@@ -24833,7 +24833,7 @@ window.openWhatGroupPage=function(groupId=null){
  let auctionEditorGroupId=null;
  let openAuctionItems=null;
  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='whatGroupSmallButton';b.textContent=label;b.addEventListener('click',fn);return b;};
- async function signedIn(){const {data,error}=await db().auth.getUser();user=error?null:data?.user;if(!user){say('Sign in to WHAT A AUCTION EVENT first.');return null;}$('whatGroupPresident').value=user.email||'Verified signed-in member';return user;}
+ async function signedIn(){const {data,error}=await db().auth.getUser();user=error?null:data?.user;if(!user){say('Sign in to WHAT A AUCTION EVENT first.');return null;}$('whatGroupPresident').value='Verified account signed in';return user;}
  async function loadGroups(groupId=null){const viewToken=++groupViewToken;clearGroupDraftSidebar();activeGroup=null;$('whatGroupBuildWorkspace').hidden=true;const list=$('whatGroupList');list.textContent='Loading groups…';$('whatGroupDetails').hidden=true;if(!await signedIn()){
    if(viewToken!==groupViewToken)return;
    const requestedAuction=groupAuctionFromUrl(groupId);
