@@ -3503,6 +3503,25 @@ body:not(.showRegistration) #pageRegister {
 
     <p id="publicEventTagline"></p>
 
+    <style>
+      #publicEventLots { align-items:start; }
+      .creatorPublicLot { overflow:hidden; background:#121a11; border:1px solid #71893d; border-radius:12px; color:white; }
+      .creatorPublicLot h3,.creatorPublicLot p { margin:0 0 8px; overflow-wrap:anywhere; }
+      .creatorPublicLot > h3 { color:#d5ff8a; padding:10px 10px 0; font-size:14px; }
+      .creatorPublicLotPhotos { display:flex; overflow:auto; scroll-snap-type:x mandatory; background:#0c190f; }
+      .creatorPublicLotPhotos img { flex:0 0 100%; width:100%; height:234px; object-fit:contain; scroll-snap-align:start; }
+      .creatorPublicLotDetails { padding:10px; }
+      .creatorPublicLotPrice { border:1px solid #806d38; border-radius:4px; color:#ffc778; font-weight:bold; text-align:center; padding:7px; }
+      .creatorPublicLotBid { background:#a4ed52; color:#14210a; padding:6px; display:flex; flex-wrap:wrap; gap:5px; align-items:center; justify-content:space-between; font-size:12px; }
+      .creatorPublicLotBid input { max-width:90px; min-width:0; }
+      .creatorPublicLotBid button { border:0; border-radius:14px; padding:4px 8px; font:inherit; background:#294627; color:white; }
+      .creatorPublicLotBid button:first-child { background:#ffab27; color:#191600; }
+      .creatorPublicLotShare { display:flex; justify-content:center; gap:7px; margin-top:12px; }
+      .creatorPublicLotShare a,.creatorPublicLotShare button { display:grid;place-items:center;width:29px;height:29px;padding:0;border:0;border-radius:50%;color:#fff;font-weight:bold;text-decoration:none;cursor:pointer; }
+      .creatorPublicLotShare a:first-child { background:#168943; }
+      .creatorPublicLotShare a:nth-child(2) { background:#1664be; }
+      .creatorPublicLotShare button { background:#ffd08c;color:#17170c; }
+    </style>
     <div id="publicEventLots"
          style="
            display:grid;
@@ -24428,47 +24447,103 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
   message.textContent = isDraft ? "Private creator preview" : event.eventStatus === "SCHEDULED"
     ? [event.auctionDate, event.startTime, event.closeTime && "Closes " + event.closeTime + " SAST", "Scheduled"].filter(Boolean).join(" · ")
     : "Published auction";
+  message.textContent += " · Bidding unavailable";
 
   const lots = Array.isArray(event.lots) ? event.lots.filter(lot=>String(lot?.name || "").trim()) : [];
 
   lots.forEach(function(lot, index) {
     const card = document.createElement("div");
-    card.className = "panel";
+    card.className = "creatorPublicLot";
 
     const heading = document.createElement("h3");
     heading.textContent =
       "LOT-" + String(lot.lotNumber || index + 1).padStart(3, "0");
 
-    const title = document.createElement("p");
+    const title = document.createElement("h3");
     title.textContent = lot.name || "Auction lot";
 
     const description = document.createElement("p");
     description.textContent = lot.description || "";
 
     const price = document.createElement("p");
-    price.textContent =
-      "Starting bid: " +
-      (event.currency || "ZAR") + " " +
-      (lot.startingBid ?? "Not specified");
+    price.className="creatorPublicLotPrice";
+    const amount=Number(lot.startingBid);
+    price.textContent="Starting bid: "+(Number.isFinite(amount)&&amount>0
+      ? new Intl.NumberFormat("en-ZA",{style:"currency",currency:event.currency||"ZAR"}).format(amount)
+      : "—");
 
     card.append(heading);
+    const photos=document.createElement("div");
+    photos.className="creatorPublicLotPhotos";
     for(const photo of (Array.isArray(lot.photos)?lot.photos:[])){
       if(typeof photo!=="string" || !/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(photo))continue;
       const image=document.createElement("img");
       image.src=photo;
       image.alt=lot.name || "Auction lot";
       image.loading="lazy";
-      image.style.cssText="max-width:100%;max-height:240px;object-fit:contain;";
-      card.append(image);
+      photos.append(image);
     }
-    card.append(title, description, price);
+    if(photos.childElementCount)card.append(photos);
+    const bid=document.createElement("fieldset");
+    bid.className="creatorPublicLotBid";
+    bid.disabled=true;
+    bid.setAttribute("aria-label","Bidding is unavailable for creator auctions");
+    bid.innerHTML='<button type="button">Bid</button><button type="button">Pre-bid</button><label>Max bid <input type="number" placeholder="R MAX"></label><button type="button">Set</button>';
+    card.append(bid);
+    const details=document.createElement("div");
+    details.className="creatorPublicLotDetails";
+    details.append(price,title,description);
+    for(const [label,value] of [["Condition",lot.condition],["Pick-up town",lot.pickupTown||lot.pickup_point]]){
+      if(!value)continue;
+      const line=document.createElement("p");
+      line.textContent=label+": "+value;
+      details.append(line);
+    }
+    if(!isDraft && /^[1-9]\d*$/.test(String(event.id))){
+      const url=new URL(location.origin);
+      url.search=new URLSearchParams({page:"event",auction:String(event.id),lot:String(lot.lotNumber||index+1)}).toString();
+      const share=document.createElement("div");
+      share.className="creatorPublicLotShare";
+      for(const [label,icon,href] of [
+        ["Share on WhatsApp","↗","https://wa.me/?text="+encodeURIComponent(title.textContent+" "+url.href)],
+        ["Share on Facebook","f","https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url.href)]
+      ]){
+        const link=document.createElement("a");
+        link.textContent=icon;
+        link.title=label;
+        link.setAttribute("aria-label",label);
+        link.href=href;
+        link.target="_blank";
+        link.rel="noopener noreferrer";
+        share.append(link);
+      }
+      const copy=document.createElement("button");
+      copy.type="button";
+      copy.textContent="🌐";
+      copy.title="Share lot link";
+      copy.setAttribute("aria-label","Share lot link");
+      copy.onclick=async()=>{
+        try{
+          if(navigator.share)await navigator.share({title:title.textContent,url:url.href});
+          else{
+            await navigator.clipboard.writeText(url.href);
+            copy.textContent="✓";
+          }
+        }catch(error){
+          if(error.name!=="AbortError")window.prompt("Copy this lot link",url.href);
+        }
+      };
+      share.append(copy);
+      details.append(share);
+    }
+    card.append(details);
+    lotsBox.appendChild(card);
 
     if (String(lotNumber) === String(lot.lotNumber)) {
       card.style.border = "3px solid #9acd32";
-      card.scrollIntoView({ block: "center" });
+      requestAnimationFrame(()=>card.scrollIntoView({block:"center"}));
     }
 
-    lotsBox.appendChild(card);
   });
 
   if (!lots.length) {
