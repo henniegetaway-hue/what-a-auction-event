@@ -19855,6 +19855,22 @@ async function requestCreatorAuctionPublication(auctionId,button){
       throw new Error("Save the auction date, start and closing times first.");
     }
     if(!confirm("Submit "+(draft.name || "this auction")+" for owner approval?"))return;
+    for(const lot of draft.lots){
+      if(!String(lot?.name || "").trim())continue;
+      for(const [index,photo] of (Array.isArray(lot.photos)?lot.photos:[]).entries()){
+        if(!photo)continue;
+        const label="LOT-"+String(lot.lotNumber).padStart(3,"0")+", Photo "+(index+1);
+        button.textContent="CHECKING "+label;
+        const {data:review,error:reviewError}=await auctionSupabase.functions.invoke("creator-photo-check",{
+          body:{auctionId,lotNumber:lot.lotNumber,slot:index+1}
+        });
+        if(reviewError){
+          const detail=await reviewError.context?.json?.().catch(()=>null);
+          throw new Error(label+": "+(detail?.error || "Photo check unavailable. Please try again."));
+        }
+        if(review?.approved!==true)throw new Error(label+" did not pass the photo check. Replace it and save the draft before trying again.");
+      }
+    }
     const next={...draft,publicationRequestedAt:new Date().toISOString()};
     const {data:updated,error:writeError}=await auctionSupabase.from("auction_events")
       .update({event_data:next}).eq("id",auctionId).eq("creator_id",creator.id)
@@ -19867,7 +19883,7 @@ async function requestCreatorAuctionPublication(auctionId,button){
     alert(error.message || "Could not request publication.");
   }finally{
     button.disabled=submitted;
-    if(submitted)button.textContent="AWAITING APPROVAL";
+    button.textContent=submitted?"AWAITING APPROVAL":"PUBLISH AUCTION";
   }
 }
 
