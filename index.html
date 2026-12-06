@@ -4090,10 +4090,9 @@ margin-top:15px;
 </div>
 <button type="button" id="creatorAddAnotherLot" class="goldBtn" hidden style="margin:10px 0"
         onclick="openNextCreatorLot()">ADD ANOTHER LOT</button>
-<div id="creatorSavedLots"></div>
 <style>
 #pageOwnEvent #previewLotsGrid { grid-template-columns: minmax(0, 1fr) !important; }
-#creatorSavedLots { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 160px),1fr)); gap:8px; }
+#creatorSavedLots { margin-top:12px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 160px),1fr)); gap:8px; }
 #creatorSavedLots:empty { display:none; }
 #creatorSavedLots button {
   display:flex; align-items:center; gap:8px; min-width:0; padding:8px;
@@ -4133,7 +4132,7 @@ margin-top:15px;
       <span class="creatorCircle" aria-hidden="true">✏️</span>
       <span class="creatorIconLabel">Edit auction</span>
     </button>
-    <button type="button" class="creatorRoundBtn" onclick="document.getElementById('previewLotsGrid')?.scrollIntoView({behavior:'smooth',block:'start'})" aria-label="Load Lots" title="Load Lots">
+    <button type="button" class="creatorRoundBtn" onclick="openNextCreatorLot()" aria-label="Load Lots" title="Load Lots">
       <span class="creatorCircle" aria-hidden="true">📷</span>
       <span class="creatorIconLabel">Load lots</span>
     </button>
@@ -4184,6 +4183,7 @@ padding-bottom:10px;
 
 </div>
 <!-- END MY 4 AUCTIONS -->
+<div id="creatorSavedLots" aria-label="Saved auction lots"></div>
 
 </section>
 <!-- CREATE YOUR OWN EVENT — LIVE AUCTION PAGE -->
@@ -19794,15 +19794,11 @@ function renderCreatorAuctionManagement(events) {
         return;
       }
       edit.click();
-      const target = destination === "load-lots"
-        ? (document.getElementById("creatorSingleLotLoadingArea") ||
-           document.getElementById("previewLotsGrid"))
-        : document.getElementById("ownEventName");
-      // Wait until the editor is visible and the selected auction's lots
-      // have been restored before moving to the loading controls.
-      requestAnimationFrame(() => {
-        target?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
+      if(destination === "load-lots"){
+        requestAnimationFrame(openNextCreatorLot);
+      }else{
+        document.getElementById("ownEventName")?.scrollIntoView({behavior:"smooth",block:"start"});
+      }
     } catch (error) {
       console.error("Unable to open saved auction", error);
       alert("Could not open this auction. Please try OPEN / EDIT AUCTION from the saved auctions list.");
@@ -21051,20 +21047,22 @@ if(startingBidInput && startingBidDisplay){
 function updateCreatorLotCardVisibility(grid){
   if(!grid)return;
   const cards=[...grid.querySelectorAll(".previewSampleLot")];
-  const editor=grid.dataset.editorIndex===undefined ? cards[0] : cards[Number(grid.dataset.editorIndex)];
+  const editor=cards[Number(grid.dataset.editorIndex ?? -1)];
   cards.forEach(card=>{card.style.display=card===editor?"flex":"none";});
   const add=document.getElementById("creatorAddAnotherLot");
   if(add){
-    add.hidden=Boolean(editor && !editor.dataset.savedLotName) ||
+    add.hidden=Boolean(editor) ||
       !cards.some(card=>!card.dataset.savedLotName);
     add.style.display=add.hidden?"none":"";
+    add.textContent=cards.some(card=>card.dataset.savedLotName)?"ADD ANOTHER LOT":"ADD LOT";
   }
 }
 
 function selectCreatorLotEditor(grid,index){
   grid.dataset.editorIndex=String(index);
   updateCreatorLotCardVisibility(grid);
-  grid.querySelectorAll(".ownLotName")[index]?.focus();
+  grid.scrollIntoView({behavior:"smooth",block:"start"});
+  grid.querySelectorAll(".ownLotName")[index]?.focus({preventScroll:true});
 }
 
 function openNextCreatorLot(){
@@ -21073,6 +21071,7 @@ function openNextCreatorLot(){
   const cards=[...grid.querySelectorAll(".previewSampleLot")];
   const index=cards.findIndex(card=>!card.dataset.savedLotName);
   if(index>=0)selectCreatorLotEditor(grid,index);
+  else document.getElementById("creatorSavedLots")?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 const creatorLotPhotoReads=new Set();
@@ -21151,7 +21150,6 @@ function restoreCreatorAuctionLots(savedLots){
   window.creatorLotPhotos={};
   const summaries=document.getElementById("creatorSavedLots");
   summaries?.replaceChildren();
-  let hasSavedLot=false;
   grid.querySelectorAll(".previewSampleLot").forEach((card, index) => {
     card.querySelectorAll('input[type="file"]').forEach(input=>{input.value="";});
     const saved = savedLots.find(
@@ -21164,7 +21162,6 @@ function restoreCreatorAuctionLots(savedLots){
     }
     renderCreatorLotPhoto(index+1,1);
     if(String(saved.name||"").trim()){
-      hasSavedLot=true;
       card.dataset.savedLotName=saved.name;
       const summary=document.createElement("button");
       summary.type="button";
@@ -21211,8 +21208,7 @@ function restoreCreatorAuctionLots(savedLots){
     }
 
   });
-  if(hasSavedLot)grid.dataset.editorIndex="-1";
-  else delete grid.dataset.editorIndex;
+  delete grid.dataset.editorIndex;
   updateCreatorLotCardVisibility(grid);
 }
      
