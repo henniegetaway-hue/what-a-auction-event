@@ -4124,6 +4124,8 @@ margin-top:15px;
   align-items:start;
 ">
 </div>
+<button type="button" id="creatorAddAnotherLot" class="goldBtn" hidden style="margin:10px 0"
+        onclick="openNextCreatorLot()">ADD ANOTHER LOT</button>
 <!-- SINGLE REUSABLE AUCTION LOT LOADING AREA -->
 <div id="creatorSingleLotLoadingArea"
      style="
@@ -21112,13 +21114,27 @@ if(startingBidInput && startingBidDisplay){
 function updateCreatorLotCardVisibility(grid){
   if(!grid)return;
   const cards=[...grid.querySelectorAll(".previewSampleLot")];
-  let lastFilled=-1;
-  cards.forEach((card,index)=>{
-    if(card.querySelector(".ownLotName")?.value.trim())lastFilled=index;
+  const populated=cards.filter(card=>card.querySelector(".ownLotName")?.value.trim());
+  const requested=cards.find(card=>card.dataset.openForLoading==="true"&&!populated.includes(card));
+  const editor=requested||(populated.length===0?cards[0]:null);
+  cards.forEach(card=>{
+    if(populated.includes(card))delete card.dataset.openForLoading;
+    card.style.display=populated.includes(card)||card===editor?"flex":"none";
   });
-  cards.forEach((card,index)=>{
-    card.style.display=index<=lastFilled+1?"flex":"none";
-  });
+  const add=document.getElementById("creatorAddAnotherLot");
+  if(add){
+    add.hidden=Boolean(editor)||populated.length===cards.length;
+    add.style.display=add.hidden?"none":"";
+  }
+}
+
+function openNextCreatorLot(){
+  const grid=document.getElementById("previewLotsGrid");
+  const card=[...(grid?.querySelectorAll(".previewSampleLot")||[])].find(item=>!item.querySelector(".ownLotName")?.value.trim());
+  if(!card)return;
+  card.dataset.openForLoading="true";
+  updateCreatorLotCardVisibility(grid);
+  card.querySelector(".ownLotName")?.focus();
 }
 
 document.addEventListener("input",function(event){
