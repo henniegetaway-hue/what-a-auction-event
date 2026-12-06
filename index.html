@@ -19814,7 +19814,60 @@ function renderCreatorAuctionManagement(events) {
     void openSavedAuction(hasAuction ? "load-lots" : "create");
   };
     card.append(heading, name, spaces, date, loadButton, viewButton);
+    if(hasAuction && String(event.eventStatus || "DRAFT").toUpperCase()==="DRAFT"){
+      const publish=document.createElement("button");
+      publish.type="button";
+      publish.style.cssText=viewButton.style.cssText+"margin-top:5px;";
+      publish.textContent=event.publicationRequestedAt ? "AWAITING APPROVAL" : "PUBLISH AUCTION";
+      publish.disabled=Boolean(event.publicationRequestedAt);
+      publish.onclick=()=>requestCreatorAuctionPublication(record.id,publish);
+      card.append(publish);
+    }
     grid.appendChild(card);
+  }
+}
+
+async function requestCreatorAuctionPublication(auctionId,button){
+  if(button.disabled)return;
+  button.disabled=true;
+  let submitted=false;
+  try{
+    const {data:auth,error:authError}=await auctionSupabase.auth.getUser();
+    const creator=auth?.user;
+    if(authError || !creator || creator.is_anonymous || !creator.email_confirmed_at){
+      throw new Error("Sign in with your confirmed creator account first.");
+    }
+    const {data:record,error:readError}=await auctionSupabase.from("auction_events")
+      .select("id,event_data").eq("id",auctionId).eq("creator_id",creator.id).single();
+    if(readError)throw readError;
+    const draft=record?.event_data;
+    if(!draft || String(draft.eventStatus || "DRAFT").toUpperCase()!=="DRAFT"){
+      throw new Error("Only a saved draft can be submitted.");
+    }
+    if(draft.publicationRequestedAt){
+      submitted=true;
+      return;
+    }
+    if(!Array.isArray(draft.lots) || !draft.lots.some(lot=>String(lot?.name || "").trim() && Number(lot.startingBid)>0)){
+      throw new Error("Save at least one lot with a starting bid before publishing.");
+    }
+    if(!draft.auctionDate || !draft.startTime || !draft.closeTime){
+      throw new Error("Save the auction date, start and closing times first.");
+    }
+    if(!confirm("Submit "+(draft.name || "this auction")+" for owner approval?"))return;
+    const next={...draft,publicationRequestedAt:new Date().toISOString()};
+    const {data:updated,error:writeError}=await auctionSupabase.from("auction_events")
+      .update({event_data:next}).eq("id",auctionId).eq("creator_id",creator.id)
+      .eq("event_data",JSON.stringify(draft)).select("id");
+    if(writeError)throw writeError;
+    if(!updated?.length)throw new Error("The draft changed. Reload the auction and try again.");
+    submitted=true;
+    alert("Publication requested. The auction stays in draft until owner approval.");
+  }catch(error){
+    alert(error.message || "Could not request publication.");
+  }finally{
+    button.disabled=submitted;
+    if(submitted)button.textContent="AWAITING APPROVAL";
   }
 }
 
