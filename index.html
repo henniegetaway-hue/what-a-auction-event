@@ -4094,6 +4094,7 @@ margin-top:15px;
 #pageOwnEvent #previewLotsGrid { grid-template-columns: minmax(0, 1fr) !important; }
 #creatorSavedLots { margin-top:12px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 160px),1fr)); gap:8px; }
 #creatorSavedLots:empty { display:none; }
+#creatorSavedLots h3 { grid-column:1 / -1; margin:6px 0 0; }
 #creatorSavedLots button {
   display:flex; align-items:center; gap:8px; min-width:0; padding:8px;
   background:#0e2617; color:#fff; border:1px solid #719747; border-radius:8px;
@@ -19881,6 +19882,8 @@ async function loadMyAuctions(){
 const managementGrid =
   document.getElementById("creatorAuctionManagementGrid");
 
+const savedLots = document.getElementById("creatorSavedLots");
+savedLots?.replaceChildren();
 if(!display && !managementGrid) return;
 
   const { data: userData, error: userError } =
@@ -20017,11 +20020,49 @@ openButton.onclick = function(){
     auctionHeader.appendChild(openButton);
     item.appendChild(auctionHeader);
     item.appendChild(details);
-    display.appendChild(item);
+    display?.appendChild(item);
+
+    const lots = (Array.isArray(event.lots) ? event.lots : []).filter(lot =>
+      String(lot?.name || "").trim() && Number.isInteger(Number(lot.lotNumber)) && Number(lot.lotNumber) > 0
+    );
+    if(savedLots && lots.length){
+      const heading = document.createElement("h3");
+      heading.textContent = (event.name || "Unnamed Auction") +
+        (event.auctionDate ? " · " + event.auctionDate : "");
+      savedLots.append(heading);
+      lots.forEach(lot => {
+        const summary = document.createElement("button");
+        summary.type = "button";
+        summary.addEventListener("click", () => {
+          openButton.click();
+          const grid = document.getElementById("previewLotsGrid");
+          const index = Number(lot.lotNumber) - 1;
+          if(grid?.querySelectorAll(".previewSampleLot")[index]){
+            selectCreatorLotEditor(grid, index);
+          }
+        });
+        const photo = Array.isArray(lot.photos) && lot.photos.find(photo =>
+          typeof photo === "string" && /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(photo)
+        );
+        if(photo){
+          const image = document.createElement("img");
+          image.src = photo;
+          image.alt = "";
+          image.loading = "lazy";
+          summary.append(image);
+        }
+        const label = document.createElement("span");
+        label.textContent = "LOT-" + String(lot.lotNumber).padStart(3, "0") + " · " + lot.name;
+        summary.append(label);
+        savedLots.append(summary);
+      });
+    }
 
 
   });
-
+  if(savedLots && !savedLots.childElementCount){
+    savedLots.textContent = "Saved item cards will appear here after you click Save Auction Draft.";
+  }
 }
    
  async function signOutAuctionCreator(){
@@ -21040,7 +21081,6 @@ if(startingBidInput && startingBidDisplay){
    updateOwnEventCurrency();
 
   delete grid.dataset.editorIndex;
-  document.getElementById("creatorSavedLots")?.replaceChildren();
   updateCreatorLotCardVisibility(grid);
 }
 
@@ -21148,8 +21188,6 @@ function restoreCreatorAuctionLots(savedLots){
   if(!grid) return;
 
   window.creatorLotPhotos={};
-  const summaries=document.getElementById("creatorSavedLots");
-  summaries?.replaceChildren();
   grid.querySelectorAll(".previewSampleLot").forEach((card, index) => {
     card.querySelectorAll('input[type="file"]').forEach(input=>{input.value="";});
     const saved = savedLots.find(
@@ -21163,20 +21201,6 @@ function restoreCreatorAuctionLots(savedLots){
     renderCreatorLotPhoto(index+1,1);
     if(String(saved.name||"").trim()){
       card.dataset.savedLotName=saved.name;
-      const summary=document.createElement("button");
-      summary.type="button";
-      summary.addEventListener("click",()=>selectCreatorLotEditor(grid,index));
-      const photo=window.creatorLotPhotos[index+1]?.find(Boolean);
-      if(photo){
-        const image=document.createElement("img");
-        image.src=photo;
-        image.alt="";
-        summary.append(image);
-      }
-      const label=document.createElement("span");
-      label.textContent="LOT-"+String(index+1).padStart(3,"0")+" · "+saved.name;
-      summary.append(label);
-      summaries?.append(summary);
     }else{
       delete card.dataset.savedLotName;
     }
