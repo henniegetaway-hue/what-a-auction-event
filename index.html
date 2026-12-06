@@ -4060,45 +4060,13 @@ color:#fff;
     ✕ CLOSE PREVIEW
   </button>
 
-    <div style="
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:10px;
-  margin-bottom:4px;
-">
-  
-<h2 style="margin:0;">CREATING PREVIEW</h2>
-
-
-  <span style="
-    font-size:11px;
-    letter-spacing:3px;
-    opacity:.55;
-    white-space:nowrap;
-  ">
-    SAMPLE PREVIEW
-  </span>
-</div>
-
-    <div class="small" style="margin-bottom:14px;">
-      Your auction page will appear here while you create it.
-   </div>
+  <p style="margin:0 0 12px;line-height:1.5;">
+    Please click <strong>Load Lots</strong> below to add items to your selected auction date.
+  </p>
 
 <div id="ownEventPreview">
-
-  <div id="ownEventPreviewFrame" style="
-    position:relative;
-    min-height:620px;
-    border:1px solid #315a38;
-    border-radius:14px;
-    overflow:hidden;
-    padding:12px;
-    background:#071b0d;
-    color:#ffffff;
-  ">
-
-        <div style="position:relative;z-index:2;">
+  <div id="ownEventPreviewFrame">
+    <div>
 <datalist id="creatorZarStartingBids"><option value="300"><option value="350"><option value="400"><option value="450"><option value="500"><option value="600"><option value="750"><option value="1000"><option value="1500"><option value="2000"></datalist>
 <datalist id="creatorZarBidIncreases"><option value="50"><option value="100"><option value="150"><option value="200"><option value="250"><option value="500"></datalist>
 <div id="previewLotsGrid" style="
@@ -4117,7 +4085,7 @@ margin-top:15px;
 <!-- SINGLE REUSABLE AUCTION LOT LOADING AREA -->
 <div id="creatorSingleLotLoadingArea"
      style="
-       margin:20px auto;
+       margin:0 auto;
        max-width:360px;
        width:100%;
        box-sizing:border-box;
@@ -20076,6 +20044,7 @@ async function saveOwnEventDraftFromForm(button){
   button.disabled=true;
   try{
     await creatorLogoReading;
+    await Promise.all(creatorLotPhotoReads);
     await startOwnEventCreation();
   }catch(error){
     console.error("Creator draft save failed:",error);
@@ -20260,7 +20229,8 @@ if(lotName && enteredIncrement < minimumIncrement){
     increment: Number(lot.querySelector(".ownLotMinimumIncrement")?.value || 0),
     description: lot.querySelector(".ownLotDescription")?.value.trim() || "",
 link: lot.querySelector(".ownLotLink")?.value.trim() || "",
-photoCount: window.creatorLotPhotos?.[index + 1]?.length || 0,
+photos: Array.from({length:3},(_,slot)=>window.creatorLotPhotos?.[index+1]?.[slot]||null),
+photoCount: (window.creatorLotPhotos?.[index+1]||[]).filter(Boolean).length,
 
 bids: [],
 highestBid: 0,
@@ -20442,7 +20412,14 @@ try {
       ...newEvent,
       id: previous.id,
       creator: previous.creator||newEvent.creator,
-      lots: previous.lots??newEvent.lots,
+      lots: Array.from({length:Math.max(previous.lots?.length||0,newEvent.lots.length)},(_,index)=>{
+        const saved=previous.lots?.[index];
+        const entered=newEvent.lots[index];
+        if(!entered)return saved;
+        if(!saved)return entered;
+        return {...saved,name:entered.name,startingBid:entered.startingBid,increment:entered.increment,
+          description:entered.description,photos:entered.photos,photoCount:entered.photoCount};
+      }),
       permanentHistory: previous.permanentHistory,
       activationInvoiceId: previous.activationInvoiceId ?? null,
       activationPaymentStatus:
@@ -20814,8 +20791,9 @@ lot.style.boxShadow = "0 4px 12px rgba(0,0,0,0.35)";
 ">
   LOT-${String(i).padStart(3,"0")}
 </div> 
-     <div onclick="document.getElementById('lotPhoto${i}_1').click()"
+     <div id="creatorLotPicture${i}" onclick="document.getElementById('lotPhoto${i}_1').click()"
      style="
+      min-width:0;width:100%;overflow:hidden;
       height:220px;
 border-radius:10px;
        background:
@@ -20831,7 +20809,8 @@ font-size:10px;
        border:1px dashed ${accentColor};
        margin-bottom:5px;
      ">
-  + LOAD UP TO 3 PHOTOS HERE
+  <span>+ LOAD UP TO 3 PHOTOS HERE</span>
+  <img hidden alt="Lot photo" style="width:100%;height:100%;object-fit:contain;background:#071b0d;">
 </div>
 
 <input id="lotPhoto${i}_1"
@@ -21075,6 +21054,72 @@ document.addEventListener("input",function(event){
     updateCreatorLotCardVisibility(document.getElementById("previewLotsGrid"));
   }
 });
+const creatorLotPhotoReads=new Set();
+
+function renderCreatorLotPhoto(lotNumber,slot){
+  const frame=document.getElementById("creatorLotPicture"+lotNumber);
+  const count=document.getElementById("lotPhotoCount"+lotNumber);
+  const photos=window.creatorLotPhotos?.[lotNumber]||[];
+  const photo=photos[slot-1]||photos.find(Boolean);
+  if(frame){
+    const image=frame.querySelector("img");
+    const placeholder=frame.querySelector("span");
+    if(photo)image.src=photo;
+    else image.removeAttribute("src");
+    image.hidden=!photo;
+    placeholder.hidden=Boolean(photo);
+  }
+  const total=photos.filter(Boolean).length;
+  if(count)count.textContent=total?total+" of 3 photos selected":"Up to 3 photos";
+}
+
+async function readCreatorLotPhoto(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const image=new Image();
+    await new Promise((resolve,reject)=>{
+      image.onload=resolve;
+      image.onerror=reject;
+      image.src=url;
+    });
+    const canvas=document.createElement("canvas");
+    const ctx=canvas.getContext("2d");
+    for(const size of [900,600,400]){
+      const scale=Math.min(1,size/Math.max(image.naturalWidth,image.naturalHeight));
+      canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+      canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+      ctx.fillStyle="#fff";
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      const photo=canvas.toDataURL("image/jpeg",0.76);
+      if(photo.length<=350000)return photo;
+    }
+    throw new Error("Photo could not be compressed");
+  }finally{URL.revokeObjectURL(url);}
+}
+
+function previewCreatorLotPhoto(input,lotNumber,slot){
+  const file=input.files?.[0];
+  if(!file)return;
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+    alert("Choose a JPG, PNG or WebP lot photo.");
+    input.value="";
+    return;
+  }
+  const reading=readCreatorLotPhoto(file).then(photo=>{
+    if(!input.isConnected||input.files?.[0]!==file)return;
+    const photos=(window.creatorLotPhotos??={})[lotNumber]??=[];
+    photos[slot-1]=photo;
+    renderCreatorLotPhoto(lotNumber,slot);
+  }).catch(()=>{
+    if(input.isConnected&&input.files?.[0]===file){
+      alert("Could not read this photo. Choose it again.");
+      input.value="";
+    }
+  }).finally(()=>creatorLotPhotoReads.delete(reading));
+  creatorLotPhotoReads.add(reading);
+}
+
 function restoreCreatorAuctionLots(savedLots){
 
   if(!Array.isArray(savedLots)) return;
@@ -21082,13 +21127,18 @@ function restoreCreatorAuctionLots(savedLots){
   const grid = document.getElementById("previewLotsGrid");
   if(!grid) return;
 
+  window.creatorLotPhotos={};
   grid.querySelectorAll(".previewSampleLot").forEach((card, index) => {
-
+    card.querySelectorAll('input[type="file"]').forEach(input=>{input.value="";});
     const saved = savedLots.find(
       item => Number(item.lotNumber) === index + 1
-    );
+    ) || {};
 
-    if(!saved) return;
+    if(Array.isArray(saved?.photos)){
+      window.creatorLotPhotos[index+1]=saved.photos.slice(0,3).map(photo=>
+        typeof photo==="string"&&/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(photo)?photo:null);
+    }
+    renderCreatorLotPhoto(index+1,1);
 
     const fields = {
       ".ownLotName": saved.name || "",
