@@ -4008,7 +4008,8 @@ Creating and testing an event is free of charge. The applicable one-time activat
 
 <p><strong>16. ACCEPTANCE OF RULES</strong><br>
 By ticking “I ACCEPT THE EVENT RULES &amp; TERMS”, the Event Creator confirms that they have read, understood and accepted these Rules &amp; Terms before creating or operating a LIVE event.</p> 
-  </div>    
+  </div>
+  <button type="button" id="ownEventSaveDraft" class="goldBtn" onclick="saveOwnEventDraftFromForm(this)">SAVE AUCTION DRAFT</button>
 </div>
 
 <!-- RIGHT SIDE: LIVE AUCTION PAGE PREVIEW -->
@@ -19859,6 +19860,7 @@ function renderCreatorAuctionManagement(events) {
     // The creator route and lot-scrolling helpers previously called here
     // do not exist. Use the site's real creator page and editor controls.
     if (!hasAuction || !record?.id) {
+      ownEventEditingId=null;
       localStorage.removeItem("selectedCreatorAuctionId");
       openEventCreatorSetup();
       document.getElementById("ownEventName")?.scrollIntoView({
@@ -20062,6 +20064,7 @@ openButton.onclick = function(){
     return;
   }
 
+  ownEventEditingId=String(record.id);
   localStorage.setItem(
     "selectedCreatorAuctionId",
     String(record.id)
@@ -20142,19 +20145,37 @@ openButton.onclick = function(){
 
   alert("Creator account signed out successfully.");
 }     
+let ownEventEditingId=null;
+
+async function saveOwnEventDraftFromForm(button){
+  if(button.disabled)return;
+  button.disabled=true;
+  try{
+    await startOwnEventCreation();
+  }catch(error){
+    console.error("Creator draft save failed:",error);
+    alert("Could not save the auction draft. Please try again.");
+  }finally{
+    button.disabled=false;
+  }
+}
+
 async function startOwnEventCreation(){
-   const creatorWhatsApp =
-    document.getElementById("ownEventCreatorWhatsApp")?.value.trim();
-
-  const creatorEmail =
-    document.getElementById("ownEventCreatorEmail")?.value.trim();
-
-  const creatorPassword =
-    document.getElementById("ownEventCreatorPassword")?.value;
-
-  const creatorPasswordConfirm =
-    document.getElementById("ownEventCreatorPasswordConfirm")?.value;     
-
+  if(!document.getElementById("ownEventRulesAccepted")?.checked){
+    alert("Accept the event rules and terms before saving.");
+    return;
+  }
+  const {data,error}=await auctionSupabase.auth.getUser();
+  const creator=data?.user;
+  if(error||!creator||creator.is_anonymous){
+    alert("Sign in to What A Auction Event, then click Save Auction Draft again.");
+    document.getElementById("whatGroupSignInOpen")?.click();
+    return;
+  }
+  if(!creator.email_confirmed_at){
+    alert("Confirm your creator account email before saving the auction.");
+    return;
+  }
   const eventName =
     document.getElementById("ownEventName")?.value.trim();
 
@@ -20177,7 +20198,8 @@ const eventCloseTime =
   document.getElementById("ownEventCloseTime")?.value;   
       
 const country =
-  document.getElementById("ownEventCountry")?.value;
+  document.getElementById("ownEventCountry")?.value ||
+  (document.getElementById("ownEventCurrency")?.value==="ZAR"?"ZA":"");
 
 const rows =
   document.getElementById("ownEventRows")?.value;
@@ -20186,133 +20208,6 @@ const rows =
 
 const aiKeywords =
   document.getElementById("ownEventAIKeywords");    
- if(!creatorWhatsApp){
-  alert("Please enter your WhatsApp Number.");
-  return;
-}
-
-if(!creatorEmail){
-  alert("Please enter your Email Address.");
-  return;
-}
-
-
-const { data: existingSessionData } =
-  await auctionSupabase.auth.getSession();
-
-if(!existingSessionData?.session){
-
-  if(!creatorPassword){
-    alert("Please enter your creator account password.");
-    return;
-  }
-
-  if(creatorPassword.length < 6){
-    alert("Your password must be at least 6 characters.");
-    return;
-  }
-
-  if(creatorPassword !== creatorPasswordConfirm){
-    alert("The passwords do not match. Please check them.");
-    return;
-  }
-}
-
-let creatorAuth;
-
-if(existingSessionData.session){
-   if(
-    existingSessionData.session.user.email &&
-    existingSessionData.session.user.email.toLowerCase() !== creatorEmail.toLowerCase()
-  ){
-    alert(
-      "CREATOR ACCOUNT MISMATCH\n\n" +
-      "This browser is already signed in as:\n" +
-      existingSessionData.session.user.email +
-      "\n\nPlease use that email address or sign out first."
-    );
-    return;
-  }     
-
-  creatorAuth = {
-    user: existingSessionData.session.user,
-    session: existingSessionData.session
-  };
-
-} else {
-
-  const { data: signInData, error: signInError } =
-    await auctionSupabase.auth.signInWithPassword({
-      email: creatorEmail,
-      password: creatorPassword
-    });
-
-  if(!signInError && signInData.session){
-
-    creatorAuth = signInData;
-
- } else {
-
-  const { data: cliviaSessionData } =
-    await cliviaSupabase.auth.getSession();
-
-  if (cliviaSessionData?.session) {
-    alert(
-      "YOUR CLIVIA ACCOUNT IS RECOGNISED\n\n" +
-      "Your existing account must first be securely connected " +
-      "to WHAT A AUCTION EVENT.\n\n" +
-      "Please do not register a second account."
-    );
-    return;
-  }
-
-const turnstileToken =
-  window.turnstile?.getResponse(
-    document.getElementById("cliviaTurnstile")
-  ) || "";
-
-if (!turnstileToken) {
-  document.getElementById("regMsg").textContent =
-    "Please complete the security verification before registering.";
-  return;
-}
-    const { data: signUpData, error: signUpError } =
-      await auctionSupabase.auth.signUp({
-        email: creatorEmail,
-        password: creatorPassword,
-        options: {
-          data: {
-            whatsapp: creatorWhatsApp,
-            account_type: "AUCTION_CREATOR"
-          }
-        }
-      });
-
-    if(signUpError){
-      alert(
-        "CREATOR ACCOUNT ERROR\n\n" +
-        signUpError.message
-      );
-      return;
-    }
-
-    if(!signUpData.user){
-      alert("Creator account could not be created.");
-      return;
-    }
-
-    if(!signUpData.session){
-      alert(
-        "CREATOR ACCOUNT CREATED\n\n" +
-        "Please check your email and confirm your email address.\n\n" +
-        "After confirming your email, return here and use the same email and password."
-      );
-      return;
-    }
-
-    creatorAuth = signUpData;
-  }
-}
  if(!eventName){
   alert("Please enter your Event / Auction Name.");
   return;
@@ -20521,9 +20416,7 @@ const newEvent = {
   id: "EVENT-" + Date.now(),
 
    creator: {
-    userId: creatorAuth.user.id,
-    whatsapp: creatorWhatsApp,
-    email: creatorEmail
+    userId: creator.id
   },
 
   auctionDate: eventDate,
@@ -20572,8 +20465,7 @@ accentColor: document.getElementById("ownEventAccentColor")?.value || "#9acd32",
 };
 
 
-const selectedAuctionId =
-  localStorage.getItem("selectedCreatorAuctionId");
+const selectedAuctionId=ownEventEditingId;
 
 let savedAuction = null;
 let eventSaveError = null;
@@ -20585,7 +20477,7 @@ try {
         .from("auction_events")
         .select("id, creator_id, event_data")
         .eq("id", selectedAuctionId)
-        .eq("creator_id", creatorAuth.user.id)
+        .eq("creator_id", creator.id)
         .maybeSingle();
 
     if (lookupError) throw lookupError;
@@ -20624,7 +20516,8 @@ try {
       ...previous,
       ...newEvent,
       id: previous.id,
-      creator: previous.creator,
+      creator: previous.creator||newEvent.creator,
+      lots: previous.lots??newEvent.lots,
       permanentHistory: previous.permanentHistory,
       activationInvoiceId: previous.activationInvoiceId ?? null,
       activationPaymentStatus:
@@ -20642,7 +20535,7 @@ try {
         .from("auction_events")
         .update({ event_data: updatedEvent })
         .eq("id", record.id)
-        .eq("creator_id", creatorAuth.user.id)
+        .eq("creator_id", creator.id)
         .select("id");
 
     if (updateError) throw updateError;
@@ -20663,7 +20556,7 @@ savedAuction = updatedEvent;
       await auctionSupabase
         .from("auction_events")
         .insert({
-          creator_id: creatorAuth.user.id,
+          creator_id: creator.id,
           event_data: newEvent
         })
         .select("id");
@@ -20679,6 +20572,7 @@ savedAuction = updatedEvent;
       String(inserted[0].id)
     );
 
+    ownEventEditingId=String(inserted[0].id);
     savedAuction = newEvent;
   }
 
