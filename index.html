@@ -4089,8 +4089,6 @@ margin-top:15px;
   align-items:start;
 ">
 </div>
-<button type="button" id="creatorAddAnotherLot" class="goldBtn" hidden style="margin:10px 0"
-        onclick="openNextCreatorLot()">ADD ANOTHER LOT</button>
 <style>
 #pageOwnEvent #previewLotsGrid { grid-template-columns: minmax(0, 1fr) !important; }
 .creatorSavedLots { display:grid; gap:5px; margin-top:7px; }
@@ -21097,13 +21095,6 @@ function updateCreatorLotCardVisibility(grid){
   const cards=[...grid.querySelectorAll(".previewSampleLot")];
   const editor=cards[Number(grid.dataset.editorIndex ?? -1)];
   cards.forEach(card=>{card.style.display=card===editor?"flex":"none";});
-  const add=document.getElementById("creatorAddAnotherLot");
-  if(add){
-    add.hidden=Boolean(editor) ||
-      !cards.some(card=>!card.dataset.savedLotName);
-    add.style.display=add.hidden?"none":"";
-    add.textContent=cards.some(card=>card.dataset.savedLotName)?"ADD ANOTHER LOT":"ADD LOT";
-  }
 }
 
 function selectCreatorLotEditor(grid,index){
