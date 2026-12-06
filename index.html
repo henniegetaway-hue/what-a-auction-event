@@ -3033,6 +3033,12 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatGroupAuctionGallery .whatGroupGalleryHeader{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:#19241b;padding:13px;border:1px solid #506841;border-radius:10px;margin-bottom:14px}
 #whatGroupAuctionGallery .whatGroupGalleryActions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #whatGroupAuctionGallery .whatGroupGalleryActions p{flex-basis:100%;margin:0;font-size:12px}
+#whatGroupAuctionGallery .whatGroupMobileAdd{display:none}
+@media(max-width:760px){
+ #whatGroupAuctionGallery .whatGroupMobileAdd{display:block;box-sizing:border-box;flex:0 0 100%;min-width:0}
+ #whatGroupAuctionGallery .whatGroupMobileAdd .whatGroupSmallButton{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%!important;min-height:44px;background:#d4ff70!important;text-align:center;text-decoration:none}
+ #whatGroupAuctionGallery .whatGroupMobileAdd p:not([hidden]){margin:7px 0 0}
+}
 #whatGroupAuctionGallery .whatGroupGalleryHeader h2{margin:0;color:#d4ff80;font-size:clamp(17px,2.4vw,26px)}
 #whatGroupAuctionGallery .whatGroupGalleryHeader p{margin:5px 0 0;font-size:14px}
 #whatGroupAuctionGallery .whatGroupDraftCards{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -25164,9 +25170,11 @@ window.openWhatGroupPage=function(groupId=null){
   if(error||!auction)details.textContent='This auction could not be opened.';
   else{
    heading.textContent=auction.title;
-   if(group.auction_access==='PUBLIC'&&['SCHEDULED','OPEN'].includes(auction.status)){
-    addAuctionJoinRequest(actions,groupId,auctionId);
-   }
+   const acceptingItems=['DRAFT','SCHEDULED'].includes(auction.status);
+   const canAdd=canLoadItems&&acceptingItems;
+   const joinRequest=group.auction_access==='PUBLIC'&&['SCHEDULED','OPEN'].includes(auction.status)
+    ?addAuctionJoinRequest(actions,groupId,auctionId):null;
+   if(acceptingItems)addGroupMobileItemAction(actions,groupId,auctionId,canAdd,publicGallery?joinRequest:null);
    setWhatGroupHeading(group,auction);
    const date=auction.auction_date
     ? new Date(auction.auction_date).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})
@@ -25176,7 +25184,6 @@ window.openWhatGroupPage=function(groupId=null){
    const items=document.createElement('div');
    items.className='whatGroupDraftPreview';
    view.append(items);
-   const canAdd=canLoadItems&&['DRAFT','SCHEDULED'].includes(auction.status);
    void showGroupItemCards(items,groupId,auctionId,null,group,canAdd,null,publicGallery?.items);
   }
   view.focus({preventScroll:true});
@@ -25223,6 +25230,36 @@ window.openWhatGroupPage=function(groupId=null){
    }
   });
   actions.append(request,feedback);
+  return request;
+ }
+ function groupAddItemUrl(groupId,auctionId){
+  const url=whatGroupPageUrl(groupId);
+  url.searchParams.set('loadGroupAuction',auctionId);
+  return url;
+ }
+ function addGroupMobileItemAction(actions,groupId,auctionId,canAdd,joinRequest){
+  const row=document.createElement('div');
+  row.className='whatGroupMobileAdd';
+  if(canAdd){
+   const link=document.createElement('a');
+   link.className='whatGroupSmallButton';
+   link.href=groupAddItemUrl(groupId,auctionId).href;
+   link.textContent='ADD YOUR ITEM';
+   row.append(link);
+  }else{
+   const notice=document.createElement('p');
+   notice.hidden=true;
+   notice.setAttribute('role','status');
+   const add=button('ADD YOUR ITEM',()=>{
+    notice.textContent=joinRequest
+     ?'To sell, request to join the group and wait for approval before loading an item.'
+     :'Ask the Group President for permission to load items.';
+    notice.hidden=false;
+    if(joinRequest&&!joinRequest.disabled)joinRequest.focus();
+   });
+   row.append(add,notice);
+  }
+  actions.append(row);
  }
  async function loadGroupAuctionItems(groupId,auctionId){
   const {data,error}=await db().from('event_group_lots')
@@ -25755,8 +25792,7 @@ window.openWhatGroupPage=function(groupId=null){
   card.append(town,edit,form,feedback);
  }
  function appendGroupAddItemCards(cards,group,auctionId,itemCount){
-  const url=whatGroupPageUrl(group.id);
-  url.searchParams.set('loadGroupAuction',auctionId);
+  const url=groupAddItemUrl(group.id,auctionId);
   const image="/mix%20auction%20lot%20.png";
   for(let index=0;index<4-itemCount%4;index++){
    const link=document.createElement('a');
