@@ -20199,6 +20199,8 @@ async function saveOwnEventDraftFromForm(button){
   }
 }
 
+const creatorDescriptionUrlPattern=/([a-z][a-z0-9+.-]*:\/\/|www[.]|(^|[^a-z0-9-])([a-z0-9]([a-z0-9-]*[a-z0-9])?[.])+[a-z]{2,63}([^a-z0-9-]|$))/i;
+
 async function startOwnEventCreation(){
   if(!document.getElementById("ownEventRulesAccepted")?.checked){
     alert("Accept the event rules and terms before saving.");
@@ -20389,6 +20391,16 @@ paymentStatus: "NOT_SOLD"
   });
 
 });     
+  if(creatorDescriptionUrlPattern.test(description || "")){
+    alert("Remove website links from the auction description before saving.");
+    document.getElementById("ownEventDescription")?.focus();
+    return;
+  }
+  const linkedLot=lots.find(lot=>creatorDescriptionUrlPattern.test(lot.description));
+  if(linkedLot){
+    alert("Remove website links from the description for LOT-"+String(linkedLot.lotNumber).padStart(3,"0")+" before saving.");
+    return;
+  }
   if(invalidStartingBid){
 
  const minimumTextByCurrency = {
@@ -20977,7 +20989,8 @@ font-size:10px;
        accept="image/*"
        style="display:none;"
        onchange="previewCreatorLotPhoto(this, ${i}, 3)">
-       <div class="creatorPhotoButtons" style="
+       <p style="margin:4px 0;text-align:center;font-size:14px;line-height:1.4;">No added text is allowed on photos.</p>
+<div class="creatorPhotoButtons" style="
   display:flex;
   justify-content:center;
   gap:3px;
