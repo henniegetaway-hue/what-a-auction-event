@@ -21002,9 +21002,12 @@ font-size:10px;
   </button>
 </div>
 <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">
-  ${[1,2,3].map(slot=>`<button type="button" id="viewCreatorPhoto${i}_${slot}" disabled
-    style="padding:5px 8px;font-size:12px;"
-    onclick="renderCreatorLotPhoto(${i}, ${slot})">VIEW PHOTO ${slot}</button>`).join("")}
+  ${[1,2,3].map(slot=>`<div style="display:grid;gap:3px;">
+    <button type="button" id="viewCreatorPhoto${i}_${slot}" disabled style="padding:5px 8px;font-size:12px;"
+      onclick="renderCreatorLotPhoto(${i}, ${slot})">VIEW PHOTO ${slot}</button>
+    <button type="button" id="removeCreatorPhoto${i}_${slot}" disabled style="padding:5px 8px;font-size:12px;"
+      onclick="removeCreatorLotPhoto(${i}, ${slot})">REMOVE PHOTO ${slot}</button>
+  </div>`).join("")}
 </div>
        <div id="lotPhotoCount${i}"
      style="font-size:10px;text-align:center;opacity:.75;margin-top:2px;">
@@ -21116,6 +21119,8 @@ function renderCreatorLotPhoto(lotNumber,slot){
     placeholder.hidden=Boolean(photo);
   }
   for(const position of [1,2,3]){
+    const remove=document.getElementById("removeCreatorPhoto"+lotNumber+"_"+position);
+    if(remove)remove.disabled=!photos[position-1];
     const view=document.getElementById("viewCreatorPhoto"+lotNumber+"_"+position);
     if(view){
       view.disabled=!photos[position-1];
@@ -21124,6 +21129,15 @@ function renderCreatorLotPhoto(lotNumber,slot){
   }
   const total=photos.filter(Boolean).length;
   if(count)count.textContent=total?total+" of 3 photos selected":"Up to 3 photos";
+}
+
+function removeCreatorLotPhoto(lotNumber,slot){
+  const photos=window.creatorLotPhotos?.[lotNumber];
+  if(!photos?.[slot-1])return;
+  const input=document.getElementById("lotPhoto"+lotNumber+"_"+slot);
+  if(input)input.value="";
+  photos[slot-1]=null;
+  renderCreatorLotPhoto(lotNumber,slot);
 }
 
 async function readCreatorLotPhoto(file){
