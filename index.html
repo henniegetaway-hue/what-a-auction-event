@@ -3075,6 +3075,7 @@ END OF BIDDING AND INVOICING MASTER RECORD
 #whatGroupAuctionGallery .whatGroupAddItem{position:relative;display:grid;isolation:isolate;place-items:center;box-sizing:border-box;width:100%;min-width:0;aspect-ratio:1;overflow:hidden;border:1px solid #6e813a;border-radius:10px;background:#142219;color:#e7ffad;text-align:center;text-decoration:none;font-weight:800;font-size:clamp(12px,1.45vw,19px);padding:8px}
 #whatGroupAuctionGallery .whatGroupAddItem img{position:absolute;inset:0;width:100%;max-width:100%;height:100%;object-fit:contain;opacity:.45;z-index:-1}
 #whatGroupAuctionGallery .whatGroupAddItem span{max-width:100%;padding:6px 8px;border:1px solid #a4cd80;border-radius:6px;background:#0b1813e6;overflow-wrap:anywhere}
+@media(min-width:761px){#whatGroupAuctionGallery .whatGroupAddItem.is-mobile-only{display:none}}
 #whatGroupAuctionGallery .whatGroupAddItem:focus-visible{outline:3px solid #d4ff80}
 #whatGroupAuctionGallery .whatGroupAddItem:hover{border-color:#b5e277}
 @media(min-width:361px) and (max-width:760px){#whatGroupAuctionGallery .whatGroupAddItem.is-extra-medium{display:none}}
@@ -25174,7 +25175,7 @@ window.openWhatGroupPage=function(groupId=null){
    const canAdd=canLoadItems&&acceptingItems;
    const joinRequest=group.auction_access==='PUBLIC'&&['SCHEDULED','OPEN'].includes(auction.status)
     ?addAuctionJoinRequest(actions,groupId,auctionId):null;
-   if(acceptingItems)addGroupMobileItemAction(actions,groupId,auctionId,canAdd,publicGallery?joinRequest:null);
+   const mobileAdd=acceptingItems?addGroupMobileItemAction(actions,groupId,auctionId,canAdd,publicGallery?joinRequest:null):null;
    setWhatGroupHeading(group,auction);
    const date=auction.auction_date
     ? new Date(auction.auction_date).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})
@@ -25184,7 +25185,7 @@ window.openWhatGroupPage=function(groupId=null){
    const items=document.createElement('div');
    items.className='whatGroupDraftPreview';
    view.append(items);
-   void showGroupItemCards(items,groupId,auctionId,null,group,canAdd,null,publicGallery?.items);
+   void showGroupItemCards(items,groupId,auctionId,null,group,canAdd,null,publicGallery?.items,mobileAdd);
   }
   view.focus({preventScroll:true});
   view.scrollIntoView({block:'start'});
@@ -25240,6 +25241,7 @@ window.openWhatGroupPage=function(groupId=null){
  function addGroupMobileItemAction(actions,groupId,auctionId,canAdd,joinRequest){
   const row=document.createElement('div');
   row.className='whatGroupMobileAdd';
+  let mobileAdd=null;
   if(canAdd){
    const link=document.createElement('a');
    link.className='whatGroupSmallButton';
@@ -25258,8 +25260,13 @@ window.openWhatGroupPage=function(groupId=null){
     if(joinRequest&&!joinRequest.disabled)joinRequest.focus();
    });
    row.append(add,notice);
+   mobileAdd=()=>{
+    add.click();
+    row.scrollIntoView({block:'center'});
+   };
   }
   actions.append(row);
+  return mobileAdd;
  }
  async function loadGroupAuctionItems(groupId,auctionId){
   const {data,error}=await db().from('event_group_lots')
@@ -25474,7 +25481,7 @@ window.openWhatGroupPage=function(groupId=null){
    }
   })();
  }
- async function showGroupItemCards(preview,groupId,auctionId,auctionLabel,galleryGroup=null,canAdd=false,refreshItems=null,publicItems){
+ async function showGroupItemCards(preview,groupId,auctionId,auctionLabel,galleryGroup=null,canAdd=false,refreshItems=null,publicItems,mobileAdd=null){
   const heading=document.createElement('h4');
   heading.textContent=auctionLabel?'Items · '+auctionLabel:'Auction items';
   const feedback=document.createElement('p');
@@ -25488,7 +25495,7 @@ window.openWhatGroupPage=function(groupId=null){
    return;
   }
   if(!preview.isConnected)return;
-  if(!lots.length&&!canAdd){feedback.textContent='No items yet.';return;}
+  if(!lots.length&&!canAdd&&!mobileAdd){feedback.textContent='No items yet.';return;}
   feedback.remove();
   const market=galleryGroup?await refreshGroupPrebidMarket(auctionId):{accepting:false,phase:'CLOSED',prices:{}};
   if(!preview.isConnected)return;
@@ -25500,7 +25507,7 @@ window.openWhatGroupPage=function(groupId=null){
     setTimeout(()=>{
      if(!preview.isConnected)return;
      preview.replaceChildren();
-     void showGroupItemCards(preview,groupId,auctionId,auctionLabel,galleryGroup,canAdd,refreshItems,publicItems);
+     void showGroupItemCards(preview,groupId,auctionId,auctionLabel,galleryGroup,canAdd,refreshItems,publicItems,mobileAdd);
     },Math.min(2147483000,remaining+500));
    }
   }
@@ -25672,7 +25679,7 @@ window.openWhatGroupPage=function(groupId=null){
    if(thumbnail)photos.set(thumbnail,photoTarget);
    cards.append(card);
   }
-  if(canAdd)appendGroupAddItemCards(cards,galleryGroup,auctionId,lots.length);
+  if(canAdd||mobileAdd)appendGroupAddItemCards(cards,galleryGroup,auctionId,lots.length,mobileAdd);
   preview.append(cards);
   if(galleryGroup){
    const lotId=new URLSearchParams(location.search).get('groupLot');
@@ -25791,15 +25798,19 @@ window.openWhatGroupPage=function(groupId=null){
   });
   card.append(town,edit,form,feedback);
  }
- function appendGroupAddItemCards(cards,group,auctionId,itemCount){
+ function appendGroupAddItemCards(cards,group,auctionId,itemCount,mobileAdd=null){
   const url=groupAddItemUrl(group.id,auctionId);
   const image="/mix%20auction%20lot%20.png";
   for(let index=0;index<4-itemCount%4;index++){
-   const link=document.createElement('a');
+   const link=document.createElement(mobileAdd?'button':'a');
    link.className='whatGroupAddItem';
+   if(mobileAdd){
+    link.type='button';
+    link.classList.add('is-mobile-only');
+    link.addEventListener('click',mobileAdd);
+   }else link.href=url.href;
    if(index>=2-itemCount%2)link.classList.add('is-extra-medium');
    if(index>0)link.classList.add('is-extra-narrow');
-   link.href=url.href;
    const background=document.createElement('img');
    background.src=image;
    background.alt='';
