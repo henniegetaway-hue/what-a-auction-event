@@ -3777,7 +3777,7 @@ document.getElementById('event80ShareWorld')?.addEventListener('click',async fun
   <label>Your Logo</label>
  <input id="ownEventLogo"
        type="file"
-       accept="image/*"
+       accept="image/png,image/jpeg,image/webp"
        onchange="previewOwnEventLogo(this)">
 <label>Auction / Event Type *</label>
 <input id="ownEventType"
@@ -4099,46 +4099,9 @@ color:#fff;
   ">
 
         <div style="position:relative;z-index:2;">
-<div style="text-align:left;margin-bottom:10px;position:absolute;left:0;top:0;">
- <img id="previewEventLogo"
-     src="HORSE%20AUCTION%20LOGO.png"
-     alt="Sample Horse Auction"
-       style="
-         display:block;
-opacity:.35;
-         max-width:160px;
-max-height:110px;
-         object-fit:contain;
-         margin:0;;
-       ">
-</div>
-
-          <h2 id="previewEventName" style="
- text-align:center;
-  margin:8px 0 4px 0;
-">
-            YOUR AUCTION NAME
-          </h2>
-
-          <div id="previewEventTagline"
-     style="
-       text-align:center;
-       font-weight:bold;
-       margin:0 0 8px 0;
-     ">
-            Your slogan will appear here
-          </div>
-<div id="previewEventDescription"
-     style="
-       text-align:center;
-       font-size:12px;
-       margin:0 0 18px 0;
-       max-width:none;
-       opacity:.9;
-     ">
-  Tell bidders about your auction, business or event.
-</div>
-        <div id="previewLotsGrid" style="
+<datalist id="creatorZarStartingBids"><option value="300"><option value="350"><option value="400"><option value="450"><option value="500"><option value="600"><option value="750"><option value="1000"><option value="1500"><option value="2000"></datalist>
+<datalist id="creatorZarBidIncreases"><option value="50"><option value="100"><option value="150"><option value="200"><option value="250"><option value="500"></datalist>
+<div id="previewLotsGrid" style="
 display:grid;
 
 
@@ -4200,7 +4163,8 @@ margin-top:15px;
     #ownEventCreatorDashboard .creatorIconActions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
     #ownEventCreatorDashboard .creatorRoundBtn{display:grid;justify-items:center;align-content:start;gap:3px;min-width:0;min-height:44px;padding:3px 0;background:transparent;border:0;color:white;text-align:center;cursor:pointer}
     #ownEventCreatorDashboard .creatorCircle{display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;background:#d4ff70;border:1px solid #fff;border-radius:50%;font-size:13px;line-height:1}
-    #ownEventCreatorDashboard .creatorIconLabel{font-size:9px;font-weight:bold;line-height:1.2}
+    #ownEventCreatorDashboard .creatorIconLabel{font-size:12px;font-weight:bold;line-height:1.25;overflow-wrap:anywhere}
+    @media(max-width:420px){#ownEventCreatorDashboard .creatorIconLabel{font-size:11px}}
     #ownEventCreatorDashboard .creatorRoundBtn:hover .creatorCircle{background:#ffd700}
     #ownEventCreatorDashboard .creatorRoundBtn:focus-visible{outline:2px solid #d4ff70;outline-offset:-2px;border-radius:4px}
   </style>
@@ -9300,6 +9264,57 @@ if(bidder && keepOwnerUnlocked){
   }
 }
 
+let creatorAuctionLogo="";
+let creatorLogoReading=Promise.resolve();
+
+function validCreatorAuctionLogo(value){
+  if(typeof value!=="string"||!value)return "";
+  if(/^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(value))return value;
+  try{
+    const url=new URL(value,location.origin);
+    if(!["http:","https:"].includes(url.protocol)||/\/HORSE%20AUCTION%20LOGO\.png$/i.test(url.pathname))return "";
+    return url.href;
+  }catch{return "";}
+}
+
+function updateOwnEventPreview(){
+  const page=document.getElementById("pageOwnEvent");
+  if(!page||page.classList.contains("hidden")||page.classList.contains("whatGroupPage"))return;
+  const name=document.getElementById("ownEventName")?.value.trim();
+  const slogan=document.getElementById("ownEventTagline")?.value.trim();
+  setOwnEventHeader();
+  if(name)document.getElementById("siteBrandName").textContent=name;
+  if(name||slogan)document.getElementById("siteBrandTagline").textContent=slogan||"";
+  if(creatorAuctionLogo){
+    const logo=document.getElementById("siteLogo");
+    logo.src=creatorAuctionLogo;
+    logo.alt=name?name+" logo":"Auction logo";
+  }
+}
+
+function previewOwnEventLogo(input){
+  const file=input.files?.[0];
+  if(!file)return;
+  if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>2*1024*1024){
+    alert("Choose a PNG, JPG or WebP logo up to 2 MB.");
+    input.value="";
+    return;
+  }
+  creatorLogoReading=new Promise(resolve=>{
+    const reader=new FileReader();
+    reader.onload=()=>{
+      if(input.files?.[0]===file){
+        creatorAuctionLogo=validCreatorAuctionLogo(reader.result);
+        updateOwnEventPreview();
+      }
+      resolve();
+    };
+    reader.onerror=()=>{alert("Could not read the logo. Choose it again.");resolve();};
+    reader.onabort=resolve;
+    reader.readAsDataURL(file);
+  });
+}
+
   function setOwnEventHeader(){
    const siteLogo=document.getElementById("siteLogo");
 
@@ -9430,6 +9445,7 @@ async function showOwnEventPage(){
   // cannot accidentally reveal it on top of the sample landing page.
   document.querySelectorAll(".page").forEach(el=>el.classList.add("hidden"));
   document.getElementById("pageOwnEvent")?.classList.remove("hidden");
+  updateOwnEventPreview();
   const creatorNavigationToken = ++window.__creatorNavigationToken || (window.__creatorNavigationToken = 1);
   const { data: sessionData } =
   await auctionSupabase.auth.getSession();
@@ -19974,9 +19990,12 @@ openButton.onclick = function(){
     String(record.id)
   );
 
+  const logoInput=document.getElementById("ownEventLogo");
+  if(logoInput)logoInput.value="";
+  creatorAuctionLogo=validCreatorAuctionLogo(event.logo);
   const fields = {
-    ownEventName: event.name,
-    ownEventTagline: event.tagline,
+    ownEventName: event.name||"",
+    ownEventTagline: event.tagline||"",
     ownEventDescription: event.description,
     ownEventType: event.type,
     ownEventDate: event.auctionDate,
@@ -19998,7 +20017,8 @@ openButton.onclick = function(){
     }
   });
 
-    updateOwnEventRowsPreview();
+  updateOwnEventPreview();
+  updateOwnEventRowsPreview();
   restoreCreatorAuctionLots(event.lots || []);
 
   // Opening an auction must not stop at a blocking browser alert.
@@ -20055,6 +20075,7 @@ async function saveOwnEventDraftFromForm(button){
   if(button.disabled)return;
   button.disabled=true;
   try{
+    await creatorLogoReading;
     await startOwnEventCreation();
   }catch(error){
     console.error("Creator draft save failed:",error);
@@ -20349,7 +20370,7 @@ retentionExpired: false,
    backgroundColor: document.getElementById("ownEventBgColor")?.value || "#000000",
 textColor: document.getElementById("ownEventTextColor")?.value || "#ffffff",
 accentColor: document.getElementById("ownEventAccentColor")?.value || "#9acd32", 
- logo: document.getElementById("previewEventLogo")?.src || "",      
+ logo: creatorAuctionLogo,      
   
   rows: Number(rows),
   lots: lots,
@@ -20591,13 +20612,14 @@ document.querySelectorAll("#previewLotsGrid [onclick*='lotPhoto']").forEach(func
 
 document.querySelectorAll("#previewLotsGrid input[type='number']").forEach(function(field){
 
-  if(field.placeholder.includes("Starting bid")){
-    field.placeholder = symbol + " Starting bid";
-  }
-
-  if(field.placeholder.includes("Minimum increment")){
-    field.placeholder = symbol + " Minimum increment";
-  }
+  const starting=field.classList.contains("ownLotStartingBid");
+  const increment=field.classList.contains("ownLotMinimumIncrement");
+  if(!starting&&!increment)return;
+  field.placeholder=starting?symbol+" Starting bid":symbol+" Minimum increment";
+  field.min=(starting?{ZAR:300,EUR:17,USD:20,GBP:15,AUD:30,NZD:35,CAD:25}
+    :{ZAR:50,EUR:3,USD:3,GBP:2,AUD:5,NZD:5,CAD:5})[currency]||(starting?20:3);
+  if(currency==="ZAR")field.setAttribute("list",starting?"creatorZarStartingBids":"creatorZarBidIncreases");
+  else field.removeAttribute("list");
 
 });
 
@@ -20876,6 +20898,11 @@ font-size:10px;
 <input type="text" class="ownLotName"
        placeholder="Lot / Item Name"
        style="width:100%;margin-top:5px;padding:5px;font-size:11px;box-sizing:border-box;border:1px solid ${accentColor};color:#fff;background:#000;">
+<label style="width:100%;margin-top:6px;">Item description
+  <textarea class="ownLotDescription" rows="4" maxlength="2000"
+    placeholder="Describe the item and its condition"
+    style="width:100%;box-sizing:border-box;resize:vertical;padding:7px;border:1px solid ${accentColor};border-radius:6px;color:#fff;background:#000;"></textarea>
+</label>
 <div style="
   text-align:center;
   color:#ff9b22;
@@ -20886,7 +20913,8 @@ font-size:10px;
   STARTING BID:
   <span class="previewStartingBidAmount">—</span>
 </div>
-<input type="number" class="ownLotStartingBid"
+<label>Starting bid
+<input type="number" class="ownLotStartingBid" step="0.01"
        placeholder="${currencySymbols[currency] || currency} Starting bid"
       min="${
   currency === 'ZAR' ? 300 :
@@ -20898,10 +20926,13 @@ font-size:10px;
   currency === 'CAD' ? 25 : 20
 }"
        style="width:100%;margin-top:4px;padding:5px;font-size:11px;box-sizing:border-box;border:1px solid ${accentColor};color:#fff;background:#000;">
-<input type="number" class="ownLotMinimumIncrement"
+</label>
+<label>Bid increase
+<input type="number" class="ownLotMinimumIncrement" step="0.01"
        placeholder="${currencySymbols[currency] || currency} Minimum increment"
        min="0"
       style="width:100%;margin-top:4px;padding:5px;font-size:11px;box-sizing:border-box;border:1px solid ${accentColor};color:#fff;background:#000;">
+</label>
 <div style="
   background:#06170b;
   border:1px solid #315a38;
@@ -21061,8 +21092,8 @@ function restoreCreatorAuctionLots(savedLots){
 
     const fields = {
       ".ownLotName": saved.name || "",
-      ".ownLotStartingBid": saved.startingBid ?? "",
-      ".ownLotMinimumIncrement": saved.increment ?? "",
+      ".ownLotStartingBid": saved.startingBid > 0 ? saved.startingBid : "",
+      ".ownLotMinimumIncrement": saved.increment > 0 ? saved.increment : "",
       ".ownLotDescription": saved.description || "",
       ".ownLotLink": saved.link || ""
     };
