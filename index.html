@@ -3492,6 +3492,7 @@ body:not(.showRegistration) #pageRegister {
   <div class="panel"
        style="max-width:1200px;margin:20px auto;">
 
+    <a id="creatorAuctionPreviewBack" class="goldBtn" href="?page=creator-load" hidden>BACK TO MY AUCTIONS</a>
     <h2 id="publicEventName">
       WHAT A AUCTION EVENT
     </h2>
@@ -19809,6 +19810,12 @@ function renderCreatorAuctionManagement(events) {
       location.assign("?page=event&auction="+encodeURIComponent(record.id));
       return;
     }
+    if(hasAuction){
+      showPage("publicEvent");
+      renderCreatorAuctionPreview(event,null,true);
+      window.scrollTo(0,0);
+      return;
+    }
     void openSavedAuction("create");
   };
 
@@ -24385,6 +24392,7 @@ async function showPublicEventFromLink(auctionId, lotNumber) {
   }
 
   showPage("publicEvent");
+  document.getElementById("creatorAuctionPreviewBack").hidden=true;
 
   name.textContent = "WHAT A AUCTION EVENT";
   message.textContent = "Loading auction...";
@@ -24414,13 +24422,23 @@ async function showPublicEventFromLink(auctionId, lotNumber) {
     return;
   }
 
-  name.textContent = event.name;
+  renderCreatorAuctionPreview(event,lotNumber,false);
+}
+
+function renderCreatorAuctionPreview(event,lotNumber,isDraft){
+  const name=document.getElementById("publicEventName");
+  const message=document.getElementById("publicEventMessage");
+  const tagline=document.getElementById("publicEventTagline");
+  const lotsBox=document.getElementById("publicEventLots");
+  document.getElementById("creatorAuctionPreviewBack").hidden=!isDraft;
+  lotsBox.replaceChildren();
+  name.textContent = event.name || "Unnamed Auction";
   tagline.textContent = event.tagline || "";
-  message.textContent = event.eventStatus === "SCHEDULED"
+  message.textContent = isDraft ? "Private creator preview" : event.eventStatus === "SCHEDULED"
     ? [event.auctionDate, event.startTime, event.closeTime && "Closes " + event.closeTime + " SAST", "Scheduled"].filter(Boolean).join(" · ")
     : "Published auction";
 
-  const lots = Array.isArray(event.lots) ? event.lots : [];
+  const lots = Array.isArray(event.lots) ? event.lots.filter(lot=>String(lot?.name || "").trim()) : [];
 
   lots.forEach(function(lot, index) {
     const card = document.createElement("div");
@@ -24463,7 +24481,7 @@ async function showPublicEventFromLink(auctionId, lotNumber) {
   });
 
   if (!lots.length) {
-    message.textContent = "No published lots available yet.";
+    message.textContent = isDraft ? "No items saved in this auction yet." : "No published lots available yet.";
   }
 }
 </script>
