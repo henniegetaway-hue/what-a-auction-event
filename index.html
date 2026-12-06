@@ -4092,16 +4092,15 @@ margin-top:15px;
         onclick="openNextCreatorLot()">ADD ANOTHER LOT</button>
 <style>
 #pageOwnEvent #previewLotsGrid { grid-template-columns: minmax(0, 1fr) !important; }
-#creatorSavedLots { margin-top:12px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 160px),1fr)); gap:8px; }
-#creatorSavedLots:empty { display:none; }
-#creatorSavedLots h3 { grid-column:1 / -1; margin:6px 0 0; }
-#creatorSavedLots button {
-  display:flex; align-items:center; gap:8px; min-width:0; padding:8px;
-  background:#0e2617; color:#fff; border:1px solid #719747; border-radius:8px;
+.creatorSavedLots { display:grid; gap:5px; margin-top:7px; }
+.creatorSavedLots:empty { display:none; }
+.creatorSavedLots button {
+  display:flex; align-items:center; gap:5px; min-width:0;
+  background:#0e2617; color:#fff; border:1px solid #719747; border-radius:5px;
   font:inherit; text-align:left; cursor:pointer;
 }
-#creatorSavedLots img { width:44px; height:44px; object-fit:cover; border-radius:4px; }
-#creatorSavedLots span { overflow-wrap:anywhere; }
+.creatorSavedLots img { width:24px; height:24px; flex:none; object-fit:cover; border-radius:3px; }
+.creatorSavedLots span { min-width:0; overflow-wrap:anywhere; }
 </style>
 <!-- SINGLE REUSABLE AUCTION LOT LOADING AREA -->
 <div id="creatorSingleLotLoadingArea"
@@ -4184,7 +4183,6 @@ padding-bottom:10px;
 
 </div>
 <!-- END MY 4 AUCTIONS -->
-<div id="creatorSavedLots" aria-label="Saved auction lots"></div>
 
 </section>
 <!-- CREATE YOUR OWN EVENT — LIVE AUCTION PAGE -->
@@ -19826,6 +19824,13 @@ function renderCreatorAuctionManagement(events) {
       publish.onclick=()=>requestCreatorAuctionPublication(record.id,publish);
       card.append(publish);
     }
+    if(hasAuction){
+      const lots=document.createElement("div");
+      lots.className="creatorSavedLots";
+      lots.dataset.auctionId=String(record.id);
+      lots.setAttribute("aria-label","Saved lots for "+(event.name || "this auction"));
+      card.append(lots);
+    }
     grid.appendChild(card);
   }
 }
@@ -19957,7 +19962,6 @@ async function loadMyAuctions(){
 const managementGrid =
   document.getElementById("creatorAuctionManagementGrid");
 
-const savedLots = document.getElementById("creatorSavedLots");
 if(!display && !managementGrid) return;
 
   const { data: userData, error: userError } =
@@ -19993,7 +19997,6 @@ if(error){
   return;
 }
 
-savedLots?.replaceChildren();
 if(display){
   display.innerHTML = "";
 }
@@ -20097,14 +20100,12 @@ openButton.onclick = function(){
     item.appendChild(details);
     display?.appendChild(item);
 
+    const savedLots=[...(managementGrid?.querySelectorAll(".creatorSavedLots") || [])]
+      .find(group=>group.dataset.auctionId===String(record.id));
     const lots = (Array.isArray(event.lots) ? event.lots : []).filter(lot =>
       String(lot?.name || "").trim() && Number.isInteger(Number(lot.lotNumber)) && Number(lot.lotNumber) > 0
     );
     if(savedLots && lots.length){
-      const heading = document.createElement("h3");
-      heading.textContent = (event.name || "Unnamed Auction") +
-        (event.auctionDate ? " · " + event.auctionDate : "");
-      savedLots.append(heading);
       lots.forEach(lot => {
         const summary = document.createElement("button");
         summary.type = "button";
@@ -20135,9 +20136,6 @@ openButton.onclick = function(){
 
 
   });
-  if(savedLots && !savedLots.childElementCount){
-    savedLots.textContent = "Saved item cards will appear here after you click Save Auction Draft.";
-  }
 }
    
  async function signOutAuctionCreator(){
@@ -20987,21 +20985,26 @@ font-size:10px;
 ">
   <button type="button"
           onclick="document.getElementById('lotPhoto${i}_1').click()"
-          style="width:38px;min-width:0;font-size:8px;padding:3px 1px;">
-    PHOTO 1
+          style="min-width:0;font-size:12px;padding:5px 8px;">
+    UPLOAD PHOTO 1
   </button>
 
   <button type="button"
           onclick="document.getElementById('lotPhoto${i}_2').click()"
-          style="width:38px;min-width:0;font-size:8px;padding:3px 1px;">
-    PHOTO 2
+          style="min-width:0;font-size:12px;padding:5px 8px;">
+    UPLOAD PHOTO 2
   </button>
 
   <button type="button"
           onclick="document.getElementById('lotPhoto${i}_3').click()"
-          style="width:38px;min-width:0;font-size:8px;padding:3px 1px;">
-    PHOTO 3
+          style="min-width:0;font-size:12px;padding:5px 8px;">
+    UPLOAD PHOTO 3
   </button>
+</div>
+<div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">
+  ${[1,2,3].map(slot=>`<button type="button" id="viewCreatorPhoto${i}_${slot}" disabled
+    style="padding:5px 8px;font-size:12px;"
+    onclick="renderCreatorLotPhoto(${i}, ${slot})">VIEW PHOTO ${slot}</button>`).join("")}
 </div>
        <div id="lotPhotoCount${i}"
      style="font-size:10px;text-align:center;opacity:.75;margin-top:2px;">
@@ -21093,7 +21096,8 @@ function openNextCreatorLot(){
   const cards=[...grid.querySelectorAll(".previewSampleLot")];
   const index=cards.findIndex(card=>!card.dataset.savedLotName);
   if(index>=0)selectCreatorLotEditor(grid,index);
-  else document.getElementById("creatorSavedLots")?.scrollIntoView({behavior:"smooth",block:"start"});
+  else [...document.querySelectorAll(".creatorSavedLots")]
+    .find(group=>group.dataset.auctionId===ownEventEditingId)?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 const creatorLotPhotoReads=new Set();
@@ -21110,6 +21114,13 @@ function renderCreatorLotPhoto(lotNumber,slot){
     else image.removeAttribute("src");
     image.hidden=!photo;
     placeholder.hidden=Boolean(photo);
+  }
+  for(const position of [1,2,3]){
+    const view=document.getElementById("viewCreatorPhoto"+lotNumber+"_"+position);
+    if(view){
+      view.disabled=!photos[position-1];
+      view.setAttribute("aria-pressed",String(Boolean(photo)&&position===(photos[slot-1]?slot:photos.findIndex(Boolean)+1)));
+    }
   }
   const total=photos.filter(Boolean).length;
   if(count)count.textContent=total?total+" of 3 photos selected":"Up to 3 photos";
