@@ -4180,15 +4180,15 @@ margin-top:15px;
     </button>
   </div>
   <style>
-    #ownEventCreatorDashboard{margin:10px 0;padding:7px 8px;background:#101010;border:1px solid #ffd700;border-radius:9px;color:#fff}
-    #ownEventCreatorDashboard h3{margin:0 0 3px;color:#d4ff70;text-align:center;font-size:13px}
-    #ownEventCreatorDashboard .creatorIconActions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
-    #ownEventCreatorDashboard .creatorRoundBtn{display:grid;justify-items:center;align-content:start;gap:3px;min-width:0;min-height:44px;padding:3px 0;background:transparent;border:0;color:white;text-align:center;cursor:pointer}
-    #ownEventCreatorDashboard .creatorCircle{display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;background:#d4ff70;border:1px solid #fff;border-radius:50%;font-size:13px;line-height:1}
-    #ownEventCreatorDashboard .creatorIconLabel{font-size:12px;font-weight:bold;line-height:1.25;overflow-wrap:anywhere}
-    @media(max-width:420px){#ownEventCreatorDashboard .creatorIconLabel{font-size:11px}}
-    #ownEventCreatorDashboard .creatorRoundBtn:hover .creatorCircle{background:#ffd700}
-    #ownEventCreatorDashboard .creatorRoundBtn:focus-visible{outline:2px solid #d4ff70;outline-offset:-2px;border-radius:4px}
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard){margin:10px 0;padding:7px 8px;background:#101010;border:1px solid #ffd700;border-radius:9px;color:#fff}
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) h3{margin:0 0 3px;color:#d4ff70;text-align:center;font-size:13px}
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) .creatorIconActions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) .creatorRoundBtn{display:grid;justify-items:center;align-content:start;gap:3px;min-width:0;min-height:44px;padding:3px 0;background:transparent;border:0;color:white;text-align:center;cursor:pointer}
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) .creatorCircle{display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;background:#d4ff70;border:1px solid #fff;border-radius:50%;font-size:13px;line-height:1}
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) .creatorIconLabel{font-size:12px;font-weight:bold;line-height:1.25;overflow-wrap:anywhere}
+    @media(max-width:420px){:is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) .creatorIconLabel{font-size:11px}}
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) .creatorRoundBtn:hover .creatorCircle{background:#ffd700}
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) .creatorRoundBtn:focus-visible{outline:2px solid #d4ff70;outline-offset:-2px;border-radius:4px}
   </style>
 </div>
 <!-- END CREATOR DASHBOARD -->
@@ -7548,46 +7548,32 @@ nav #navLive.active:hover {
 
 </div>
       <!-- GROUP PRESIDENT DASHBOARD -->
-<div id="cliviaGroupPresidentDashboard"
-     style="
-       margin-top:20px;
-       padding:16px;
-       border:2px solid #ffd700;
-       border-radius:10px;
-       background:#111;
-       color:#fff;
-       font-size:16px;
-     ">
+<div id="cliviaGroupPresidentDashboard">
 
-  <h2 style="text-align:center;">
+  <h3>
     👑 GROUP PRESIDENT DASHBOARD
-  </h2>
+  </h3>
 
   <p style="text-align:center;">
     Manage your Clivia Group Auctions
   </p>
 
-  <div style="
-    display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
-    gap:12px;
-    margin-top:18px;
-  ">
+  <div class="creatorIconActions">
 
    
 
 <div style="display:contents;">
 
  <button type="button"
-        class="presidentItem"
+        class="creatorRoundBtn"
         onclick="openCliviaGroupMembers()">
-  <span class="presidentIcon">👥</span>
-  <span>MEMBERS & INVITATIONS</span>
+  <span class="creatorCircle">👥</span>
+  <span class="creatorIconLabel">MEMBERS & INVITATIONS</span>
 </button>
 
-  <button type="button" class="presidentItem"
+  <button type="button" class="creatorRoundBtn"
           onclick="openCliviaChatsFromAuction()">
-    <span class="presidentIcon">
+    <span class="creatorCircle">
   <svg width="21" height="21" viewBox="0 0 24 24"
        fill="#003b91" xmlns="http://www.w3.org/2000/svg">
     <path d="M4 3h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>
@@ -7596,88 +7582,54 @@ nav #navLive.active:hover {
     <circle cx="16" cy="11" r="1.2" fill="white"/>
   </svg>
 </span>
-    <span>OPEN CLIVIA CHATS</span>
+    <span class="creatorIconLabel">OPEN CLIVIA CHATS</span>
   </button>
 
-  <div class="presidentItem">
-    <span class="presidentIcon">🌸</span>
+  <div class="creatorRoundBtn">
+    <span class="creatorCircle">🌸</span>
     <span>APPROVE PLANT LISTINGS</span>
   </div>
 
-  <div class="presidentItem">
-    <span class="presidentIcon">🚫</span>
+  <div class="creatorRoundBtn">
+    <span class="creatorCircle">🚫</span>
     <span>BLOCK / REMOVE MEMBERS</span>
   </div>
 
-  <div class="presidentItem">
-    <span class="presidentIcon">🌍</span>
+  <div class="creatorRoundBtn">
+    <span class="creatorCircle">🌍</span>
     <span>INTERNATIONAL BIDDING</span>
   </div>
 
-  <div class="presidentItem">
-    <span class="presidentIcon">📅</span>
+  <div class="creatorRoundBtn">
+    <span class="creatorCircle">📅</span>
     <span>AUCTION DATES</span>
   </div>
 
-  <div class="presidentItem">
-    <span class="presidentIcon">🔒</span>
+  <div class="creatorRoundBtn">
+    <span class="creatorCircle">🔒</span>
     <span>PRIVATE / PUBLIC AUCTION</span>
   </div>
 
-  <div class="presidentItem">
-    <span class="presidentIcon">📤</span>
+  <div class="creatorRoundBtn">
+    <span class="creatorCircle">📤</span>
     <span>SHARE GROUP AUCTION</span>
   </div>
 
-  <div class="presidentItem">
-    <span class="presidentIcon">💳</span>
+  <div class="creatorRoundBtn">
+    <span class="creatorCircle">💳</span>
     <span>GROUP SUBSCRIPTION</span>
   </div>
 
 </div>
 
-<style>
-#cliviaGroupPresidentDashboard .presidentItem {
-  display:flex !important;
-  align-items:center !important;
-  justify-content:flex-start !important;
-  gap:9px !important;
-  padding:5px !important;
-  min-height:48px !important;
-  background:transparent !important;
-  border:0 !important;
-  box-shadow:none !important;
-  color:white !important;
-  font-size:12px !important;
-  font-weight:bold !important;
-  text-align:left !important;
-  opacity:1 !important;
-}
 
-#cliviaGroupPresidentDashboard .presidentIcon {
-  display:inline-flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  flex:0 0 38px !important;
-  width:38px !important;
-  height:38px !important;
-  min-width:38px !important;
-  background:#ffffff !important;
-  border:2px solid #ffd700 !important;
-  border-radius:50% !important;
-  box-sizing:border-box !important;
-  color:#222222 !important;
-  font-size:19px !important;
-  line-height:1 !important;
-}
-</style>
 
 
   </div>
 
   <p style="
     text-align:center;
-    margin-top:18px;
+    margin-top:8px;
     font-size:15px;
   ">
     First subscription payment becomes due when
@@ -7691,46 +7643,14 @@ nav #navLive.active:hover {
 
 </div>
 <!-- END GROUP PRESIDENT DASHBOARD -->
+
+
 <style>
-#cliviaGroupPresidentDashboard button,
-#cliviaGroupPresidentDashboard button:disabled {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  color: white !important;
-  opacity: 1 !important;
-  padding: 5px !important;
-  min-height: 45px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 10px !important;
-  text-align: left !important;
-  font-size: 12px !important;
-  font-weight: bold !important;
-  border-radius: 0 !important;
-}
-
-#cliviaGroupPresidentDashboard button span:first-child {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  border-radius: 50% !important;
-  border: 2px solid #ffd700 !important;
-  background: white !important;
-  color: #222 !important;
-  font-size: 20px !important;
-}
-
-#cliviaGroupPresidentDashboard button:disabled {
-  cursor: default !important;
-}
-
-#cliviaGroupPresidentDashboard button:not(:disabled) {
-  cursor: pointer !important;
+#cliviaGroupPresidentDashboard > p { margin:5px 0; text-align:center; font-size:12px !important; line-height:1.35; }
+#cliviaGroupPresidentDashboard .creatorCircle svg { width:15px; height:15px; }
+#cliviaGroupPresidentDashboard .creatorRoundBtn { text-transform:none; overflow-wrap:anywhere; }
+@media (max-width:600px) {
+  #cliviaGroupPresidentDashboard .creatorIconActions { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 </style>
 
