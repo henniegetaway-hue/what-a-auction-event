@@ -10477,7 +10477,7 @@ async function openGroupAuctionDisplay(auction,publishedOnly=false){
     fullPage.classList.add("hidden");
     sellerPage.classList.remove("hidden");
   }
-  const title=document.createElement('h2');title.textContent='GROUP AUCTION '+auctionNumber+(publishedOnly?' — PUBLISHED PLANTS':' — LOAD AND MANAGE PLANTS');area.appendChild(title);
+  const title=document.createElement('h2');title.textContent='GROUP AUCTION '+auctionNumber+(publishedOnly?' — PLANTS':' — LOAD AND MANAGE PLANTS');area.appendChild(title);
   title.style.cssText='overflow-wrap:anywhere;font-size:clamp(16px,4vw,24px)';
   // min(100%,180px) prevents a fixed minimum column from overflowing a narrow phone.
   const grid=document.createElement('div');grid.id='groupAuctionLotGrid';grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;min-width:0;max-width:100%';area.appendChild(grid);
@@ -10555,9 +10555,21 @@ async function refreshGroupAuctionCards(auction,providedGrid){
     }
   }
   grid.replaceChildren();
-  const byPosition=new Map((lots||[]).map(l=>[Number(l.lot_position),l]));
-  const lastPublished=Math.max(1,...byPosition.keys());
-  const displayedSlots=publishedOnly?Math.min(24,Math.ceil(lastPublished/4)*4):24;
+  let visibleLots=lots||[];
+  if(publishedOnly && groupCanLoad){
+    let drafts=cliviaSupabase.from("clivia_group_lots").select("*")
+      .eq("group_id",groupId).eq("auction_number",auction).eq("status","LOADING");
+    if(!groupIsPresident)drafts=drafts.eq("owner_user_id",groupUser.id);
+    const {data,error}=await drafts;
+    if(!isCurrent())return;
+    if(!error){
+      const publishedPositions=new Set(visibleLots.map(lot=>Number(lot.lot_position)));
+      visibleLots=[...visibleLots,...(data||[]).filter(lot=>!publishedPositions.has(Number(lot.lot_position)))];
+    }
+  }
+  const byPosition=new Map(visibleLots.map(lot=>[Number(lot.lot_position),lot]));
+  const lastOccupied=Math.max(0,...byPosition.keys());
+  const displayedSlots=publishedOnly?Math.min(24,Math.ceil((lastOccupied+(groupCanLoad?1:0))/4)*4||4):24;
   for(let position=1;position<=displayedSlots;position++){
     if(!isCurrent())return;
     const lot=byPosition.get(position);
@@ -10623,7 +10635,7 @@ async function refreshGroupAuctionCards(auction,providedGrid){
         }
       }
       const price=document.createElement('p');price.textContent='Starting bid R'+Number(lot.starting_bid).toLocaleString('en-ZA');card.appendChild(price);
-      const status=document.createElement('p');status.textContent='STATUS: '+lot.status;card.appendChild(status);
+      const status=document.createElement('p');status.textContent=lot.status==='LOADING'?'DRAFT · NOT PUBLISHED':'STATUS: '+lot.status;card.appendChild(status);
       if(lot.status==='LOADING'){
         if(groupCanLoad && (groupIsPresident || lot.owner_user_id===groupUser?.id)){
           const b=document.createElement('button');b.textContent='EDIT / PUBLISH';b.onclick=()=>{if(!isCurrent()){alert('Group changed. Open the current group auction before loading a plant.');return;}openGroupPlantLoading(auction,position);};card.appendChild(b);
