@@ -7774,7 +7774,7 @@ nav #navLive.active:hover {
 #groupAuctionLotGrid .cliviaGroupLoadingCard > p { font-size:11px; margin:5px 0; }
 #groupAuctionLotGrid .cliviaGroupLoadingCard button { font-size:10px; line-height:1.2; padding:4px 6px; min-height:28px; max-width:100%; }
 #groupAuctionLotGrid[data-published-only="true"] { grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
-#groupAuctionLotGrid .cliviaGroupCardBidStrip { background:#a4ed52; color:#101b0c; padding:6px; display:grid; gap:4px; font-size:11px; }
+#groupAuctionLotGrid .cliviaGroupCardBidStrip { background:linear-gradient(110deg,#cfffaa,#38ef28 60%,#04c922); color:#102508; margin:4px; padding:4px 5px; border:1px solid #cfffaa; border-radius:10px; display:grid; gap:3px; font-size:10px; }
 .cliviaGroupCardBidStrip > div { display:flex; gap:5px; align-items:center; }
 .cliviaGroupCardBidStrip button { border:0; border-radius:5px; padding:4px 7px; background:#294627; color:white; font-weight:bold; cursor:pointer; }
 .cliviaGroupCardBidStrip button[data-action="live"] { background:#ffab27; color:#000; }
@@ -7785,6 +7785,10 @@ nav #navLive.active:hover {
 .cliviaGroupGalleryCard .cliviaGroupBidPrices { display:grid; gap:4px; margin:8px; padding:6px; text-align:center; border:1px solid #7f6e38; border-radius:5px; color:#ffc878; font-weight:700; }
 .cliviaGroupGalleryCard .cliviaGroupLotStats { display:grid; gap:4px; margin:8px; padding:7px; background:#102518; border:1px solid #486548; border-radius:5px; font-weight:700; }
 .cliviaGroupCardBidStrip > div:first-child { justify-content:space-between; }
+.cliviaGroupCardBidStrip .cliviaGroupCurrentBid { display:grid; flex:1; text-align:center; line-height:1.1; font-size:9px; }
+.cliviaGroupCurrentBid strong { font-size:16px; overflow-wrap:anywhere; }
+.cliviaGroupCardBidStrip > div:first-child button { border-radius:20px; color:#fff3a0; }
+#groupAuctionLotGrid .cliviaGroupCardBidStrip input { box-sizing:border-box; height:24px !important; min-height:0 !important; padding:2px 4px !important; font-size:10px !important; }
 .cliviaGroupCardBidStrip button { min-height:24px; }
 .cliviaGroupCardBidStrip [hidden] { display:none; }
 #groupAuctionLotGrid .cliviaGroupGalleryCard { background:#111a13; color:#fff; border:1px solid #486548; border-radius:12px; overflow:hidden; min-width:0; }
@@ -10668,12 +10672,15 @@ async function refreshGroupAuctionCards(auction,providedGrid){
       if(publishedOnly){
         const strip=document.createElement("div");
         strip.className="cliviaGroupCardBidStrip";
-        strip.innerHTML='<div><button type="button" data-action="live">Bid</button><button type="button" data-action="prebid">Pre-bid</button></div><div><span>Max bid</span><input aria-label="Maximum bid (R)" placeholder="R MAX" disabled><button type="button" data-action="max">Set</button></div><div role="status" hidden></div>';
+        strip.innerHTML='<div><div class="cliviaGroupCurrentBid"><b>CURRENT BID</b><strong>—</strong></div><button type="button" data-action="bid"></button></div><div><b>AUTO LIMIT</b><input aria-label="Maximum bid (R)" placeholder="R MAX" disabled><button type="button" data-action="max">Set</button></div><div role="status" hidden></div>';
         const message=strip.querySelector("[role=status]");
         const show=text=>{message.textContent=text;message.hidden=false;};
-        strip.querySelector('[data-action=live]').onclick=()=>show("Live bidding is not available for this group auction.");
+        const bidButton=strip.querySelector('[data-action=bid]');
+        bidButton.textContent=lot.status==="PREBID"?"PRE-BID":"BID";
+        currentBid=strip.querySelector(".cliviaGroupCurrentBid strong");
         strip.querySelector('[data-action=max]').onclick=()=>show("Automatic max bidding is not available for this group auction.");
-        strip.querySelector('[data-action=prebid]').onclick=()=>{
+        bidButton.onclick=()=>{
+          if(lot.status==="LIVE"){show("Live bidding is not available for this group auction.");return;}
           if(openPrebidEntry){openPrebidEntry();return;}
           if(lot.status==="LOADING")show("Publish this plant to open pre-bidding.");
           else if(lot.status!=="PREBID")show("Pre-bidding is closed for this plant.");
@@ -10682,17 +10689,12 @@ async function refreshGroupAuctionCards(auction,providedGrid){
           else if(!groupCanBid)show("Group bidding approval is required.");
           else show("Pre-bidding is temporarily unavailable for this plant.");
         };
-        const hot=document.createElement("small");
-        hot.textContent="Hot bidding unavailable";
-        strip.append(hot);
         card.append(strip);
         const prices=document.createElement("div");
         prices.className="cliviaGroupBidPrices";
         const start=document.createElement("div");
         start.textContent="Starting bid: R"+Number(lot.starting_bid).toLocaleString("en-ZA");
-        currentBid=document.createElement("div");
-        currentBid.textContent="Bid amount: —";
-        prices.append(start,currentBid);
+        prices.append(start);
         card.append(prices);
       }
       if(publishedOnly){
@@ -10728,11 +10730,11 @@ async function refreshGroupAuctionCards(auction,providedGrid){
         if(!groupCanBid){highest.textContent='Group bidding approval is required to view pre-bids.';grid.appendChild(card);continue;}
         const {data:amount,error:highestError}=highestByLot.get(lot.id)||{data:null,error:new Error('Highest pre-bid unavailable')};
         if(highestError){
-          highest.textContent='Unable to check highest pre-bid. Bidding temporarily unavailable.';
+          highest.textContent=publishedOnly?'Unavailable':'Unable to check highest pre-bid. Bidding temporarily unavailable.';
           grid.appendChild(card);
           continue;
         }
-        highest.textContent=(publishedOnly?'Bid amount: ':'HIGHEST PRE-BID: ')+(amount===null?'No bids yet':'R'+Number(amount).toLocaleString('en-ZA'));
+        highest.textContent=(publishedOnly?'':'HIGHEST PRE-BID: ')+(amount===null?'No bids yet':'R'+Number(amount).toLocaleString('en-ZA'));
         if(!groupCanBid || !groupUser || lot.owner_user_id===groupUser.id){
           const note=document.createElement('p');
           note.textContent=lot.owner_user_id===groupUser?.id?'You cannot bid on your own plant.':
