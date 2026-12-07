@@ -25295,6 +25295,11 @@ async function syncOneCliviaLocalLot(lot){
   lot.sharedPlantUrl=plant;
   save();
 }
+function unsyncedCliviaPlants(){
+  return (state.lots||[]).filter(lot=>!lot.supabaseDisplayOnly&&!lot.sharedPublished&&
+    (lot.flower||lot.plant)&&!String(lot.id).startsWith("DB-")&&
+    !/TEST ONLY/i.test(String(lot.status||"")));
+}
 async function syncMySavedCliviaPlants(){
   const msg=document.getElementById("cliviaSyncMessage");
   const {data:{user}}=await cliviaSupabase.auth.getUser();
@@ -25304,9 +25309,7 @@ async function syncMySavedCliviaPlants(){
     if(btn) btn.hidden=false;
     return;
   }
-  const candidates=(state.lots||[]).filter(l=>!l.supabaseDisplayOnly&&!l.sharedPublished&&
-    (l.flower||l.plant)&&!String(l.id).startsWith("DB-")&&
-    !/TEST ONLY/i.test(String(l.status||"")));
+  const candidates=unsyncedCliviaPlants();
   let success=0,fail=[];
   for(const lot of candidates){
     try{await syncOneCliviaLocalLot(lot);success++}
@@ -25314,6 +25317,10 @@ async function syncMySavedCliviaPlants(){
   }
   msg.textContent=success+" plant(s) confirmed in Supabase. "+
     (fail.length?"Still stored on this computer: "+fail.join("; "):"No failed transfers.");
+  if(!unsyncedCliviaPlants().length){
+    document.getElementById("cliviaSyncSavedButton").hidden=true;
+    document.getElementById("cliviaSyncSignInButton").hidden=true;
+  }
 }
 // Keep the registered email on this device; never remember a password.
 function cliviaPrefillRegisteredEmail(){
@@ -25340,7 +25347,7 @@ async function cliviaShowSellerSignIn(){
 }
 window.addEventListener("DOMContentLoaded",()=>{
   const host=document.getElementById("pageSellerLoad");
-  if(!host || document.getElementById("cliviaSyncSavedButton"))return;
+  if(!host || !unsyncedCliviaPlants().length || document.getElementById("cliviaSyncSavedButton"))return;
   const box=document.createElement("div");box.className="panel";
   box.innerHTML='<button type="button" class="goldBtn" id="cliviaSyncSavedButton">SYNC MY SAVED PLANTS TO AUCTION</button><p id="cliviaSyncMessage" role="status" class="small">Transfers previously saved plants without deleting the originals.</p><button type="button" id="cliviaSyncSignInButton" class="goldBtn" hidden>SIGN IN TO CLIVIA DREAMERS</button>';
   host.appendChild(box);
