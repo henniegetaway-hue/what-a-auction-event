@@ -7660,7 +7660,7 @@ nav #navLive.active:hover {
     Manage registered members of this Clivia Group.
   </p>
   Manage registered members of this Clivia Group.     
-<div style="margin:15px 0;padding:12px;border:1px solid #9acd32;border-radius:8px;">
+<div id="cliviaGroupInviteBox" style="margin:15px 0;padding:12px;border:1px solid #9acd32;border-radius:8px;">
 <h3 style="color:#9acd32;">
   INVITE GROUP MEMBERS
 </h3>
@@ -14284,6 +14284,8 @@ async function openSelectedCliviaGroup(groupId, groupName){
   if(groupUrl.href!==location.href) history.pushState({page:"clivia-group"},"",groupUrl);
 // Remember the selected Clivia Group
 window.selectedCliviaGroupId = group.id;
+const inviteBox=document.getElementById("cliviaGroupInviteBox");
+if(inviteBox)inviteBox.hidden=Number(group.id)===1;
 void refreshCliviaGroupAuctionOverview().catch(console.error);
 window.selectedCliviaGroupName = group.group_name;
   document.getElementById("sellerLoadGrid").style.display = "none";
