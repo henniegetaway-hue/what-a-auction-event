@@ -7516,8 +7516,62 @@ nav #navLive.active:hover {
   </p>
 
 </div>
+<div id="cliviaRegistrationFeesAndRules" hidden>
+<aside aria-label="Group auction information and fees" style="margin:10px 0;min-width:0;">
+  <p>
+    Group Presidents can manage members, auction dates,
+    private or public auctions, international bidding,
+    group branding and subscriptions.
+  </p>
+
+  <p>
+  <strong>GROUP AUCTION FEE: R200 PER 30 DAYS</strong>
+</p>
+
+<p>
+  R200 is payable when the Group Auction is launched.
+  This covers the auction for 30 days from its launch date.
+</p>
+
+<p>
+  If the auction continues beyond the paid 30 days,
+  another R200 is payable for the next 30 days.
+</p>
+
+<p>
+  This is NOT a monthly subscription.
+  No separate activation fee applies.
+</p>
+</aside>
+<div style="background:#111;
+            border:2px solid #ffd700;
+            border-radius:10px;
+            padding:14px;
+            margin-top:20px;
+            color:white;">
+
+  <h3 style="color:#9acd32;text-align:center;">
+    🌸 GROUP AUCTION RULES
+  </h3>
+
+  <p>1. Group Presidents control auction dates, rows and member access.</p>
+
+  <p>2. Authorised group members may load plants into available auction spaces.</p>
+
+  <p>3. No percentage-full requirement applies to Group Auctions.</p>
+
+  <p>4. The Group President may add or remove complete rows of four empty lot spaces.</p>
+
+  <p>5. Auction dates, bidding and closing follow the normal Clivia Dreamers Auction Rules, including HOT BIDDING extensions.</p>
+
+  <p>6. Once an auction closes, no new plants or bids may be added.</p>
+
+  <p>7. Group Auctions operate independently from normal Clivia Auctions.</p>
+
+</div>
+</div>
       <!-- GROUP PRESIDENT DASHBOARD -->
-<div id="cliviaGroupPresidentDashboard">
+<div id="cliviaGroupPresidentDashboard" hidden>
 
   <h3>
     👑 GROUP PRESIDENT DASHBOARD
@@ -7593,6 +7647,7 @@ nav #navLive.active:hover {
 #cliviaGroupPresidentDashboard .creatorCircle svg { width:15px; height:15px; }
 #cliviaGroupPresidentDashboard .creatorRoundBtn { text-transform:none; overflow-wrap:anywhere; }
 #cliviaGroupPresidentDashboard { container-type:inline-size; }
+#cliviaGroupPresidentDashboard[hidden] { display:none !important; }
 #cliviaGroupPresidentDashboard > h3 { font-size:13px; }
 #cliviaGroupPresidentDashboard .creatorIconActions { grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px; }
 #cliviaGroupPresidentDashboard .creatorIconLabel { font-size:10px; line-height:1.15; }
@@ -14422,13 +14477,14 @@ async function cliviaVerifiedGroupUser(){
   })();
   try{return await cliviaGroupSessionCheck;}finally{cliviaGroupSessionCheck=null;}
 }
-async function cliviaGroupSignIn(groupId=null){
+async function cliviaGroupSignIn(groupId=null,auction=null){
   // Recheck after mobile navigation before showing a sign-in dialog.
   if(matchMedia("(max-width: 768px)").matches){
     try {
       const verified=await cliviaVerifiedGroupUser();
       if(verified){
         closeCliviaLoginPopup();
+        if(groupId && auction) return openSharedCliviaGroupAuction(groupId,auction);
         if(groupId) return openSelectedCliviaGroup(groupId);
         return openMyCliviaGroups();
       }
@@ -14439,7 +14495,7 @@ async function cliviaGroupSignIn(groupId=null){
   }
   window.cliviaResumeSellerLoadAfterSignIn=false;
   document.getElementById("bidderLoginBox")?.removeAttribute("data-seller-login-pending");
-  window.cliviaResumeGroupAfterSignIn={groupId};
+  window.cliviaResumeGroupAfterSignIn={groupId,auction};
   auctionOriginalShowPage("register");
   await showRegisteredBidder();
   const msg=document.getElementById("bidderLoginMessage");
@@ -14482,6 +14538,40 @@ async function refreshCliviaGroupAuctionOverview(){
   }
 }
 
+async function openSharedCliviaGroupAuction(groupId,auction){
+  groupId=Number(groupId);
+  auction=Number(auction);
+  if(!Number.isSafeInteger(groupId)||groupId<1||!Number.isInteger(auction)||auction<1||auction>5)return;
+  const user=await cliviaVerifiedGroupUser();
+  if(!user){
+    await cliviaGroupSignIn(groupId,auction);
+    return;
+  }
+  if(!user.email_confirmed_at){alert("Please confirm your email to view this group auction.");return;}
+  const [group,membership]=await Promise.all([
+    cliviaSupabase.from("clivia_groups").select("id,group_name").eq("id",groupId)
+      .eq("president_user_id",user.id).maybeSingle(),
+    cliviaSupabase.from("clivia_group_members").select("status").eq("group_id",groupId)
+      .eq("member_user_id",user.id).maybeSingle()
+  ]);
+  if(group.data){
+    await openSelectedCliviaGroup(groupId);
+    if(Number(window.selectedCliviaGroupId)!==groupId)return;
+  }else{
+    if(group.error||membership.error){alert("Unable to verify group access. Please try again.");return;}
+    if(membership.data?.status!=="APPROVED"){
+      const invite=new URL("/",location.origin);
+      invite.searchParams.set("joinGroup",String(groupId));
+      location.assign(invite.href);
+      return;
+    }
+    restoreNormalCliviaBranding();
+    document.getElementById("siteBrandName").textContent="CLIVIA GROUP AUCTION";
+    window.selectedCliviaGroupId=groupId;
+    window.selectedCliviaGroupName="";
+  }
+  return openGroupAuctionDisplay(auction,true);
+}
 async function openSelectedCliviaGroup(groupId, groupName){
   let user;
   try { user=await cliviaVerifiedGroupUser(); }
@@ -14536,6 +14626,8 @@ const management = document.getElementById("cliviaGroupManagement");
 const title = document.getElementById("cliviaGroupManagementTitle");
 
 if(registration) registration.style.display = "none";
+document.getElementById("cliviaGroupPresidentDashboard").hidden=false;
+  document.getElementById("cliviaRegistrationFeesAndRules").hidden=true;
 
 if(management){
   management.style.display = "block";
@@ -15453,6 +15545,8 @@ function openCliviaGroupRegistration(){
   document.getElementById("sellerLoadGrid").style.display="none";
   document.getElementById("groupAuctionPanel").style.display="block";
   document.getElementById("groupPresidentRegistration").style.display="block";
+  document.getElementById("cliviaGroupPresidentDashboard").hidden=true;
+  document.getElementById("cliviaRegistrationFeesAndRules").hidden=false;
   document.getElementById("cliviaGroupManagement").style.display="none";
   document.getElementById("cliviaCarryForwardFooter").style.display="none";
   document.getElementById("siteBrandName").textContent="CLIVIA GROUP AUCTIONS";
@@ -15855,7 +15949,8 @@ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
   window.cliviaResumeGroupAfterSignIn=null;
   closeCliviaLoginPopup();
   auctionOriginalShowPage("sellerLoad");
-  if(pending.groupId) await openSelectedCliviaGroup(pending.groupId);
+  if(pending.auction) await openSharedCliviaGroupAuction(pending.groupId,pending.auction);
+  else if(pending.groupId) await openSelectedCliviaGroup(pending.groupId);
   else { document.getElementById("myCliviaGroupsDropdown")?.remove(); await openMyCliviaGroups(); }
   return;
 }
@@ -15935,7 +16030,8 @@ if(window.cliviaResumeGroupAfterSignIn){
   const pending=window.cliviaResumeGroupAfterSignIn;
   window.cliviaResumeGroupAfterSignIn=null;
   auctionOriginalShowPage("sellerLoad");
-  if(pending.groupId) await openSelectedCliviaGroup(pending.groupId);
+  if(pending.auction) await openSharedCliviaGroupAuction(pending.groupId,pending.auction);
+  else if(pending.groupId) await openSelectedCliviaGroup(pending.groupId);
   else { document.getElementById("myCliviaGroupsDropdown")?.remove(); await openMyCliviaGroups(); }
   return;
 }
@@ -19889,12 +19985,9 @@ const AUCTION_ROUTE_MAP = Object.freeze({
     const id=params.get("group");
     const auction=params.get("groupAuction");
     auctionOriginalShowPage("sellerLoad");
-    if(id) void openSelectedCliviaGroup(id).then(()=>{
-      const management=document.getElementById("cliviaGroupManagement");
-      if(/^[1-5]$/.test(auction||"") && Number(window.selectedCliviaGroupId)===Number(id) && management?.style.display==="block"){
-        return openGroupAuctionDisplay(Number(auction),true);
-      }
-    }).catch(console.error);
+    if(id && /^[1-5]$/.test(auction||""))void openSharedCliviaGroupAuction(id,auction)
+      .catch(()=>alert("Unable to open this group auction. Please try again."));
+    else if(id)void openSelectedCliviaGroup(id).catch(console.error);
     else void openMyCliviaGroups();
   },
   chats: () => showPage("cliviaChat"),
