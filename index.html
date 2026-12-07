@@ -7913,7 +7913,7 @@ nav #navLive.active:hover {
     const save=document.createElement("button");
     save.type="submit";
     save.textContent="SAVE DATE";
-    save.style.cssText="width:100%;font-size:10px;margin:4px 0;";
+    save.style.cssText="width:100%;font-size:9px !important;margin:4px 0;";
     schedule.append(starts,save);
     schedule.addEventListener("submit",async event=>{
       event.preventDefault();
@@ -7936,7 +7936,7 @@ nav #navLive.active:hover {
     loadButton.textContent = "LOAD LOTS";
     loadButton.style.cssText =
       "width:100%;padding:5px;background:#ffd700;color:#000;" +
-      "border:0;border-radius:5px;font-size:10px;font-weight:bold;cursor:pointer;";
+      "border:0;border-radius:5px;font-size:9px !important;font-weight:bold;cursor:pointer;";
 
    // Use the real responsive auction renderer. Do not show temporary fake
    // LOAD HERE cards: they can mislead members and overflow narrow phones.
@@ -7961,7 +7961,7 @@ viewButton.style.cssText =
   "color:#000000 !important;" +
   "border:1px solid #9cff57 !important;" +
   "border-radius:5px !important;" +
-  "font-size:9px !important;" +
+  "font-size:8px !important;" +
   "font-weight:800 !important;" +
   "white-space:nowrap !important;" +
   "cursor:pointer !important;";
