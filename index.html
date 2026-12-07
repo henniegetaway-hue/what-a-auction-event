@@ -3524,6 +3524,11 @@ body:not(.showRegistration) #pageRegister {
       .creatorPublicLotBid input, .creatorPublicLotBid input:disabled { width:100%; min-width:0; box-sizing:border-box; padding:5px; background:#fff; color:#000; border:1px solid #35482b; border-radius:5px; opacity:1; }
       .creatorPublicLotBid input::placeholder { color:#000; opacity:1; }
       .creatorPublicLotBid button { border:0; border-radius:6px; padding:5px 8px; font:inherit; font-weight:700; background:#294627; color:#fff; }
+      .creatorPublicLotBid button { cursor:pointer; }
+      .creatorPublicLotBid button:hover, .creatorPublicLotBid button:focus-visible { filter:brightness(1.15); outline:2px solid #244024; outline-offset:1px; }
+      .creatorBidFeedback { padding:7px; border-radius:4px; background:#fff; color:#161616; line-height:1.4; }
+      .creatorBidFeedback a { display:block; color:#164c86; margin-top:4px; }
+      .creatorBidFeedback[hidden], .creatorBidFeedback a[hidden] { display:none; }
       .creatorBidActions button:first-child { background:#ffab27; color:#191600; }
       .creatorPublicLotStats { padding:7px 8px; border:1px solid #405c3f; border-radius:5px; background:#112518; font-size:12px; font-weight:bold; }
       .creatorPublicLotShare { display:flex; justify-content:center; gap:7px; margin-top:12px; }
@@ -24484,6 +24489,101 @@ async function showPublicEventFromLink(auctionId, lotNumber) {
   renderCreatorAuctionPreview(event,lotNumber,false);
 }
 
+ async function groupBidderSessions(){
+  const [clivia,auction]=await Promise.all([cliviaSupabase.auth.getSession(),auctionSupabase.auth.getSession()]);
+  if(clivia.error||auction.error)throw new Error('Unable to read sign-in status');
+  return {bidderToken:clivia.data?.session?.access_token,auctionToken:auction.data?.session?.access_token};
+ }
+ async function groupBidderRegistrationStatus(){
+  const {bidderToken,auctionToken}=await groupBidderSessions();
+  if(!bidderToken)return 'REGISTER';
+  if(!auctionToken)return 'AUCTION_SIGN_IN';
+  const response=await fetch(SUPABASE_URL+'/functions/v1/group-bidder-eligibility',{
+   method:'POST',
+   headers:{
+    apikey:SUPABASE_PUBLISHABLE_KEY,
+    Authorization:'Bearer '+auctionToken,
+    'x-clivia-session':bidderToken
+   }
+  });
+  const result=await response.json();
+  if(!response.ok&&result?.status!=='AUCTION_SIGN_IN')throw new Error('Eligibility check unavailable');
+  return result.status;
+ }
+
+function attachCreatorBidAccess(strip,lot,isDraft){
+  const feedback=document.createElement("div");
+  feedback.hidden=true;
+  feedback.className="creatorBidFeedback";
+  feedback.setAttribute("role","status");
+  const message=document.createElement("span");
+  const action=document.createElement("a");
+  action.hidden=true;
+  feedback.append(message,action);
+  strip.append(feedback);
+  const controls=[...strip.querySelectorAll("button")];
+  let checking=false;
+  for(const control of controls){
+    control.addEventListener("click",async()=>{
+      if(checking)return;
+      checking=true;
+      feedback.hidden=false;
+      action.hidden=true;
+      message.textContent="Checking bidder access…";
+      try{
+        if(isDraft){
+          message.textContent="This auction is still a draft.";
+          return;
+        }
+        const status=await groupBidderRegistrationStatus();
+        if(status==="REGISTER" || status==="AUCTION_SIGN_IN"){
+          message.textContent=status==="REGISTER"
+            ? "Register before bidding. Bidding capacity up to R2,000 in total is free."
+            : "Sign in with your registered bidder email.";
+          action.href="?page=register";
+          action.textContent="Register or sign in";
+          action.hidden=false;
+          return;
+        }
+        const blocked={
+          CONFIRM_EMAIL:"Confirm your registered email before bidding.",
+          ACCOUNT_MISMATCH:"Sign in with the same email on both accounts.",
+          PAYMENT_HOLD:"Your account has a payment hold. Open My Account for details.",
+          BANK_OWNERSHIP_REQUIRED:"Confirm ownership of your registered bank account in My Account."
+        };
+        if(blocked[status]){
+          message.textContent=blocked[status];
+          return;
+        }
+        if(status!=="CAPACITY_REACHED" && status!=="ELIGIBLE_FOR_REVIEW"){
+          message.textContent="Bidder access could not be verified. No bid was placed.";
+          return;
+        }
+        const max=control===controls.at(-1);
+        const input=strip.querySelector("input");
+        const amount=max?input.valueAsNumber:Number(lot.startingBid);
+        if(status!=="CAPACITY_REACHED" && max && (!Number.isFinite(amount)||amount<=0)){
+          message.textContent="Enter your max bid first.";
+          input.focus();
+          return;
+        }
+        const {data,error}=await cliviaSupabase.rpc("clivia_my_remaining_capacity_zar");
+        if(status==="CAPACITY_REACHED" || (!error && data!=null && Number.isFinite(amount) && amount>Number(data))){
+          message.textContent="This amount exceeds your available bidding capacity. Increase your capacity in My Account. Bidding capacity up to R2,000 in total is free.";
+        }else if(error || data==null){
+          message.textContent="Your remaining capacity could not be verified. No bid was placed.";
+        }else{
+          message.textContent="Your bidder checks passed. This creator auction is not yet accepting bids.";
+        }
+      }catch{
+        message.textContent="Bidder access could not be checked. No bid was placed.";
+      }finally{
+        checking=false;
+      }
+    });
+  }
+}
+
 function renderCreatorAuctionPreview(event,lotNumber,isDraft){
   const name=document.getElementById("publicEventName");
   const message=document.getElementById("publicEventMessage");
@@ -24553,9 +24653,9 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
     if(photos.childElementCount)card.append(photos);
     const bid=document.createElement("fieldset");
     bid.className="creatorPublicLotBid";
-    bid.disabled=true;
-    bid.setAttribute("aria-label","Bidding is unavailable for creator auctions");
+    bid.setAttribute("aria-label","Check bidding access");
     bid.innerHTML='<div class="creatorBidActions"><button type="button">Bid</button><button type="button">Pre-bid</button></div><div class="creatorMaxBidRow"><label for="creatorMaxBid'+index+'">Max bid</label><input id="creatorMaxBid'+index+'" type="number" placeholder="R MAX"><button type="button">Set</button></div>';
+    attachCreatorBidAccess(bid,lot,isDraft);
     card.append(bid);
     const details=document.createElement("div");
     details.className="creatorPublicLotDetails";
@@ -25443,27 +25543,6 @@ window.openWhatGroupPage=function(groupId=null){
    .eq('group_id',groupId).eq('auction_id',auctionId).order('created_at').order('id');
   if(error)throw error;
   return data||[];
- }
- async function groupBidderSessions(){
-  const [clivia,auction]=await Promise.all([cliviaSupabase.auth.getSession(),auctionSupabase.auth.getSession()]);
-  if(clivia.error||auction.error)throw new Error('Unable to read sign-in status');
-  return {bidderToken:clivia.data?.session?.access_token,auctionToken:auction.data?.session?.access_token};
- }
- async function groupBidderRegistrationStatus(){
-  const {bidderToken,auctionToken}=await groupBidderSessions();
-  if(!bidderToken)return 'REGISTER';
-  if(!auctionToken)return 'AUCTION_SIGN_IN';
-  const response=await fetch(SUPABASE_URL+'/functions/v1/group-bidder-eligibility',{
-   method:'POST',
-   headers:{
-    apikey:SUPABASE_PUBLISHABLE_KEY,
-    Authorization:'Bearer '+auctionToken,
-    'x-clivia-session':bidderToken
-   }
-  });
-  const result=await response.json();
-  if(!response.ok&&result?.status!=='AUCTION_SIGN_IN')throw new Error('Eligibility check unavailable');
-  return result.status;
  }
  function addGroupBidAccessPrompt(strip,controls,enterBid=null,maxControl=null){
   const feedback=document.createElement('div');
