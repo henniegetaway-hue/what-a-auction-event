@@ -7386,6 +7386,8 @@ nav #navLive.active:hover {
             border-radius:8px;
             padding:15px;
             margin-top:0px;">
+  <button type="button" onclick="openMyCliviaGroups()" style="background:#fff;color:#000;border-radius:5px;padding:5px 8px;margin:0 0 8px;">EDIT EXISTING GROUP</button>
+
 
   <h3>REGISTER YOUR CLIVIA GROUP</h3>
 
@@ -7677,7 +7679,27 @@ nav #navLive.active:hover {
 
   <p style="margin:7px 0;font-size:clamp(10px,2vw,12px);white-space:nowrap;overflow-x:auto;"><strong>Group President Management</strong> &middot; Manage your registered Clivia Auction Group here.</p>
 
-  <div id="cliviaGroupManagementContent">
+  <details style="margin:8px 0;">
+  <summary style="cursor:pointer;font-weight:bold;">Edit Group Info</summary>
+  <form id="cliviaExistingGroupInfoForm" style="display:grid;gap:6px;margin:8px 0;">
+    <label>Group name <input name="groupName" type="text" maxlength="120" required></label>
+    <label>Auction access <select name="auctionAccess">
+      <option value="PRIVATE">Private — approved members</option>
+      <option value="PUBLIC">Public — registered bidders</option>
+    </select></label>
+    <button type="submit" style="justify-self:start;background:#fff;color:#000;padding:4px 8px;border-radius:5px;">SAVE GROUP INFO</button>
+    <span role="status"></span>
+  </form>
+</details>
+
+<form id="cliviaExistingGroupLogoForm" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;">
+  <label for="cliviaExistingGroupLogoFile"><strong>Group Logo</strong></label>
+  <input id="cliviaExistingGroupLogoFile" type="file" accept="image/png,image/jpeg,image/webp" required style="width:auto;max-width:100%;min-width:0;">
+  <button type="submit" style="background:#fff;color:#000;padding:4px 8px;border-radius:5px;">SAVE LOGO</button>
+  <span role="status"></span>
+</form>
+
+<div id="cliviaGroupManagementContent">
 
 <!-- FIVE GROUP AUCTION PREVIEW BLOCKS -->
 <div id="cliviaGroupAuctionPreviews"
@@ -14310,7 +14332,7 @@ async function openSelectedCliviaGroup(groupId, groupName){
   const { data: group, error } =
     await cliviaSupabase
       .from("clivia_groups")
-      .select("id, group_name")
+      .select("id, group_name, logo_url, auction_access")
       .eq("id", groupId)
       .eq("president_user_id", authData.user.id)
       .maybeSingle();
@@ -14358,6 +14380,9 @@ if(registration) registration.style.display = "none";
 if(management){
   management.style.display = "block";
 }
+
+bindExistingCliviaGroupLogo(group);
+bindExistingCliviaGroupInfo(group);
 
 if(title){
   title.textContent = "🌸 " + group.group_name;
@@ -14407,6 +14432,94 @@ if(myGroupsBtn){
 }          
 } 
   
+function bindExistingCliviaGroupInfo(group){
+  const form=document.getElementById("cliviaExistingGroupInfoForm");
+  const name=form.elements.namedItem("groupName");
+  const access=form.elements.namedItem("auctionAccess");
+  const save=form.querySelector("button");
+  const status=form.querySelector("[role=status]");
+  name.value=group.group_name;
+  access.value=group.auction_access;
+  save.disabled=false;
+  status.textContent="";
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const nextName=name.value.trim();
+    const nextAccess=access.value;
+    const isCurrent=()=>String(window.selectedCliviaGroupId)===String(group.id);
+    if(save.disabled||!isCurrent())return;
+    if(!nextName||!["PUBLIC","PRIVATE"].includes(nextAccess)){
+      status.textContent="Enter a group name and choose its auction access.";
+      return;
+    }
+    if(nextAccess!==group.auction_access && !confirm("Change auction access to "+nextAccess.toLowerCase()+"?"))return;
+    save.disabled=true;
+    status.textContent="Saving group information…";
+    try{
+      const {data,error}=await cliviaSupabase.from("clivia_groups")
+        .update({group_name:nextName,auction_access:nextAccess})
+        .eq("id",group.id).eq("group_name",group.group_name).eq("auction_access",group.auction_access)
+        .select("id").maybeSingle();
+      if(error)throw error;
+      if(!data)throw new Error("The group changed. Open it again before saving.");
+      if(!isCurrent())return;
+      await openSelectedCliviaGroup(group.id);
+      if(isCurrent())status.textContent="Group information saved.";
+    }catch(error){
+      if(isCurrent())status.textContent=error.message || "Could not save group information.";
+    }finally{
+      if(isCurrent())save.disabled=false;
+    }
+  };
+}
+
+function bindExistingCliviaGroupLogo(group){
+  const form=document.getElementById("cliviaExistingGroupLogoForm");
+  const input=document.getElementById("cliviaExistingGroupLogoFile");
+  const status=form.querySelector("[role=status]");
+  const save=form.querySelector("button");
+  const siteLogo=document.getElementById("siteLogo");
+  if(group.logo_url){
+    siteLogo.src=group.logo_url;
+    siteLogo.alt=group.group_name+" logo";
+  }
+  input.value="";
+  status.textContent="";
+  save.disabled=false;
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const file=input.files?.[0];
+    const extensions={"image/png":"png","image/jpeg":"jpg","image/webp":"webp"};
+    const ext=extensions[file?.type];
+    if(save.disabled)return;
+    if(!ext || file.size>2*1024*1024){
+      status.textContent="Choose a PNG, JPG or WebP logo up to 2 MB.";
+      return;
+    }
+    const isCurrent=()=>String(window.selectedCliviaGroupId)===String(group.id);
+    if(!isCurrent())return;
+    save.disabled=true;
+    status.textContent="Saving logo…";
+    try{
+      const path=group.id+"/logo-"+crypto.randomUUID()+"."+ext;
+      const logos=cliviaSupabase.storage.from("clivia-group-logos");
+      const {error:uploadError}=await logos.upload(path,file,{contentType:file.type,upsert:false});
+      if(uploadError)throw uploadError;
+      const {error}=await cliviaSupabase.rpc("save_clivia_group_logo",{p_group_id:group.id,p_logo_path:path});
+      if(error)throw error;
+      if(!isCurrent())return;
+      siteLogo.src=logos.getPublicUrl(path).data.publicUrl;
+      siteLogo.alt=group.group_name+" logo";
+      input.value="";
+      status.textContent="Group logo saved.";
+    }catch(error){
+      if(isCurrent())status.textContent=error.message || "Could not save the group logo.";
+    }finally{
+      if(isCurrent())save.disabled=false;
+    }
+  };
+}
+
 async function openCliviaGroupChat(groupId, groupName){
 
   let panel = document.getElementById("cliviaPrivateGroupChat");
