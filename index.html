@@ -7861,7 +7861,7 @@ viewButton.style.cssText =
   "cursor:pointer !important;";
 
 viewButton.onclick = function() {
-  openGroupAuctionDisplay(auction);
+  openGroupAuctionDisplay(auction,true);
 };
 
 block.appendChild(viewButton);
@@ -10403,7 +10403,7 @@ async function publishGroupPlantFromEditor(){
     if(window.cliviaGroupEditContext===c){msg.textContent='Publish failed: '+(error?.message||'Connection error');btn.disabled=false;}
   }finally{delete btn.dataset.publishing;}
 }
-async function openGroupAuctionDisplay(auction){
+async function openGroupAuctionDisplay(auction,publishedOnly=false){
   const area=document.getElementById('cliviaGroupAuctionLoadingArea');
   if(!area){alert('Group Auction display is unavailable');return;}
   // Never erase the current display for an invalid or missing group selection.
@@ -10413,11 +10413,18 @@ async function openGroupAuctionDisplay(auction){
      !Number.isSafeInteger(auctionNumber)||auctionNumber<1||auctionNumber>5){
     alert('Select a valid group and auction (1–5) before loading plants.');return;
   }
+  const url=new URL(location.href);
+  if(url.searchParams.get("page")==="clivia-group" && Number(url.searchParams.get("group"))===selectedGroup){
+    if(publishedOnly)url.searchParams.set("groupAuction",String(auctionNumber));
+    else url.searchParams.delete("groupAuction");
+    history.replaceState(history.state,"",url);
+  }
   area.style.display='block';area.replaceChildren();
-  const title=document.createElement('h2');title.textContent='GROUP AUCTION '+auctionNumber+' — PLANTS AND PRE-BIDS';area.appendChild(title);
+  const title=document.createElement('h2');title.textContent='GROUP AUCTION '+auctionNumber+(publishedOnly?' — PUBLISHED PLANTS':' — LOAD AND MANAGE PLANTS');area.appendChild(title);
   title.style.cssText='overflow-wrap:anywhere;font-size:clamp(16px,4vw,24px)';
   // min(100%,180px) prevents a fixed minimum column from overflowing a narrow phone.
   const grid=document.createElement('div');grid.id='groupAuctionLotGrid';grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;min-width:0;max-width:100%';area.appendChild(grid);
+  grid.dataset.publishedOnly=String(publishedOnly);
   await refreshGroupAuctionCards(auction,grid);
   if(area.contains(grid) && Number(grid.dataset.groupAuctionNumber)===Number(auction) &&
      Number(grid.dataset.groupAuctionGroupId)===Number(window.selectedCliviaGroupId))
@@ -10438,9 +10445,16 @@ async function refreshGroupAuctionCards(auction,providedGrid){
   grid.dataset.groupRefreshToken=String(refreshToken);
   const isCurrent=()=>grid.dataset.groupRefreshToken===String(refreshToken) && Number(window.selectedCliviaGroupId)===groupId;
   grid.textContent='Loading Group Auction plants...';
-  const {data:lots,error}=await cliviaSupabase.from('clivia_group_lots').select('*').eq('group_id',groupId).eq('auction_number',auction).order('lot_position');
+  const publishedOnly=grid.dataset.publishedOnly==="true";
+  let query=cliviaSupabase.from('clivia_group_lots').select('*').eq('group_id',groupId).eq('auction_number',auction);
+  if(publishedOnly)query=query.in('status',['PREBID','LIVE','CLOSED']);
+  const {data:lots,error}=await query.order('lot_position');
   if(!isCurrent())return;
   if(error){grid.textContent='Unable to display Group Auction plants: '+error.message;return;}
+  if(publishedOnly && !lots?.length){
+    grid.textContent="No plants have been published for this auction yet.";
+    return;
+  }
   grid.textContent='Checking group permissions...';
   // UI eligibility is advisory; the database RPC enforces every bid rule.
   const {data:groupAuth,error:groupAuthError}=await cliviaSupabase.auth.getUser();
@@ -10490,7 +10504,9 @@ async function refreshGroupAuctionCards(auction,providedGrid){
   const byPosition=new Map((lots||[]).map(l=>[Number(l.lot_position),l]));
   for(let position=1;position<=24;position++){
     if(!isCurrent())return;
-    const lot=byPosition.get(position),card=document.createElement('div');
+    const lot=byPosition.get(position);
+    if(publishedOnly&&!lot)continue;
+    const card=document.createElement('div');
     card.style.cssText='background:#111;color:#fff;border:1px solid #ffd700;border-radius:9px;padding:10px;min-height:120px;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere';
     const label=document.createElement('strong');label.textContent='PLANT SPACE '+position;card.appendChild(label);
     if(!lot){
@@ -19533,9 +19549,16 @@ const AUCTION_ROUTE_MAP = Object.freeze({
   "clivia-load": () => openNormalCliviaLoading(),
   "clivia-group-register": () => openCliviaGroupRegistration(),
   "clivia-group": () => {
-    const id=new URLSearchParams(location.search).get("group");
+    const params=new URLSearchParams(location.search);
+    const id=params.get("group");
+    const auction=params.get("groupAuction");
     auctionOriginalShowPage("sellerLoad");
-    if(id) void openSelectedCliviaGroup(id);
+    if(id) void openSelectedCliviaGroup(id).then(()=>{
+      const management=document.getElementById("cliviaGroupManagement");
+      if(/^[1-5]$/.test(auction||"") && Number(window.selectedCliviaGroupId)===Number(id) && management?.style.display==="block"){
+        return openGroupAuctionDisplay(Number(auction),true);
+      }
+    }).catch(console.error);
     else void openMyCliviaGroups();
   },
   chats: () => showPage("cliviaChat"),
@@ -26495,6 +26518,8 @@ document.addEventListener('DOMContentLoaded',function(){
     if(page==="clivia-group" && /^[1-9][0-9]*$/.test(group||"")){
       url.searchParams.set("page",page);
       url.searchParams.set("group",group);
+      const auction=current.searchParams.get("groupAuction");
+      if(/^[1-5]$/.test(auction||""))url.searchParams.set("groupAuction",auction);
     }else{
       url.searchParams.set("page",page==="clivia-group-register"?page:"clivia-load");
     }
