@@ -7721,9 +7721,15 @@ nav #navLive.active:hover {
             margin-top:15px;
             background:#101b12;">
 
-  <h2 id="cliviaGroupManagementTitle">
-    👥 MY GROUP
-  </h2>
+  <div class="cliviaGroupManagementHeader">
+    <h2 id="cliviaGroupManagementTitle">👥 MY GROUP</h2>
+  </div>
+  <style>
+    .cliviaGroupManagementHeader { display:flex; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:8px; }
+    #cliviaGroupManagementTitle { min-width:0; margin:0; font-size:clamp(14px,3vw,20px); overflow-wrap:anywhere; }
+    #openCliviaGroupChatBtn { flex:0 1 auto; min-width:0; width:auto; max-width:58%; margin:0; padding:8px 12px; background:#fff; color:#000; border:1px solid #fff; border-radius:7px; font-size:12px; line-height:1.25; font-weight:700; white-space:normal; overflow-wrap:anywhere; cursor:pointer; }
+    #openCliviaGroupChatBtn:focus-visible { outline:2px solid #d4ff70; outline-offset:2px; }
+  </style>
 
   <p>Group President Management</p>
 
@@ -14245,17 +14251,12 @@ if(!groupChatButton){
   groupChatButton = document.createElement("button");
   groupChatButton.id = "openCliviaGroupChatBtn";
   groupChatButton.type = "button";
-  groupChatButton.className = "goldBtn";
 
   title?.insertAdjacentElement("afterend", groupChatButton);
 }
 
 groupChatButton.textContent =
   "💬 OPEN " + group.group_name + " CHAT";
-
-groupChatButton.style.cssText =
-  "display:block;width:100%;max-width:400px;" +
-  "margin:12px auto;padding:14px;";
 
 groupChatButton.onclick = function(){
   openCliviaGroupChat(group.id, group.group_name);
