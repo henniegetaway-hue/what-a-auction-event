@@ -8782,6 +8782,9 @@ justify-content:stretch;
 
 </section>
 <!-- END SELLER PLANT LOADING PAGE -->
+<section id="pageCliviaGroupAuction" class="page hidden">
+  <div id="cliviaGroupAuctionFullArea" class="panel" style="box-sizing:border-box;width:calc(100% - 24px);max-width:1500px;margin:16px auto;"></div>
+</section>
 
 </div>
 <div id="bankVerificationPopup"
@@ -10415,7 +10418,11 @@ async function publishGroupPlantFromEditor(){
   }finally{delete btn.dataset.publishing;}
 }
 async function openGroupAuctionDisplay(auction,publishedOnly=false){
-  const area=document.getElementById('cliviaGroupAuctionLoadingArea');
+  const managementArea=document.getElementById("cliviaGroupAuctionLoadingArea");
+  const fullArea=document.getElementById("cliviaGroupAuctionFullArea");
+  const fullPage=document.getElementById("pageCliviaGroupAuction");
+  const sellerPage=document.getElementById("pageSellerLoad");
+  const area=publishedOnly?fullArea:managementArea;
   if(!area){alert('Group Auction display is unavailable');return;}
   // Never erase the current display for an invalid or missing group selection.
   const selectedGroup=Number(window.selectedCliviaGroupId);
@@ -10430,7 +10437,24 @@ async function openGroupAuctionDisplay(auction,publishedOnly=false){
     else url.searchParams.delete("groupAuction");
     history.replaceState(history.state,"",url);
   }
-  area.style.display='block';area.replaceChildren();
+  document.getElementById("groupAuctionLotGrid")?.remove();
+  area.style.display="block";
+  area.replaceChildren();
+  if(publishedOnly){
+    document.querySelectorAll(".page").forEach(page=>page.classList.add("hidden"));
+    fullPage.classList.remove("hidden");
+    const back=document.createElement("a");
+    back.textContent="BACK TO GROUP AUCTIONS";
+    back.href="?page=clivia-group&group="+encodeURIComponent(selectedGroup);
+    back.style.cssText="float:right;background:white;color:black;border-radius:5px;padding:6px 9px;font-size:11px;text-decoration:none;font-weight:bold;";
+    area.append(back);
+    const group=document.createElement("p");
+    group.textContent=document.getElementById("cliviaGroupManagementTitle")?.textContent.trim() || "Clivia Group Auctions";
+    area.append(group);
+  }else if(!fullPage.classList.contains("hidden")){
+    fullPage.classList.add("hidden");
+    sellerPage.classList.remove("hidden");
+  }
   const title=document.createElement('h2');title.textContent='GROUP AUCTION '+auctionNumber+(publishedOnly?' — PUBLISHED PLANTS':' — LOAD AND MANAGE PLANTS');area.appendChild(title);
   title.style.cssText='overflow-wrap:anywhere;font-size:clamp(16px,4vw,24px)';
   // min(100%,180px) prevents a fixed minimum column from overflowing a narrow phone.
@@ -10439,7 +10463,8 @@ async function openGroupAuctionDisplay(auction,publishedOnly=false){
   await refreshGroupAuctionCards(auction,grid);
   if(area.contains(grid) && Number(grid.dataset.groupAuctionNumber)===Number(auction) &&
      Number(grid.dataset.groupAuctionGroupId)===Number(window.selectedCliviaGroupId))
-    area.scrollIntoView({behavior:'smooth',block:'start'});
+    if(publishedOnly)window.scrollTo(0,0);
+    else area.scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function refreshGroupAuctionCards(auction,providedGrid){
   const groupId=Number(window.selectedCliviaGroupId),grid=providedGrid||document.getElementById('groupAuctionLotGrid');
