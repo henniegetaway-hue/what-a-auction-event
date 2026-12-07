@@ -7554,9 +7554,6 @@ nav #navLive.active:hover {
     👑 GROUP PRESIDENT DASHBOARD
   </h3>
 
-  <p style="text-align:center;">
-    Manage your Clivia Group Auctions
-  </p>
 
   <div class="creatorIconActions">
 
@@ -7568,7 +7565,7 @@ nav #navLive.active:hover {
         class="creatorRoundBtn"
         onclick="openCliviaGroupMembers()">
   <span class="creatorCircle">👥</span>
-  <span class="creatorIconLabel">MEMBERS & INVITATIONS</span>
+  <span class="creatorIconLabel" title="MEMBERS &amp; INVITATIONS">Members</span>
 </button>
 
   <button type="button" class="creatorRoundBtn"
@@ -7582,42 +7579,42 @@ nav #navLive.active:hover {
     <circle cx="16" cy="11" r="1.2" fill="white"/>
   </svg>
 </span>
-    <span class="creatorIconLabel">OPEN CLIVIA CHATS</span>
+    <span class="creatorIconLabel" title="OPEN CLIVIA CHATS">Chats</span>
   </button>
 
   <div class="creatorRoundBtn">
     <span class="creatorCircle">🌸</span>
-    <span>APPROVE PLANT LISTINGS</span>
+    <span class="creatorIconLabel" title="APPROVE PLANT LISTINGS">Listings</span>
   </div>
 
   <div class="creatorRoundBtn">
     <span class="creatorCircle">🚫</span>
-    <span>BLOCK / REMOVE MEMBERS</span>
+    <span class="creatorIconLabel" title="BLOCK / REMOVE MEMBERS">Block members</span>
   </div>
 
   <div class="creatorRoundBtn">
     <span class="creatorCircle">🌍</span>
-    <span>INTERNATIONAL BIDDING</span>
+    <span class="creatorIconLabel" title="INTERNATIONAL BIDDING">International</span>
   </div>
 
   <div class="creatorRoundBtn">
     <span class="creatorCircle">📅</span>
-    <span>AUCTION DATES</span>
+    <span class="creatorIconLabel" title="AUCTION DATES">Dates</span>
   </div>
 
   <div class="creatorRoundBtn">
     <span class="creatorCircle">🔒</span>
-    <span>PRIVATE / PUBLIC AUCTION</span>
+    <span class="creatorIconLabel" title="PRIVATE / PUBLIC AUCTION">Access</span>
   </div>
 
   <div class="creatorRoundBtn">
     <span class="creatorCircle">📤</span>
-    <span>SHARE GROUP AUCTION</span>
+    <span class="creatorIconLabel" title="SHARE GROUP AUCTION">Share</span>
   </div>
 
   <div class="creatorRoundBtn">
     <span class="creatorCircle">💳</span>
-    <span>GROUP SUBSCRIPTION</span>
+    <span class="creatorIconLabel" title="GROUP SUBSCRIPTION">Subscription</span>
   </div>
 
 </div>
@@ -7649,7 +7646,16 @@ nav #navLive.active:hover {
 #cliviaGroupPresidentDashboard > p { margin:5px 0; text-align:center; font-size:12px !important; line-height:1.35; }
 #cliviaGroupPresidentDashboard .creatorCircle svg { width:15px; height:15px; }
 #cliviaGroupPresidentDashboard .creatorRoundBtn { text-transform:none; overflow-wrap:anywhere; }
-@media (max-width:600px) {
+#cliviaGroupPresidentDashboard { container-type:inline-size; }
+#cliviaGroupPresidentDashboard > h3 { font-size:13px; }
+#cliviaGroupPresidentDashboard .creatorIconActions { grid-template-columns:repeat(9,minmax(0,1fr)); gap:2px; }
+#cliviaGroupPresidentDashboard .creatorIconLabel { font-size:10px; line-height:1.15; }
+#cliviaGroupPresidentDashboard .creatorRoundBtn { min-height:38px; }
+@container (max-width:500px) {
+  #cliviaGroupPresidentDashboard .creatorIconActions { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  #cliviaGroupPresidentDashboard .creatorRoundBtn { min-height:44px; }
+}
+@container (max-width:300px) {
   #cliviaGroupPresidentDashboard .creatorIconActions { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 </style>
@@ -10681,7 +10687,16 @@ async function openGroupPlantLoading(auctionNumber, lotPosition){
       <div><label>Year First Flowered</label><input id="groupPlantFirstFlowered" type="number" min="1900" max="2100"></div>
       </div>
       <label>Plant Description</label><textarea id="groupPlantDescription" maxlength="2000" rows="4"></textarea>
-      <label>Starting Bid (R) *</label><input id="groupPlantStartingBid" type="number" min="0" step="1" required>
+      <label for="groupPlantStartingBid">Starting Bid (R) *</label>
+      <input id="groupPlantStartingBid" type="number" min="0" step="1" required>
+      <div role="group" aria-label="Starting bid options" style="display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 9px;">
+        <button type="button" class="goldBtn" style="width:auto;margin:0;padding:6px 9px;" onclick="const field=document.getElementById('groupPlantStartingBid');if(!field.disabled){field.value='300';field.dispatchEvent(new Event('input',{bubbles:true}));}">R 300</button>
+        <button type="button" class="goldBtn" style="width:auto;margin:0;padding:6px 9px;" onclick="const field=document.getElementById('groupPlantStartingBid');if(!field.disabled){field.value='400';field.dispatchEvent(new Event('input',{bubbles:true}));}">R 400</button>
+        <button type="button" class="goldBtn" style="width:auto;margin:0;padding:6px 9px;" onclick="const field=document.getElementById('groupPlantStartingBid');if(!field.disabled){field.value='500';field.dispatchEvent(new Event('input',{bubbles:true}));}">R 500</button>
+        <button type="button" class="goldBtn" style="width:auto;margin:0;padding:6px 9px;" onclick="const field=document.getElementById('groupPlantStartingBid');if(!field.disabled){field.value='600';field.dispatchEvent(new Event('input',{bubbles:true}));}">R 600</button>
+        <button type="button" class="goldBtn" style="width:auto;margin:0;padding:6px 9px;" onclick="const field=document.getElementById('groupPlantStartingBid');if(!field.disabled){field.value='800';field.dispatchEvent(new Event('input',{bubbles:true}));}">R 800</button>
+        <button type="button" class="goldBtn" style="width:auto;margin:0;padding:6px 9px;" onclick="const field=document.getElementById('groupPlantStartingBid');if(!field.disabled){field.value='1000';field.dispatchEvent(new Event('input',{bubbles:true}));}">R 1 000</button>
+      </div>
       <label>Flower Photo (JPG, PNG, WebP; max 5 MB)</label><input id="groupPlantFlowerPhoto" type="file" accept="image/jpeg,image/png,image/webp">
       <label>Plant Photo (JPG, PNG, WebP; max 5 MB)</label><input id="groupPlantWholePhoto" type="file" accept="image/jpeg,image/png,image/webp">
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0">
@@ -10842,9 +10857,9 @@ async function saveGroupPlantFromEditor(event){
     }
     document.getElementById('cliviaGroupPlantForm').dataset.unsavedChanges='false';
     document.getElementById("groupPlantPublishButton").disabled=false;
+    const editor=document.getElementById("cliviaGroupPlantEditor");
+    if(editor)editor.style.display="none";
     refreshGroupAuctionCards(c.number);
-    // Keep the editor open so the seller can publish the newly saved lot.
-    // Closing here hid the publish button immediately after the first save.
   }catch(err){if(window.cliviaGroupEditContext===c)msg.textContent="Could not save: "+(err?.message||String(err));}
   finally{
     editorFields.forEach((field,index)=>{field.disabled=previouslyDisabled[index];});
