@@ -7379,31 +7379,6 @@ nav #navLive.active:hover {
   <div id="groupPresidentLeft">
   <h2>👥 CLIVIA GROUP AUCTIONS</h2>
 
-  <p>
-    Group Presidents can manage members, auction dates,
-    private or public auctions, international bidding,
-    group branding and subscriptions.
-  </p>
-
-  <p>
-  <strong>GROUP AUCTION FEE: R200 PER 30 DAYS</strong>
-</p>
-
-<p>
-  R200 is payable when the Group Auction is launched.
-  This covers the auction for 30 days from its launch date.
-</p>
-
-<p>
-  If the auction continues beyond the paid 30 days,
-  another R200 is payable for the next 30 days.
-</p>
-
-<p>
-  This is NOT a monthly subscription.
-  No separate activation fee applies.
-</p>
-
  <!-- GROUP PRESIDENT REGISTRATION -->
 <div id="groupPresidentRegistration"
      style="border:1px solid #9acd32;
@@ -7813,6 +7788,7 @@ nav #navLive.active:hover {
 
   for(let auction = 1; auction <= 5; auction++){
     const block = document.createElement("div");
+    block.dataset.cliviaAuction=String(auction);
 
     block.style.cssText =
       "flex:0 0 145px;background:#111;border:1px solid #ffd700;" +
@@ -7824,7 +7800,7 @@ nav #navLive.active:hover {
       "font-size:11px;text-align:center;font-weight:bold;margin-bottom:6px;";
     block.appendChild(heading);
 
-    prices.forEach(price => {
+    prices.forEach((price,rowIndex) => {
       const row = document.createElement("div");
       row.style.cssText =
         "display:flex;align-items:center;gap:3px;margin-bottom:3px;";
@@ -7837,6 +7813,7 @@ nav #navLive.active:hover {
 
       for(let lot = 0; lot < 4; lot++){
         const square = document.createElement("span");
+        square.dataset.lotPosition=String(rowIndex*4+lot+1);
         square.style.cssText =
           "width:17px;height:17px;border:1px solid #aaa;" +
           "border-radius:2px;background:#222;box-sizing:border-box;";
@@ -7847,10 +7824,39 @@ nav #navLive.active:hover {
     });
 
     const date = document.createElement("div");
+    date.className="cliviaGroupAuctionDate";
     date.textContent = "Date: To be set";
     date.style.cssText =
       "font-size:9px;text-align:center;margin:7px 0;";
     block.appendChild(date);
+    const schedule=document.createElement("form");
+    schedule.className="cliviaGroupScheduleForm";
+    schedule.hidden=true;
+    const starts=document.createElement("input");
+    starts.type="datetime-local";
+    starts.required=true;
+    starts.setAttribute("aria-label","Auction "+auction+" date and time (SAST)");
+    starts.style.cssText="width:100%;min-width:0;font-size:10px;";
+    const save=document.createElement("button");
+    save.type="submit";
+    save.textContent="SAVE DATE";
+    save.style.cssText="width:100%;font-size:10px;margin:4px 0;";
+    schedule.append(starts,save);
+    schedule.addEventListener("submit",async event=>{
+      event.preventDefault();
+      if(save.disabled || !starts.value)return;
+      const group=Number(window.selectedCliviaGroupId);
+      save.disabled=true;
+      try{
+        const {error}=await cliviaSupabase.rpc("clivia_set_group_auction_schedule",{
+          p_group:group,p_auction:auction,p_starts:starts.value+"+02:00"
+        });
+        if(error)throw error;
+        if(Number(window.selectedCliviaGroupId)===group)await refreshCliviaGroupAuctionOverview();
+      }catch(error){alert(error.message || "Could not save auction date.");}
+      finally{save.disabled=false;}
+    });
+    block.appendChild(schedule);
 
     const loadButton = document.createElement("button");
     loadButton.type = "button";
@@ -8027,6 +8033,33 @@ container.appendChild(block);
 
 </div>
 <!-- END RIGHT COLUMN -->
+
+<aside aria-label="Group auction information and fees" style="grid-column:1 / -1;min-width:0;">
+  <p>
+    Group Presidents can manage members, auction dates,
+    private or public auctions, international bidding,
+    group branding and subscriptions.
+  </p>
+
+  <p>
+  <strong>GROUP AUCTION FEE: R200 PER 30 DAYS</strong>
+</p>
+
+<p>
+  R200 is payable when the Group Auction is launched.
+  This covers the auction for 30 days from its launch date.
+</p>
+
+<p>
+  If the auction continues beyond the paid 30 days,
+  another R200 is payable for the next 30 days.
+</p>
+
+<p>
+  This is NOT a monthly subscription.
+  No separate activation fee applies.
+</p>
+</aside>
 
 </div>
 <!-- END GROUP AUCTION TWO-COLUMN LAYOUT -->
@@ -10866,6 +10899,7 @@ async function saveGroupPlantFromEditor(event){
     const editor=document.getElementById("cliviaGroupPlantEditor");
     if(editor)editor.style.display="none";
     refreshGroupAuctionCards(c.number);
+    void refreshCliviaGroupAuctionOverview().catch(console.error);
   }catch(err){if(window.cliviaGroupEditContext===c)msg.textContent="Could not save: "+(err?.message||String(err));}
   finally{
     editorFields.forEach((field,index)=>{field.disabled=previouslyDisabled[index];});
@@ -14184,6 +14218,43 @@ async function cliviaGroupSignIn(groupId=null){
   const msg=document.getElementById("bidderLoginMessage");
   if(msg) msg.textContent="Sign in once in this browser to open your group. Your registered account is not lost.";
 }
+let cliviaGroupOverviewRequest=0;
+async function refreshCliviaGroupAuctionOverview(){
+  const group=Number(window.selectedCliviaGroupId);
+  if(!group)return;
+  const request=++cliviaGroupOverviewRequest;
+  const blocks=[...document.querySelectorAll("#cliviaGroupAuctionBlocks [data-clivia-auction]")];
+  for(const block of blocks){
+    block.querySelector(".cliviaGroupScheduleForm").hidden=true;
+    block.querySelector(".cliviaGroupAuctionDate").textContent="Loading date…";
+    for(const square of block.querySelectorAll("[data-lot-position]"))square.style.background="#222";
+  }
+  const [lots,dates,auth,owner]=await Promise.all([
+    cliviaSupabase.from("clivia_group_lots").select("auction_number,lot_position").eq("group_id",group),
+    cliviaSupabase.from("clivia_group_auction_schedule").select("auction_number,starts_at").eq("group_id",group),
+    cliviaSupabase.auth.getUser(),
+    cliviaSupabase.from("clivia_groups").select("president_user_id").eq("id",group).maybeSingle()
+  ]);
+  if(request!==cliviaGroupOverviewRequest || Number(window.selectedCliviaGroupId)!==group)return;
+  const occupied=new Set((lots.data||[]).map(lot=>lot.auction_number+":"+lot.lot_position));
+  const startsByAuction=new Map((dates.data||[]).map(item=>[String(item.auction_number),item.starts_at]));
+  const isPresident=Boolean(auth.data?.user?.id && auth.data.user.id===owner.data?.president_user_id);
+  for(const block of blocks){
+    const auction=block.dataset.cliviaAuction;
+    for(const square of block.querySelectorAll("[data-lot-position]")){
+      const used=occupied.has(auction+":"+square.dataset.lotPosition);
+      square.style.background=used?"#9acd32":"#222";
+      square.title="Lot "+square.dataset.lotPosition+(used?" · Saved":lots.error?" · Status unavailable":" · Empty");
+    }
+    const begins=startsByAuction.get(auction);
+    const date=block.querySelector(".cliviaGroupAuctionDate");
+    date.textContent=dates.error?"Date unavailable":begins?"Date: "+new Date(begins).toLocaleString("en-ZA",{timeZone:"Africa/Johannesburg",year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})+" SAST":"Date: To be set";
+    const schedule=block.querySelector(".cliviaGroupScheduleForm");
+    schedule.hidden=!isPresident;
+    schedule.querySelector("input").value=begins?new Date(Date.parse(begins)+7200000).toISOString().slice(0,16):"";
+  }
+}
+
 async function openSelectedCliviaGroup(groupId, groupName){
   let user;
   try { user=await cliviaVerifiedGroupUser(); }
@@ -14213,6 +14284,7 @@ async function openSelectedCliviaGroup(groupId, groupName){
   if(groupUrl.href!==location.href) history.pushState({page:"clivia-group"},"",groupUrl);
 // Remember the selected Clivia Group
 window.selectedCliviaGroupId = group.id;
+void refreshCliviaGroupAuctionOverview().catch(console.error);
 window.selectedCliviaGroupName = group.group_name;
   document.getElementById("sellerLoadGrid").style.display = "none";
   document.getElementById("groupAuctionPanel").style.display = "block";
