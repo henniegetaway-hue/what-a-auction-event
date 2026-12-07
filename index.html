@@ -7280,7 +7280,8 @@ nav #navLive.active:hover {
         grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));
       }
 
-      #openCliviaGroupChatBtn { flex:0 0 auto; width:auto; margin:0; padding:3px 8px; background:#fff; color:#000; border:1px solid #fff; border-radius:5px; font-size:clamp(9px,2vw,11px); line-height:1.2; font-weight:700; white-space:nowrap; cursor:pointer; }
+      #cliviaGroupManagementTitle[hidden] { display:none !important; }
+    #openCliviaGroupChatBtn { flex:0 0 auto; width:auto; margin:0 0 0 auto; padding:3px 8px; background:#fff; color:#000; border:1px solid #fff; border-radius:5px; font-size:clamp(9px,2vw,11px); line-height:1.2; font-weight:700; white-space:nowrap; cursor:pointer; }
         white-space:normal;
       }
 
@@ -7536,26 +7537,9 @@ nav #navLive.active:hover {
 
 <div style="display:contents;">
 
- <button type="button"
-        class="creatorRoundBtn"
-        onclick="openCliviaGroupMembers()">
-  <span class="creatorCircle">👥</span>
-  <span class="creatorIconLabel" title="MEMBERS &amp; INVITATIONS">Members</span>
-</button>
+ 
 
-  <button type="button" class="creatorRoundBtn"
-          onclick="openCliviaChatsFromAuction()">
-    <span class="creatorCircle">
-  <svg width="21" height="21" viewBox="0 0 24 24"
-       fill="#003b91" xmlns="http://www.w3.org/2000/svg">
-    <path d="M4 3h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>
-    <circle cx="8" cy="11" r="1.2" fill="white"/>
-    <circle cx="12" cy="11" r="1.2" fill="white"/>
-    <circle cx="16" cy="11" r="1.2" fill="white"/>
-  </svg>
-</span>
-    <span class="creatorIconLabel" title="OPEN CLIVIA CHATS">Chats</span>
-  </button>
+  
 
   <div class="creatorRoundBtn">
     <span class="creatorCircle">🌸</span>
@@ -7572,20 +7556,14 @@ nav #navLive.active:hover {
     <span class="creatorIconLabel" title="INTERNATIONAL BIDDING">International</span>
   </div>
 
-  <div class="creatorRoundBtn">
-    <span class="creatorCircle">📅</span>
-    <span class="creatorIconLabel" title="AUCTION DATES">Dates</span>
-  </div>
+  
 
   <div class="creatorRoundBtn">
     <span class="creatorCircle">🔒</span>
     <span class="creatorIconLabel" title="PRIVATE / PUBLIC AUCTION">Access</span>
   </div>
 
-  <div class="creatorRoundBtn">
-    <span class="creatorCircle">📤</span>
-    <span class="creatorIconLabel" title="SHARE GROUP AUCTION">Share</span>
-  </div>
+  
 
   <div class="creatorRoundBtn">
     <span class="creatorCircle">💳</span>
@@ -7623,7 +7601,7 @@ nav #navLive.active:hover {
 #cliviaGroupPresidentDashboard .creatorRoundBtn { text-transform:none; overflow-wrap:anywhere; }
 #cliviaGroupPresidentDashboard { container-type:inline-size; }
 #cliviaGroupPresidentDashboard > h3 { font-size:13px; }
-#cliviaGroupPresidentDashboard .creatorIconActions { grid-template-columns:repeat(9,minmax(0,1fr)); gap:2px; }
+#cliviaGroupPresidentDashboard .creatorIconActions { grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px; }
 #cliviaGroupPresidentDashboard .creatorIconLabel { font-size:10px; line-height:1.15; }
 #cliviaGroupPresidentDashboard .creatorRoundBtn { min-height:38px; }
 @container (max-width:500px) {
@@ -14305,6 +14283,7 @@ if(management){
 
 if(title){
   title.textContent = "🌸 " + group.group_name;
+  title.hidden = Number(group.id) === 1;
 }
 
 let groupChatButton =
@@ -14889,7 +14868,7 @@ list.textContent = "Loading group members...";
 
   const { data, error } = await cliviaSupabase
     .from("clivia_group_members")
-    .select("id, member_user_id, status")
+    .select("id, status")
     .eq("group_id", groupId)
     .order("created_at", { ascending: true });
 
@@ -14905,7 +14884,7 @@ list.textContent = "Loading group members...";
     return;
   }
 
-  data.forEach(member => {
+  data.forEach((member,index) => {
 
     const card = document.createElement("div");
     card.style.cssText =
@@ -14913,7 +14892,7 @@ list.textContent = "Loading group members...";
 
     const details = document.createElement("p");
     details.textContent =
-      "Member: " + member.member_user_id +
+      "Member " + (index+1) +
       " | Status: " + member.status;
 
     card.appendChild(details);
