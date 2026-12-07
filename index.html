@@ -7800,7 +7800,7 @@ nav #navLive.active:hover {
 .cliviaGroupGalleryEmpty::before { content:""; position:absolute; inset:0; z-index:-1; background:center / cover no-repeat url("faded pic.png"); opacity:.28; }
 .cliviaGroupGalleryEmpty button { color:#111; font-weight:800; padding:6px; }
 .cliviaGroupGalleryEmptyPrompt { display:grid; justify-items:center; gap:4px; }
-.cliviaGroupGalleryEmptyPrompt a { color:#fff; font-size:10px; line-height:1.25; text-decoration:underline; }
+.cliviaGroupGalleryEmptyPrompt a { background:#fff; color:#000; border-radius:4px; padding:3px 5px; font-size:10px; line-height:1.25; text-decoration:underline; }
 
 @media(max-width:800px){#groupAuctionLotGrid[data-published-only="true"]{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}}
 </style>
@@ -10684,7 +10684,10 @@ async function refreshGroupAuctionCards(auction,providedGrid){
       invitation.searchParams.set("joinGroup",String(groupId));
       joinLink.href=invitation.href;
       joinLink.textContent="Please join the group to load";
-      prompt.append(joinLink);
+      const createGroupLink=document.createElement("a");
+      createGroupLink.href="/?page=clivia-group-register";
+      createGroupLink.textContent="Or create your own group with members";
+      prompt.append(joinLink,createGroupLink);
       empty.append(prompt);
       card.append(empty);
       appendCard(card,lot);
