@@ -20166,6 +20166,30 @@ openButton.onclick = function(){
         label.textContent = "LOT-" + String(lot.lotNumber).padStart(3, "0") + " · " + lot.name;
         summary.append(label);
         savedLots.append(summary);
+        if(event.eventStatus==="SCHEDULED"){
+          const editTown=document.createElement("button");
+          editTown.type="button";
+          editTown.textContent="Edit pick-up town";
+          editTown.setAttribute("aria-label","Edit pick-up town for "+lot.name);
+          editTown.onclick=async()=>{
+            const town=window.prompt("Pick-up town for "+lot.name,lot.pickupTown || lot.pickup_point || "")?.trim();
+            if(!town)return;
+            editTown.disabled=true;
+            try{
+              const {error}=await auctionSupabase.rpc("set_scheduled_creator_pickup_town",{
+                p_auction:record.id,p_lot:Number(lot.lotNumber),p_town:town
+              });
+              if(error)throw error;
+              alert("Pick-up town saved.");
+              await loadMyAuctions();
+            }catch(error){
+              alert(error.message || "Could not save the pick-up town.");
+            }finally{
+              editTown.disabled=false;
+            }
+          };
+          savedLots.append(editTown);
+        }
       });
     }
 
