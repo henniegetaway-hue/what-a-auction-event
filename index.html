@@ -7851,6 +7851,11 @@ nav #navLive.active:hover {
 .cliviaGroupGalleryCard > strong { display:block; padding:7px 8px; color:#d5ff80; font-size:12px; }
 .cliviaGroupGalleryCard > h3,.cliviaGroupGalleryCard > p,.cliviaGroupGalleryCard > label { margin:8px; overflow-wrap:anywhere; }
 .cliviaGroupGalleryCard > button { margin:6px 8px; max-width:calc(100% - 16px); }
+#groupAuctionLotGrid .cliviaGroupLotPhoto { position:relative; }
+#groupAuctionLotGrid .cliviaGroupPhotoChoices { position:absolute; top:6px; inset-inline:0; display:flex; justify-content:center; gap:5px; pointer-events:none; }
+#groupAuctionLotGrid .cliviaGroupPhotoChoices button { display:grid; place-items:center; box-sizing:border-box; width:24px; height:24px; min-height:24px; padding:0; border:1px solid #333; border-radius:50%; background:#fff; color:#111; font-size:11px; line-height:1; font-weight:800; cursor:pointer; pointer-events:auto; }
+#groupAuctionLotGrid .cliviaGroupPhotoChoices button[aria-pressed="true"] { background:#d4ff70; border-color:#111; }
+#groupAuctionLotGrid .cliviaGroupPhotoChoices button:disabled { opacity:.55; cursor:default; }
 .cliviaGroupGalleryEmpty { position:relative; min-height:138px; aspect-ratio:1; display:grid; place-items:center; text-align:center; padding:6px; isolation:isolate; }
 .cliviaGroupGalleryEmpty::before { content:""; position:absolute; inset:0; z-index:-1; background:center / cover no-repeat url("faded pic.png"); opacity:.28; }
 .cliviaGroupGalleryEmpty button { color:#111; font-weight:800; padding:6px; }
@@ -10759,23 +10764,50 @@ async function refreshGroupAuctionCards(auction,providedGrid){
         img.loading='lazy';
         img.decoding='async';
         img.style.cssText=publishedOnly?'display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#0e1712;':'display:block;width:100%;max-width:100%;height:82px;object-fit:contain';
-        // A missing flower photograph must not hide an available plant photograph.
-        // Stop after the fallback fails so an invalid URL cannot cause a retry loop.
-        const fallback=lot.plant_image_url && lot.plant_image_url!==photo?lot.plant_image_url:null;
+        const photos=[];
+        if(lot.flower_image_url)photos.push([lot.flower_image_url,"Flower photo"]);
+        if(lot.plant_image_url && lot.plant_image_url!==lot.flower_image_url){
+          photos.push([lot.plant_image_url,"Plant photo"]);
+        }
+        const frame=document.createElement("div");
+        frame.className="cliviaGroupLotPhoto";
+        const buttons=[];
+        let selected=0;
+        function showPhoto(index){
+          selected=index;
+          const [url,label]=photos[index];
+          img.alt=(lot.plant_name||"Clivia plant")+" - "+label;
+          buttons.forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
+          img.src=url;
+        }
+        frame.append(img);
+        if(publishedOnly && photos.length>1){
+          const choices=document.createElement("div");
+          choices.className="cliviaGroupPhotoChoices";
+          photos.forEach(([,label],index)=>{
+            const button=document.createElement("button");
+            button.type="button";
+            button.textContent=String(index+1);
+            button.setAttribute("aria-label",label);
+            button.onclick=()=>showPhoto(index);
+            buttons.push(button);
+            choices.append(button);
+          });
+          frame.append(choices);
+        }
+        const failed=new Set();
         img.onerror=()=>{
-          if(fallback && img.dataset.photoFallbackAttempted!=='true'){
-            img.dataset.photoFallbackAttempted='true';
-            img.src=fallback;
-          }else{
-            img.onerror=null;
-            img.remove();
-            const note=document.createElement('p');
-            note.textContent='Plant photograph unavailable.';
-            card.appendChild(note);
-          }
+          failed.add(selected);
+          if(buttons[selected])buttons[selected].disabled=true;
+          const available=photos.findIndex((_,index)=>!failed.has(index));
+          if(available!==-1){showPhoto(available);return;}
+          img.onerror=null;
+          const note=document.createElement("p");
+          note.textContent="Plant photograph unavailable.";
+          frame.replaceChildren(note);
         };
-        img.src=photo;
-        card.appendChild(img);
+        showPhoto(0);
+        card.append(frame);
       }
       let openPrebidEntry;
       let currentBid;
