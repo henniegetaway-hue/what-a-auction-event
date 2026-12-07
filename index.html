@@ -7693,6 +7693,17 @@ nav #navLive.active:hover {
 </div>
 <!-- END GROUP AUCTION PREVIEW BLOCKS -->
  
+<style>
+#groupAuctionLotGrid[data-published-only="true"] { grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
+#groupAuctionLotGrid .cliviaGroupGalleryCard { background:#111a13; color:#fff; border:1px solid #486548; border-radius:12px; overflow:hidden; min-width:0; }
+.cliviaGroupGalleryCard > strong { display:block; padding:7px 8px; color:#d5ff80; font-size:12px; }
+.cliviaGroupGalleryCard > h3,.cliviaGroupGalleryCard > p,.cliviaGroupGalleryCard > label { margin:8px; overflow-wrap:anywhere; }
+.cliviaGroupGalleryCard > button { margin:6px 8px; max-width:calc(100% - 16px); }
+.cliviaGroupGalleryEmpty { position:relative; min-height:138px; aspect-ratio:1; display:grid; place-items:center; text-align:center; padding:6px; isolation:isolate; }
+.cliviaGroupGalleryEmpty::before { content:""; position:absolute; inset:0; z-index:-1; background:center / cover no-repeat url("faded pic.png"); opacity:.28; }
+.cliviaGroupGalleryEmpty button { color:#111; font-weight:800; padding:6px; }
+@media(max-width:800px){#groupAuctionLotGrid[data-published-only="true"]{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}}
+</style>
 <!-- GROUP AUCTION LOADING AREA -->
 <div id="cliviaGroupAuctionLoadingArea"
      style="display:none;
@@ -10451,10 +10462,6 @@ async function refreshGroupAuctionCards(auction,providedGrid){
   const {data:lots,error}=await query.order('lot_position');
   if(!isCurrent())return;
   if(error){grid.textContent='Unable to display Group Auction plants: '+error.message;return;}
-  if(publishedOnly && !lots?.length){
-    grid.textContent="No plants have been published for this auction yet.";
-    return;
-  }
   grid.textContent='Checking group permissions...';
   // UI eligibility is advisory; the database RPC enforces every bid rule.
   const {data:groupAuth,error:groupAuthError}=await cliviaSupabase.auth.getUser();
@@ -10502,24 +10509,45 @@ async function refreshGroupAuctionCards(auction,providedGrid){
   }
   grid.replaceChildren();
   const byPosition=new Map((lots||[]).map(l=>[Number(l.lot_position),l]));
-  for(let position=1;position<=24;position++){
+  const lastPublished=Math.max(1,...byPosition.keys());
+  const displayedSlots=publishedOnly?Math.min(24,Math.ceil(lastPublished/4)*4):24;
+  for(let position=1;position<=displayedSlots;position++){
     if(!isCurrent())return;
     const lot=byPosition.get(position);
-    if(publishedOnly&&!lot)continue;
     const card=document.createElement('div');
     card.style.cssText='background:#111;color:#fff;border:1px solid #ffd700;border-radius:9px;padding:10px;min-height:120px;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere';
-    const label=document.createElement('strong');label.textContent='PLANT SPACE '+position;card.appendChild(label);
+    if(publishedOnly){
+      card.removeAttribute("style");
+      card.className="cliviaGroupGalleryCard";
+    }
+    const label=document.createElement("strong");
+    label.textContent=publishedOnly?(lot?"LOT-"+String(position).padStart(3,"0"):"EMPTY LOT "+String(position).padStart(3,"0")):"PLANT SPACE "+position;
+    card.appendChild(label);
+    if(publishedOnly&&!lot){
+      const empty=document.createElement("div");
+      empty.className="cliviaGroupGalleryEmpty";
+      if(groupCanLoad){
+        const load=document.createElement("button");
+        load.type="button";
+        load.textContent="LOAD HERE";
+        load.onclick=()=>{if(isCurrent())void openGroupAuctionDisplay(auction);};
+        empty.append(load);
+      }else empty.textContent="No published plant";
+      card.append(empty);
+      grid.appendChild(card);
+      continue;
+    }
     if(!lot){
       if(groupCanLoad){const b=document.createElement('button');b.textContent='LOAD HERE';b.onclick=()=>{if(!isCurrent()){alert('Group changed. Open the current group auction before loading a plant.');return;}openGroupPlantLoading(auction,position);};card.appendChild(b);}
     }else{
-      const heading=document.createElement('h3');heading.textContent=lot.plant_name;card.appendChild(heading);
+      const heading=document.createElement('h3');heading.textContent=lot.plant_name;if(!publishedOnly)card.appendChild(heading);
       const photo=lot.flower_image_url||lot.plant_image_url;
       if(photo){
         const img=document.createElement('img');
         img.alt=lot.plant_name||'Clivia plant';
         img.loading='lazy';
         img.decoding='async';
-        img.style.cssText='display:block;width:100%;max-width:100%;height:145px;object-fit:contain';
+        img.style.cssText=publishedOnly?'display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#0e1712;':'display:block;width:100%;max-width:100%;height:145px;object-fit:contain';
         // A missing flower photograph must not hide an available plant photograph.
         // Stop after the fallback fails so an invalid URL cannot cause a retry loop.
         const fallback=lot.plant_image_url && lot.plant_image_url!==photo?lot.plant_image_url:null;
@@ -10537,6 +10565,15 @@ async function refreshGroupAuctionCards(auction,providedGrid){
         };
         img.src=photo;
         card.appendChild(img);
+      }
+      if(publishedOnly){
+        card.append(heading);
+        for(const [label,value] of [["",lot.description],["Breeding",lot.breeding],["Breeder",lot.breeder],["Leaves",lot.leaves],["Offsets",lot.offsets]]){
+          if(value==null||value==="")continue;
+          const detail=document.createElement("p");
+          detail.textContent=label?label+": "+value:String(value);
+          card.append(detail);
+        }
       }
       const price=document.createElement('p');price.textContent='Starting bid R'+Number(lot.starting_bid).toLocaleString('en-ZA');card.appendChild(price);
       const status=document.createElement('p');status.textContent='STATUS: '+lot.status;card.appendChild(status);
