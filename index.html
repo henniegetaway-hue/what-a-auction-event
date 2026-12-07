@@ -24681,12 +24681,13 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
       const canShare=!isDraft && /^[1-9]\d*$/.test(String(event.id));
       const url=new URL(location.origin);
       url.search=new URLSearchParams({page:"event",auction:String(event.id),lot:String(lot.lotNumber||index+1)}).toString();
+      const richShareUrl=new URL("/share/creator/"+event.id+"/"+(lot.lotNumber||index+1),"https://creator-auction-share.henniegetaway.workers.dev").href;
       const share=document.createElement("div");
       share.className="creatorPublicLotShare";
       share.setAttribute("aria-label",canShare?"Share this lot":"Sharing available after publishing");
       for(const [label,icon,href] of [
-        ["Share on WhatsApp","↗","https://wa.me/?text="+encodeURIComponent(title.textContent+" "+url.href)],
-        ["Share on Facebook","f","https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url.href)]
+        ["Share on WhatsApp","↗","https://wa.me/?text="+encodeURIComponent(title.textContent+" "+richShareUrl)],
+        ["Share on Facebook","f","https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(richShareUrl)]
       ]){
         const link=document.createElement(canShare?"a":"button");
         if(label==="Share on WhatsApp"){
@@ -24719,13 +24720,13 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
       copy.setAttribute("aria-label","Share lot link");
       copy.onclick=async()=>{
         try{
-          if(navigator.share)await navigator.share({title:title.textContent,url:url.href});
+          if(navigator.share)await navigator.share({title:title.textContent,url:richShareUrl});
           else{
-            await navigator.clipboard.writeText(url.href);
+            await navigator.clipboard.writeText(richShareUrl);
             copy.textContent="✓";
           }
         }catch(error){
-          if(error.name!=="AbortError")window.prompt("Copy this lot link",url.href);
+          if(error.name!=="AbortError")window.prompt("Copy this lot link",richShareUrl);
         }
       };
       share.append(copy);
