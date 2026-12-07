@@ -7782,6 +7782,7 @@ nav #navLive.active:hover {
 .cliviaGroupCardBidStrip input { flex:1; min-width:0; width:60px; border:1px solid #35482b; border-radius:4px; color:#000; background:white; opacity:1; }
 #groupAuctionLotGrid .cliviaGroupGalleryCard { font-size:11px; line-height:1.35; }
 .cliviaGroupGalleryCard > h3 { font-size:14px; margin-bottom:4px; }
+.cliviaGroupGalleryCard .cliviaGroupStartingAmount { font-size:17px; line-height:1.1; }
 .cliviaGroupGalleryCard .cliviaGroupBidPrices { display:grid; gap:4px; margin:8px; padding:6px; text-align:center; border:1px solid #7f6e38; border-radius:5px; color:#ffc878; font-weight:700; }
 .cliviaGroupGalleryCard .cliviaGroupLotStats { display:grid; gap:4px; margin:8px; padding:7px; background:#102518; border:1px solid #486548; border-radius:5px; font-weight:700; }
 .cliviaGroupCardBidStrip > div:first-child { justify-content:space-between; }
@@ -7799,7 +7800,7 @@ nav #navLive.active:hover {
 .cliviaGroupGalleryEmpty::before { content:""; position:absolute; inset:0; z-index:-1; background:center / cover no-repeat url("faded pic.png"); opacity:.28; }
 .cliviaGroupGalleryEmpty button { color:#111; font-weight:800; padding:6px; }
 .cliviaGroupGalleryEmptyPrompt { display:grid; justify-items:center; gap:4px; }
-.cliviaGroupGalleryEmptyPrompt p { margin:0; color:#fff; font-size:10px; line-height:1.25; }
+.cliviaGroupGalleryEmptyPrompt a { color:#fff; font-size:10px; line-height:1.25; text-decoration:underline; }
 
 @media(max-width:800px){#groupAuctionLotGrid[data-published-only="true"]{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}}
 </style>
@@ -10532,7 +10533,13 @@ async function openGroupAuctionDisplay(auction,publishedOnly=false){
   await refreshGroupAuctionCards(auction,grid);
   if(area.contains(grid) && Number(grid.dataset.groupAuctionNumber)===Number(auction) &&
      Number(grid.dataset.groupAuctionGroupId)===Number(window.selectedCliviaGroupId))
-    if(publishedOnly)window.scrollTo(0,0);
+    if(publishedOnly){
+      const position=new URL(url).searchParams.get("lot");
+      const linkedCard=/^(?:[1-9]|1[0-9]|2[0-4])$/.test(position||"")
+        ? grid.querySelector('[data-shared-lot-position="'+position+'"]') : null;
+      if(linkedCard)linkedCard.scrollIntoView({block:"center"});
+      else window.scrollTo(0,0);
+    }
     else area.scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function refreshGroupAuctionCards(auction,providedGrid){
@@ -10627,7 +10634,7 @@ async function refreshGroupAuctionCards(auction,providedGrid){
         const more=share.querySelector("#cliviaTopShareMore");
         for(const control of [whatsapp,facebook,more])control.removeAttribute("id");
         const url=new URL("https://whatauction.top/");
-        url.search=new URLSearchParams({page:"clivia-group",group:String(groupId),groupAuction:String(auction)});
+        url.search=new URLSearchParams({page:"clivia-group",group:String(groupId),groupAuction:String(auction),lot:String(lot.lot_position)});
         const link=url.href;
         const title=lot.plant_name || "Clivia Group Auction";
         whatsapp.title="Share group auction on WhatsApp";
@@ -10655,6 +10662,7 @@ async function refreshGroupAuctionCards(auction,providedGrid){
     if(publishedOnly){
       card.removeAttribute("style");
       card.className="cliviaGroupGalleryCard";
+      if(lot && lot.status!=="LOADING")card.dataset.sharedLotPosition=String(position);
     }
     const label=document.createElement("strong");
     label.textContent=publishedOnly?(lot?"LOT-"+String(position).padStart(3,"0"):"EMPTY LOT "+String(position).padStart(3,"0")):"PLANT SPACE "+position;
@@ -10671,9 +10679,12 @@ async function refreshGroupAuctionCards(auction,providedGrid){
         load.onclick=()=>{if(isCurrent())void openGroupAuctionDisplay(auction);};
         prompt.append(load);
       }
-      const note=document.createElement("p");
-      note.textContent="Please join the group to load";
-      prompt.append(note);
+      const joinLink=document.createElement("a");
+      const invitation=new URL("/",location.origin);
+      invitation.searchParams.set("joinGroup",String(groupId));
+      joinLink.href=invitation.href;
+      joinLink.textContent="Please join the group to load";
+      prompt.append(joinLink);
       empty.append(prompt);
       card.append(empty);
       appendCard(card,lot);
@@ -10735,7 +10746,10 @@ async function refreshGroupAuctionCards(auction,providedGrid){
         const prices=document.createElement("div");
         prices.className="cliviaGroupBidPrices";
         const start=document.createElement("div");
-        start.textContent="Starting bid: R"+Number(lot.starting_bid).toLocaleString("en-ZA");
+        const startingAmount=document.createElement("strong");
+        startingAmount.className="cliviaGroupStartingAmount";
+        startingAmount.textContent="R"+Number(lot.starting_bid).toLocaleString("en-ZA");
+        start.append("Starting bid: ",startingAmount);
         prices.append(start);
         card.append(prices);
       }
@@ -10757,7 +10771,11 @@ async function refreshGroupAuctionCards(auction,providedGrid){
         }
         card.append(stats);
       }
-      const status=document.createElement('p');status.textContent=lot.status==='LOADING'?'DRAFT · NOT PUBLISHED':'STATUS: '+lot.status;card.appendChild(status);
+      if(!publishedOnly){
+        const status=document.createElement('p');
+        status.textContent=lot.status==='LOADING'?'DRAFT · NOT PUBLISHED':'STATUS: '+lot.status;
+        card.appendChild(status);
+      }
       if(lot.status==='LOADING'){
         if(!publishedOnly && groupCanLoad && (groupIsPresident || lot.owner_user_id===groupUser?.id)){
           const b=document.createElement('button');b.textContent='EDIT / PUBLISH';b.onclick=()=>{if(!isCurrent()){alert('Group changed. Open the current group auction before loading a plant.');return;}openGroupPlantLoading(auction,position);};card.appendChild(b);
@@ -10781,7 +10799,7 @@ async function refreshGroupAuctionCards(auction,providedGrid){
           const note=document.createElement('p');
           note.textContent=lot.owner_user_id===groupUser?.id?'You cannot bid on your own plant.':
             (!groupUser?'Sign in with a confirmed email to place a pre-bid.':'Group bidding approval is required.');
-          card.appendChild(note);
+          if(!publishedOnly || lot.owner_user_id!==groupUser?.id)card.appendChild(note);
           appendCard(card,lot);
           continue;
         }
@@ -18134,50 +18152,6 @@ ${seller ? `
   🌱 <b>Offsets:</b> ${lot.offsets || 0}
 </div>
 
-<div class="plantShareRow">
-
-  <button type="button"
-    onclick="shareLotWhatsApp('${lot.id}')"
-    title="Share on WhatsApp"
-    aria-label="Share on WhatsApp"
-    style="background:#25D366;color:white;">
-    <span class="shareIcon">
-      <img src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/whatsapp.svg"
-           alt="WhatsApp"
-           style="width:18px;height:18px;filter:brightness(0) invert(1);">
-    </span>
-  </button>
-
-  <button type="button"
-    onclick="shareLotFacebook('${lot.id}')"
-    title="Share on Facebook"
-    aria-label="Share on Facebook"
-    style="background:#1877f2;color:white;">
-    <span class="shareIcon">
-      <img src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/facebook.svg"
-           alt="Facebook"
-           style="width:18px;height:18px;filter:brightness(0) invert(1);">
-    </span>
-  </button>
-
-  <button type="button"
-    onclick="shareLot('${lot.id}')"
-    title="Share using other apps"
-    aria-label="Share using other apps"
-    style="background:#ffcc80;color:black;">
-    <span class="shareIcon">
-      <svg width="18" height="18" viewBox="0 0 24 24"
-           fill="none" stroke="black" stroke-width="2"
-           stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"/>
-        <path d="M2 12h20"/>
-        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1-4-10z"/>
-      </svg>
-    </span>
-  </button>
-
-</div>
-
 ${isHotDeal(lot) ? `
   <div style="
     margin:10px auto;
@@ -18241,6 +18215,51 @@ ${isHotDeal(lot) ? `
 </button>
 
 </div>
+
+<div class="plantShareRow">
+
+  <button type="button"
+    onclick="shareLotWhatsApp('${lot.id}')"
+    title="Share on WhatsApp"
+    aria-label="Share on WhatsApp"
+    style="background:#25D366;color:white;">
+    <span class="shareIcon">
+      <img src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/whatsapp.svg"
+           alt="WhatsApp"
+           style="width:18px;height:18px;filter:brightness(0) invert(1);">
+    </span>
+  </button>
+
+  <button type="button"
+    onclick="shareLotFacebook('${lot.id}')"
+    title="Share on Facebook"
+    aria-label="Share on Facebook"
+    style="background:#1877f2;color:white;">
+    <span class="shareIcon">
+      <img src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/facebook.svg"
+           alt="Facebook"
+           style="width:18px;height:18px;filter:brightness(0) invert(1);">
+    </span>
+  </button>
+
+  <button type="button"
+    onclick="shareLot('${lot.id}')"
+    title="Share using other apps"
+    aria-label="Share using other apps"
+    style="background:#ffcc80;color:black;">
+    <span class="shareIcon">
+      <svg width="18" height="18" viewBox="0 0 24 24"
+           fill="none" stroke="black" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M2 12h20"/>
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1-4-10z"/>
+      </svg>
+    </span>
+  </button>
+
+</div>
+<div class="auctionLotShareCaption">INVITE FRIENDS AND PARTNERS</div>
 
       </div>
     </div>`;
@@ -25013,7 +25032,15 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
           iconImage.height=16;
           iconImage.style.filter="brightness(0) invert(1)";
           link.append(iconImage);
-        }else link.textContent=icon;
+        }else{
+          const iconImage=document.createElement("img");
+          iconImage.src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/facebook.svg";
+          iconImage.alt="";
+          iconImage.width=16;
+          iconImage.height=16;
+          iconImage.style.filter="brightness(0) invert(1)";
+          link.append(iconImage);
+        }
         link.title=label;
         link.setAttribute("aria-label",label);
         if(canShare){
@@ -25029,7 +25056,9 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
       }
       const copy=document.createElement("button");
       copy.type="button";
-      copy.textContent="🌐";
+      const globe=document.querySelector("#cliviaTopShareMore svg");
+      if(globe)copy.append(globe.cloneNode(true));
+      else copy.textContent="🌐";
       copy.disabled=!canShare;
       copy.title=canShare?"Share lot link":"Share lot link after publishing";
       copy.setAttribute("aria-label","Share lot link");
@@ -25046,6 +25075,10 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
       };
       share.append(copy);
       details.append(share);
+      const caption=document.createElement("div");
+      caption.className="auctionLotShareCaption";
+      caption.textContent="INVITE FRIENDS AND PARTNERS";
+      details.append(caption);
     }
     card.append(details);
     lotsBox.appendChild(card);
@@ -26225,7 +26258,7 @@ window.openWhatGroupPage=function(groupId=null){
      : url.href;
     configureWhatGroupShare(share,galleryGroup,{name:title,text,url:url.href,loadPhoto,facebookUrl});
     share.hidden=lot.status!=='PUBLISHED';
-    share.querySelector('.whatEventShareCaption').remove();
+    share.querySelector('.whatEventShareCaption').textContent='INVITE FRIENDS AND PARTNERS';
     const brandPaths={
      WhatsApp:'M12 2a10 10 0 0 0-8.8 14.7L2 22l5.4-1.2A10 10 0 1 0 12 2Zm0 2a8 8 0 1 1-4 14.9l-.4-.2-2.9.6.7-2.8-.2-.4A8 8 0 0 1 12 4Zm-3.1 3.3c-.5 0-1 .3-1.4.8-1.6 2 1 5.8 3.5 7.2 2.4 1.3 4.7 1.2 5.3-.4l.2-.8c.1-.3-.1-.5-.4-.6l-2-1c-.3-.1-.5 0-.7.2l-.8 1c-.2.2-.4.2-.6.1-1.2-.5-2.2-1.4-2.9-2.6-.2-.3-.1-.4.1-.6l.5-.6c.2-.2.2-.4.1-.6l-.8-1.9c-.1-.2-.3-.3-.6-.3Z',
      Facebook:'M14 22v-9h3l.5-4H14V6.6c0-1.1.3-1.8 1.8-1.8H18V1.3C17.6 1.2 16.5 1 15 1c-3 0-5 1.8-5 5.2V9H7v4h3v9Z'
@@ -26815,12 +26848,19 @@ window.openWhatGroupPage=function(groupId=null){
 })();
 </script>
 <style id="cliviaTopShareStyles">
+.auctionLotShareCaption { font:700 9px/1.2 Arial,sans-serif; text-align:center; color:#fff; margin:4px 0 8px; }
+
 #pageSellerLoad .cliviaTopShare{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:150px;align-self:center;text-align:center}
 #pageSellerLoad .cliviaTopShareIcons{display:flex;align-items:center;justify-content:center;gap:7px}
 #pageSellerLoad .cliviaTopShareCircle{box-sizing:border-box;width:30px;height:30px;min-width:30px;min-height:30px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;padding:0;cursor:pointer;text-decoration:none}
 #pageSellerLoad .cliviaTopWhatsApp{background:#16bd62}#pageSellerLoad .cliviaTopFacebook{background:#1877f2}#pageSellerLoad .cliviaTopWorld{background:#ffcc80}
-#pageSellerLoad .cliviaTopShare.cliviaGroupCardShare{margin:8px 4px;padding-top:3px;min-width:0}
-#pageSellerLoad .cliviaGroupCardShare .cliviaTopShareCaption{font-size:8px;white-space:normal}
+#pageCliviaGroupAuction .cliviaGroupCardShare{display:grid;justify-items:center;gap:4px;margin:8px 4px;padding-top:3px;text-align:center}
+#pageCliviaGroupAuction .cliviaTopShareIcons{display:flex;align-items:center;justify-content:center;gap:6px}
+#pageCliviaGroupAuction .cliviaTopShareCircle{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;min-width:27px;min-height:27px;padding:0;border:0;border-radius:50%;cursor:pointer;text-decoration:none}
+#pageCliviaGroupAuction .cliviaTopWhatsApp{background:#16bd62}
+#pageCliviaGroupAuction .cliviaTopFacebook{background:#1877f2}
+#pageCliviaGroupAuction .cliviaTopWorld{background:#ffcc80}
+#pageCliviaGroupAuction .cliviaTopShareCaption{color:#fff;font:700 8px/1.2 Arial,sans-serif}
 #pageSellerLoad .cliviaTopShareCaption{color:#fff;font:700 9px/1.2 Arial,sans-serif;white-space:nowrap}
 @media(max-width:620px){#pageSellerLoad .cliviaTopShare{flex-basis:100%;order:0}}
 </style>
