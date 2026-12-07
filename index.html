@@ -3520,9 +3520,10 @@ body:not(.showRegistration) #pageRegister {
       .creatorPublicLotStats { padding:7px 8px; border:1px solid #405c3f; border-radius:5px; background:#112518; font-size:12px; font-weight:bold; }
       .creatorPublicLotShare { display:flex; justify-content:center; gap:7px; margin-top:12px; }
       .creatorPublicLotShare a,.creatorPublicLotShare button { display:grid;place-items:center;width:29px;height:29px;padding:0;border:0;border-radius:50%;color:#fff;font-weight:bold;text-decoration:none;cursor:pointer; }
-      .creatorPublicLotShare a:first-child { background:#168943; }
-      .creatorPublicLotShare a:nth-child(2) { background:#1664be; }
-      .creatorPublicLotShare button { background:#ffd08c;color:#17170c; }
+      .creatorPublicLotShare > :first-child { background:#168943; }
+      .creatorPublicLotShare > :nth-child(2) { background:#1664be; }
+      .creatorPublicLotShare button:last-child { background:#ffd08c;color:#17170c; }
+      .creatorPublicLotShare button:disabled { opacity:.62; cursor:default; }
     </style>
     <div id="publicEventLots"
          style="
@@ -24544,16 +24545,18 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
       stats.append(line);
     }
     details.append(stats);
-    if(!isDraft && /^[1-9]\d*$/.test(String(event.id))){
+    {
+      const canShare=!isDraft && /^[1-9]\d*$/.test(String(event.id));
       const url=new URL(location.origin);
       url.search=new URLSearchParams({page:"event",auction:String(event.id),lot:String(lot.lotNumber||index+1)}).toString();
       const share=document.createElement("div");
       share.className="creatorPublicLotShare";
+      share.setAttribute("aria-label",canShare?"Share this lot":"Sharing available after publishing");
       for(const [label,icon,href] of [
         ["Share on WhatsApp","↗","https://wa.me/?text="+encodeURIComponent(title.textContent+" "+url.href)],
         ["Share on Facebook","f","https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url.href)]
       ]){
-        const link=document.createElement("a");
+        const link=document.createElement(canShare?"a":"button");
         if(label==="Share on WhatsApp"){
           const iconImage=document.createElement("img");
           iconImage.src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/whatsapp.svg";
@@ -24565,15 +24568,22 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
         }else link.textContent=icon;
         link.title=label;
         link.setAttribute("aria-label",label);
-        link.href=href;
-        link.target="_blank";
-        link.rel="noopener noreferrer";
+        if(canShare){
+          link.href=href;
+          link.target="_blank";
+          link.rel="noopener noreferrer";
+        }else{
+          link.type="button";
+          link.disabled=true;
+          link.title=label+" after publishing";
+        }
         share.append(link);
       }
       const copy=document.createElement("button");
       copy.type="button";
       copy.textContent="🌐";
-      copy.title="Share lot link";
+      copy.disabled=!canShare;
+      copy.title=canShare?"Share lot link":"Share lot link after publishing";
       copy.setAttribute("aria-label","Share lot link");
       copy.onclick=async()=>{
         try{
