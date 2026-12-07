@@ -7723,6 +7723,12 @@ nav #navLive.active:hover {
 .cliviaGroupCardBidStrip button[data-action="live"] { background:#ffab27; color:#000; }
 .cliviaGroupCardBidStrip button:focus-visible { outline:2px solid #000; }
 .cliviaGroupCardBidStrip input { flex:1; min-width:0; width:60px; border:1px solid #35482b; border-radius:4px; color:#000; background:white; opacity:1; }
+#groupAuctionLotGrid .cliviaGroupGalleryCard { font-size:11px; line-height:1.35; }
+.cliviaGroupGalleryCard > h3 { font-size:14px; margin-bottom:4px; }
+.cliviaGroupGalleryCard .cliviaGroupBidPrices { display:grid; gap:4px; margin:8px; padding:6px; text-align:center; border:1px solid #7f6e38; border-radius:5px; color:#ffc878; font-weight:700; }
+.cliviaGroupGalleryCard .cliviaGroupLotStats { display:grid; gap:4px; margin:8px; padding:7px; background:#102518; border:1px solid #486548; border-radius:5px; font-weight:700; }
+.cliviaGroupCardBidStrip > div:first-child { justify-content:space-between; }
+.cliviaGroupCardBidStrip button { min-height:24px; }
 .cliviaGroupCardBidStrip [hidden] { display:none; }
 #groupAuctionLotGrid .cliviaGroupGalleryCard { background:#111a13; color:#fff; border:1px solid #486548; border-radius:12px; overflow:hidden; min-width:0; }
 .cliviaGroupGalleryCard > strong { display:block; padding:7px 8px; color:#d5ff80; font-size:12px; }
@@ -10654,6 +10660,8 @@ async function refreshGroupAuctionCards(auction,providedGrid){
         card.appendChild(img);
       }
       let openPrebidEntry;
+      let currentBid;
+
       if(publishedOnly){
         const strip=document.createElement("div");
         strip.className="cliviaGroupCardBidStrip";
@@ -10671,7 +10679,18 @@ async function refreshGroupAuctionCards(auction,providedGrid){
           else if(!groupCanBid)show("Group bidding approval is required.");
           else show("Pre-bidding is temporarily unavailable for this plant.");
         };
+        const hot=document.createElement("small");
+        hot.textContent="Hot bidding unavailable";
+        strip.append(hot);
         card.append(strip);
+        const prices=document.createElement("div");
+        prices.className="cliviaGroupBidPrices";
+        const start=document.createElement("div");
+        start.textContent="Starting bid: R"+Number(lot.starting_bid).toLocaleString("en-ZA");
+        currentBid=document.createElement("div");
+        currentBid.textContent="Bid amount: —";
+        prices.append(start,currentBid);
+        card.append(prices);
       }
       if(publishedOnly){
         card.append(heading);
@@ -10682,14 +10701,23 @@ async function refreshGroupAuctionCards(auction,providedGrid){
           card.append(detail);
         }
       }
-      const price=document.createElement('p');price.textContent='Starting bid R'+Number(lot.starting_bid).toLocaleString('en-ZA');card.appendChild(price);
+      const price=document.createElement('p');price.textContent='Starting bid R'+Number(lot.starting_bid).toLocaleString('en-ZA');if(!publishedOnly)card.appendChild(price);
+      if(publishedOnly){
+        const stats=document.createElement('div');
+        stats.className='cliviaGroupLotStats';
+        for(const label of ['🏆 Successful Deals: —','😊 Happy Buyers: —']){
+          const row=document.createElement('div');row.textContent=label;stats.append(row);
+        }
+        card.append(stats);
+      }
       const status=document.createElement('p');status.textContent=lot.status==='LOADING'?'DRAFT · NOT PUBLISHED':'STATUS: '+lot.status;card.appendChild(status);
       if(lot.status==='LOADING'){
-        if(groupCanLoad && (groupIsPresident || lot.owner_user_id===groupUser?.id)){
+        if(!publishedOnly && groupCanLoad && (groupIsPresident || lot.owner_user_id===groupUser?.id)){
           const b=document.createElement('button');b.textContent='EDIT / PUBLISH';b.onclick=()=>{if(!isCurrent()){alert('Group changed. Open the current group auction before loading a plant.');return;}openGroupPlantLoading(auction,position);};card.appendChild(b);
         }
       }else if(lot.status==='PREBID'){
-        const highest=document.createElement('p');highest.textContent='Checking highest pre-bid...';card.appendChild(highest);
+        const highest=currentBid||document.createElement('p');
+        if(!currentBid){highest.textContent='Checking highest pre-bid...';card.appendChild(highest);}
         if(!groupUser?.email_confirmed_at){
           highest.textContent='Sign in with a confirmed email to view group pre-bids.';
           grid.appendChild(card);continue;
@@ -10701,7 +10729,7 @@ async function refreshGroupAuctionCards(auction,providedGrid){
           grid.appendChild(card);
           continue;
         }
-        highest.textContent='HIGHEST PRE-BID: '+(amount===null?'No bids yet':'R'+Number(amount).toLocaleString('en-ZA'));
+        highest.textContent=(publishedOnly?'Bid amount: ':'HIGHEST PRE-BID: ')+(amount===null?'No bids yet':'R'+Number(amount).toLocaleString('en-ZA'));
         if(!groupCanBid || !groupUser || lot.owner_user_id===groupUser.id){
           const note=document.createElement('p');
           note.textContent=lot.owner_user_id===groupUser?.id?'You cannot bid on your own plant.':
