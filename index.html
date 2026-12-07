@@ -7280,7 +7280,7 @@ nav #navLive.active:hover {
         grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));
       }
 
-      #openCliviaGroupChatBtn {
+      #openCliviaGroupChatBtn { flex:0 0 auto; width:auto; margin:0; padding:3px 8px; background:#fff; color:#000; border:1px solid #fff; border-radius:5px; font-size:clamp(9px,2vw,11px); line-height:1.2; font-weight:700; white-space:nowrap; cursor:pointer; }
         white-space:normal;
       }
 
@@ -7651,15 +7651,6 @@ nav #navLive.active:hover {
   </h2>
 
   <h3 id="groupMembersGroupName"></h3>
-<button type="button"
-        class="goldBtn"
-        onclick="document.getElementById('cliviaGroupMembersPanel').style.display='none'">
-  ◀ BACK TO GROUP AUCTIONS
-</button>
-  <p>
-    Manage registered members of this Clivia Group.
-  </p>
-  Manage registered members of this Clivia Group.     
 <div id="cliviaGroupInviteBox" style="margin:15px 0;padding:12px;border:1px solid #9acd32;border-radius:8px;">
 <h3 style="color:#9acd32;">
   INVITE GROUP MEMBERS
@@ -7706,11 +7697,9 @@ nav #navLive.active:hover {
     #openCliviaGroupChatBtn:focus-visible { outline:2px solid #d4ff70; outline-offset:2px; }
   </style>
 
-  <p>Group President Management</p>
+  <p style="margin:7px 0;font-size:clamp(10px,2vw,12px);white-space:nowrap;overflow-x:auto;"><strong>Group President Management</strong> &middot; Manage your registered Clivia Auction Group here.</p>
 
   <div id="cliviaGroupManagementContent">
-   
-<p>Manage your registered Clivia Auction Group here.</p>
 
 <!-- FIVE GROUP AUCTION PREVIEW BLOCKS -->
 <div id="cliviaGroupAuctionPreviews"
