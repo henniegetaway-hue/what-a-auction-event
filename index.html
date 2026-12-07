@@ -7271,15 +7271,6 @@ nav #navLive.active:hover {
         overflow-wrap:anywhere;
       }
 
-      #cliviaGroupAuctionPreviews {
-        display:block !important;
-      }
-
-      #cliviaGroupAuctionBlocks {
-        display:grid !important;
-        grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));
-      }
-
       #cliviaGroupManagementTitle[hidden] { display:none !important; }
     #openCliviaGroupChatBtn { flex:0 0 auto; width:auto; margin:0 0 0 auto; padding:3px 8px; background:#fff; color:#000; border:1px solid #fff; border-radius:5px; font-size:clamp(9px,2vw,11px); line-height:1.2; font-weight:700; white-space:nowrap; cursor:pointer; }
         white-space:normal;
@@ -7702,16 +7693,22 @@ nav #navLive.active:hover {
 <div id="cliviaGroupManagementContent">
 
 <!-- FIVE GROUP AUCTION PREVIEW BLOCKS -->
-<div id="cliviaGroupAuctionPreviews"
-     style="display:flex;gap:8px;overflow-x:auto;padding:8px 0;">
-
- 
-<div id="cliviaGroupAuctionBlocks"
-     style="display:flex;gap:8px;flex-wrap:nowrap;">
-
-</div>
-
-
+<style>
+  #cliviaGroupAuctionPreviews { min-width:0; padding:8px 0; }
+  #cliviaGroupAuctionBlocks {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));
+    gap:8px;
+    min-width:0;
+  }
+  #cliviaGroupAuctionBlocks > [data-clivia-auction] { min-width:0; }
+  #cliviaGroupAuctionBlocks input[type="datetime-local"] {
+    box-sizing:border-box;
+    padding-inline:5px;
+  }
+</style>
+<div id="cliviaGroupAuctionPreviews">
+  <div id="cliviaGroupAuctionBlocks"></div>
 </div>
 <!-- END GROUP AUCTION PREVIEW BLOCKS -->
 <aside aria-label="Group auction information and fees" style="margin:10px 0;min-width:0;">
@@ -7864,7 +7861,7 @@ nav #navLive.active:hover {
     block.dataset.cliviaAuction=String(auction);
 
     block.style.cssText =
-      "flex:0 0 145px;background:#111;border:1px solid #ffd700;" +
+      "background:#111;border:1px solid #ffd700;" +
       "border-radius:8px;padding:6px;color:white;box-sizing:border-box;";
 
     const heading = document.createElement("div");
