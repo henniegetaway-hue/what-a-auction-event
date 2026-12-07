@@ -10610,6 +10610,35 @@ async function refreshGroupAuctionCards(auction,providedGrid){
   const byPosition=new Map(visibleLots.map(lot=>[Number(lot.lot_position),lot]));
   const lastOccupied=Math.max(0,...byPosition.keys());
   const displayedSlots=publishedOnly?Math.min(24,Math.ceil((lastOccupied+(groupCanLoad?1:0))/4)*4||4):24;
+  function appendCard(card,lot){
+    if(publishedOnly && lot && lot.status!=="LOADING"){
+      const share=document.querySelector(".cliviaTopShare")?.cloneNode(true);
+      if(share){
+        share.classList.add("cliviaGroupCardShare");
+        const whatsapp=share.querySelector("#cliviaTopShareWhatsApp");
+        const facebook=share.querySelector("#cliviaTopShareFacebook");
+        const more=share.querySelector("#cliviaTopShareMore");
+        for(const control of [whatsapp,facebook,more])control.removeAttribute("id");
+        const url=new URL("https://whatauction.top/");
+        url.search=new URLSearchParams({page:"clivia-group",group:String(groupId),groupAuction:String(auction)});
+        const link=url.href;
+        const title=lot.plant_name || "Clivia Group Auction";
+        whatsapp.title="Share group auction on WhatsApp";
+        facebook.title="Share group auction on Facebook";
+        whatsapp.href="https://api.whatsapp.com/send?text="+encodeURIComponent(title+" | Clivia Group Auction: "+link);
+        facebook.href="https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(link);
+        more.onclick=async()=>{
+          try{
+            if(navigator.share){await navigator.share({title,url:link});return;}
+          }catch(error){if(error.name==="AbortError")return;}
+          try{await navigator.clipboard.writeText(link);alert("Group auction link copied.");}
+          catch{window.prompt("Copy group auction link:",link);}
+        };
+        card.append(share);
+      }
+    }
+    grid.appendChild(card);
+  }
   for(let position=1;position<=displayedSlots;position++){
     if(!isCurrent())return;
     const lot=byPosition.get(position);
@@ -10634,7 +10663,7 @@ async function refreshGroupAuctionCards(auction,providedGrid){
         empty.append(load);
       }else empty.textContent="No published plant";
       card.append(empty);
-      grid.appendChild(card);
+      appendCard(card,lot);
       continue;
     }
     if(!lot){
@@ -10725,13 +10754,13 @@ async function refreshGroupAuctionCards(auction,providedGrid){
         if(!currentBid){highest.textContent='Checking highest pre-bid...';card.appendChild(highest);}
         if(!groupUser?.email_confirmed_at){
           highest.textContent='Sign in with a confirmed email to view group pre-bids.';
-          grid.appendChild(card);continue;
+          appendCard(card,lot);continue;
         }
-        if(!groupCanBid){highest.textContent='Group bidding approval is required to view pre-bids.';grid.appendChild(card);continue;}
+        if(!groupCanBid){highest.textContent='Group bidding approval is required to view pre-bids.';appendCard(card,lot);continue;}
         const {data:amount,error:highestError}=highestByLot.get(lot.id)||{data:null,error:new Error('Highest pre-bid unavailable')};
         if(highestError){
           highest.textContent=publishedOnly?'Unavailable':'Unable to check highest pre-bid. Bidding temporarily unavailable.';
-          grid.appendChild(card);
+          appendCard(card,lot);
           continue;
         }
         highest.textContent=(publishedOnly?'':'HIGHEST PRE-BID: ')+(amount===null?'No bids yet':'R'+Number(amount).toLocaleString('en-ZA'));
@@ -10740,7 +10769,7 @@ async function refreshGroupAuctionCards(auction,providedGrid){
           note.textContent=lot.owner_user_id===groupUser?.id?'You cannot bid on your own plant.':
             (!groupUser?'Sign in with a confirmed email to place a pre-bid.':'Group bidding approval is required.');
           card.appendChild(note);
-          grid.appendChild(card);
+          appendCard(card,lot);
           continue;
         }
         // A missing or invalid starting price must not turn into a R50 opening bid.
@@ -10750,13 +10779,13 @@ async function refreshGroupAuctionCards(auction,providedGrid){
           const note=document.createElement('p');
           note.textContent='Starting bid unavailable. The seller must correct this plant before pre-bidding.';
           card.appendChild(note);
-          grid.appendChild(card);
+          appendCard(card,lot);
           continue;
         }
         const minimum=amount===null?startingBid:Number(amount)+50;
         if(!Number.isSafeInteger(minimum) || minimum<=0){
           const note=document.createElement('p');note.textContent='Bid amount unavailable. Please try again later.';
-          card.appendChild(note);grid.appendChild(card);continue;
+          card.appendChild(note);appendCard(card,lot);continue;
         }
         const input=document.createElement('input');input.type='number';input.min=String(minimum);input.step='50';input.placeholder='Your bid (R) — R50 minimum, higher allowed';input.style.cssText='width:100%;box-sizing:border-box;margin:6px 0';card.appendChild(input);
         if(publishedOnly)openPrebidEntry=()=>{
@@ -10819,7 +10848,7 @@ async function refreshGroupAuctionCards(auction,providedGrid){
         };card.appendChild(b);
       }
     }
-    grid.appendChild(card);
+    appendCard(card,lot);
   }
 }
 /* GROUP PLANT LOADING — independent of ordinary Clivia lots */
@@ -26777,6 +26806,8 @@ window.openWhatGroupPage=function(groupId=null){
 #pageSellerLoad .cliviaTopShareIcons{display:flex;align-items:center;justify-content:center;gap:7px}
 #pageSellerLoad .cliviaTopShareCircle{box-sizing:border-box;width:30px;height:30px;min-width:30px;min-height:30px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;padding:0;cursor:pointer;text-decoration:none}
 #pageSellerLoad .cliviaTopWhatsApp{background:#16bd62}#pageSellerLoad .cliviaTopFacebook{background:#1877f2}#pageSellerLoad .cliviaTopWorld{background:#ffcc80}
+#pageSellerLoad .cliviaTopShare.cliviaGroupCardShare{margin:8px 4px;padding-top:3px;min-width:0}
+#pageSellerLoad .cliviaGroupCardShare .cliviaTopShareCaption{font-size:8px;white-space:normal}
 #pageSellerLoad .cliviaTopShareCaption{color:#fff;font:700 9px/1.2 Arial,sans-serif;white-space:nowrap}
 @media(max-width:620px){#pageSellerLoad .cliviaTopShare{flex-basis:100%;order:0}}
 </style>
