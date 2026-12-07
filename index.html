@@ -7714,8 +7714,68 @@ nav #navLive.active:hover {
 
 </div>
 <!-- END GROUP AUCTION PREVIEW BLOCKS -->
+<aside aria-label="Group auction information and fees" style="margin:10px 0;min-width:0;">
+  <p>
+    Group Presidents can manage members, auction dates,
+    private or public auctions, international bidding,
+    group branding and subscriptions.
+  </p>
+
+  <p>
+  <strong>GROUP AUCTION FEE: R200 PER 30 DAYS</strong>
+</p>
+
+<p>
+  R200 is payable when the Group Auction is launched.
+  This covers the auction for 30 days from its launch date.
+</p>
+
+<p>
+  If the auction continues beyond the paid 30 days,
+  another R200 is payable for the next 30 days.
+</p>
+
+<p>
+  This is NOT a monthly subscription.
+  No separate activation fee applies.
+</p>
+</aside>
+
+<!-- GROUP AUCTION RULES -->
+<div id="cliviaGroupAuctionRules"
+     style="background:#111;
+            border:2px solid #ffd700;
+            border-radius:10px;
+            padding:14px;
+            margin-top:20px;
+            color:white;">
+
+  <h3 style="color:#9acd32;text-align:center;">
+    🌸 GROUP AUCTION RULES
+  </h3>
+
+  <p>1. Group Presidents control auction dates, rows and member access.</p>
+
+  <p>2. Authorised group members may load plants into available auction spaces.</p>
+
+  <p>3. No percentage-full requirement applies to Group Auctions.</p>
+
+  <p>4. The Group President may add or remove complete rows of four empty lot spaces.</p>
+
+  <p>5. Auction dates, bidding and closing follow the normal Clivia Dreamers Auction Rules, including HOT BIDDING extensions.</p>
+
+  <p>6. Once an auction closes, no new plants or bids may be added.</p>
+
+  <p>7. Group Auctions operate independently from normal Clivia Auctions.</p>
+
+</div>
+<!-- END GROUP AUCTION RULES -->
  
 <style>
+#groupAuctionLotGrid .cliviaGroupLoadingCard { font-size:11px; line-height:1.35; }
+#groupAuctionLotGrid .cliviaGroupLoadingCard > h3 { font-size:13px; line-height:1.25; margin:3px 0 5px; }
+#groupAuctionLotGrid .cliviaGroupLoadingCard > p { font-size:11px; margin:5px 0; }
+#groupAuctionLotGrid .cliviaGroupLoadingCard button { font-size:10px; line-height:1.2; padding:4px 6px; min-height:28px; max-width:100%; }
 #groupAuctionLotGrid[data-published-only="true"] { grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
 #groupAuctionLotGrid .cliviaGroupCardBidStrip { background:#a4ed52; color:#101b0c; padding:6px; display:grid; gap:4px; font-size:11px; }
 .cliviaGroupCardBidStrip > div { display:flex; gap:5px; align-items:center; }
@@ -8014,65 +8074,10 @@ container.appendChild(block);
 
 </div>
 
-<!-- GROUP AUCTION RULES -->
-<div id="cliviaGroupAuctionRules"
-     style="background:#111;
-            border:2px solid #ffd700;
-            border-radius:10px;
-            padding:14px;
-            margin-top:20px;
-            color:white;">
-
-  <h3 style="color:#9acd32;text-align:center;">
-    🌸 GROUP AUCTION RULES
-  </h3>
-
-  <p>1. Group Presidents control auction dates, rows and member access.</p>
-
-  <p>2. Authorised group members may load plants into available auction spaces.</p>
-
-  <p>3. No percentage-full requirement applies to Group Auctions.</p>
-
-  <p>4. The Group President may add or remove complete rows of four empty lot spaces.</p>
-
-  <p>5. Auction dates, bidding and closing follow the normal Clivia Dreamers Auction Rules, including HOT BIDDING extensions.</p>
-
-  <p>6. Once an auction closes, no new plants or bids may be added.</p>
-
-  <p>7. Group Auctions operate independently from normal Clivia Auctions.</p>
-
-</div>
-<!-- END GROUP AUCTION RULES -->
-
 </div>
 <!-- END RIGHT COLUMN -->
 
-<aside aria-label="Group auction information and fees" style="grid-column:1 / -1;min-width:0;">
-  <p>
-    Group Presidents can manage members, auction dates,
-    private or public auctions, international bidding,
-    group branding and subscriptions.
-  </p>
 
-  <p>
-  <strong>GROUP AUCTION FEE: R200 PER 30 DAYS</strong>
-</p>
-
-<p>
-  R200 is payable when the Group Auction is launched.
-  This covers the auction for 30 days from its launch date.
-</p>
-
-<p>
-  If the auction continues beyond the paid 30 days,
-  another R200 is payable for the next 30 days.
-</p>
-
-<p>
-  This is NOT a monthly subscription.
-  No separate activation fee applies.
-</p>
-</aside>
 
 </div>
 <!-- END GROUP AUCTION TWO-COLUMN LAYOUT -->
@@ -10513,7 +10518,7 @@ async function openGroupAuctionDisplay(auction,publishedOnly=false){
     area.appendChild(title);
   }
   // min(100%,180px) prevents a fixed minimum column from overflowing a narrow phone.
-  const grid=document.createElement('div');grid.id='groupAuctionLotGrid';grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;min-width:0;max-width:100%';area.appendChild(grid);
+  const grid=document.createElement('div');grid.id='groupAuctionLotGrid';grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px;min-width:0;max-width:100%';area.appendChild(grid);
   if(publishedOnly)grid.style.clear="both";
   grid.dataset.publishedOnly=String(publishedOnly);
   await refreshGroupAuctionCards(auction,grid);
@@ -10608,7 +10613,8 @@ async function refreshGroupAuctionCards(auction,providedGrid){
     if(!isCurrent())return;
     const lot=byPosition.get(position);
     const card=document.createElement('div');
-    card.style.cssText='background:#111;color:#fff;border:1px solid #ffd700;border-radius:9px;padding:10px;min-height:120px;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere';
+    card.className="cliviaGroupLoadingCard";
+    card.style.cssText='background:#111;color:#fff;border:1px solid #ffd700;border-radius:9px;padding:6px;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere';
     if(publishedOnly){
       card.removeAttribute("style");
       card.className="cliviaGroupGalleryCard";
@@ -10640,7 +10646,7 @@ async function refreshGroupAuctionCards(auction,providedGrid){
         img.alt=lot.plant_name||'Clivia plant';
         img.loading='lazy';
         img.decoding='async';
-        img.style.cssText=publishedOnly?'display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#0e1712;':'display:block;width:100%;max-width:100%;height:145px;object-fit:contain';
+        img.style.cssText=publishedOnly?'display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#0e1712;':'display:block;width:100%;max-width:100%;height:82px;object-fit:contain';
         // A missing flower photograph must not hide an available plant photograph.
         // Stop after the fallback fails so an invalid URL cannot cause a retry loop.
         const fallback=lot.plant_image_url && lot.plant_image_url!==photo?lot.plant_image_url:null;
