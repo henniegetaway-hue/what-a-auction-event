@@ -7717,6 +7717,13 @@ nav #navLive.active:hover {
  
 <style>
 #groupAuctionLotGrid[data-published-only="true"] { grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
+#groupAuctionLotGrid .cliviaGroupCardBidStrip { background:#a4ed52; color:#101b0c; padding:6px; display:grid; gap:4px; font-size:11px; }
+.cliviaGroupCardBidStrip > div { display:flex; gap:5px; align-items:center; }
+.cliviaGroupCardBidStrip button { border:0; border-radius:5px; padding:4px 7px; background:#294627; color:white; font-weight:bold; cursor:pointer; }
+.cliviaGroupCardBidStrip button[data-action="live"] { background:#ffab27; color:#000; }
+.cliviaGroupCardBidStrip button:focus-visible { outline:2px solid #000; }
+.cliviaGroupCardBidStrip input { flex:1; min-width:0; width:60px; border:1px solid #35482b; border-radius:4px; color:#000; background:white; opacity:1; }
+.cliviaGroupCardBidStrip [hidden] { display:none; }
 #groupAuctionLotGrid .cliviaGroupGalleryCard { background:#111a13; color:#fff; border:1px solid #486548; border-radius:12px; overflow:hidden; min-width:0; }
 .cliviaGroupGalleryCard > strong { display:block; padding:7px 8px; color:#d5ff80; font-size:12px; }
 .cliviaGroupGalleryCard > h3,.cliviaGroupGalleryCard > p,.cliviaGroupGalleryCard > label { margin:8px; overflow-wrap:anywhere; }
@@ -10470,17 +10477,38 @@ async function openGroupAuctionDisplay(auction,publishedOnly=false){
     back.href="?page=clivia-group&group="+encodeURIComponent(selectedGroup);
     back.style.cssText="float:right;background:white;color:black;border-radius:5px;padding:6px 9px;font-size:11px;text-decoration:none;font-weight:bold;";
     area.append(back);
-    const group=document.createElement("p");
-    group.textContent=document.getElementById("cliviaGroupManagementTitle")?.textContent.trim() || "Clivia Group Auctions";
-    area.append(group);
   }else if(!fullPage.classList.contains("hidden")){
     fullPage.classList.add("hidden");
     sellerPage.classList.remove("hidden");
+    document.getElementById("nextAuctionTop").textContent="Next Auction: date to be announced";
   }
-  const title=document.createElement('h2');title.textContent='GROUP AUCTION '+auctionNumber+(publishedOnly?' — PLANTS':' — LOAD AND MANAGE PLANTS');area.appendChild(title);
-  title.style.cssText='overflow-wrap:anywhere;font-size:clamp(16px,4vw,24px)';
+  if(publishedOnly){
+    const headerDate=document.getElementById("nextAuctionTop");
+    headerDate.textContent="Loading auction start…";
+    const isViewingAuction=()=>!fullPage.classList.contains("hidden") && location.href===url.href;
+    void (async()=>{
+      try{
+        const {data,error}=await cliviaSupabase.from("clivia_group_auction_schedule")
+          .select("starts_at").eq("group_id",selectedGroup).eq("auction_number",auctionNumber).maybeSingle();
+        if(error)throw error;
+        if(!isViewingAuction())return;
+        headerDate.textContent=data?.starts_at?"Auction starts: "+new Intl.DateTimeFormat("en-ZA",{
+          timeZone:"Africa/Johannesburg",day:"numeric",month:"short",year:"numeric",
+          hour:"2-digit",minute:"2-digit",hourCycle:"h23"
+        }).format(new Date(data.starts_at))+" SAST":"Auction start date and time to be announced";
+      }catch{
+        if(isViewingAuction())headerDate.textContent="Auction start date and time unavailable";
+      }
+    })();
+  }else{
+    const title=document.createElement("h2");
+    title.textContent="GROUP AUCTION "+auctionNumber+" — LOAD AND MANAGE PLANTS";
+    title.style.cssText="overflow-wrap:anywhere;font-size:clamp(16px,4vw,24px)";
+    area.appendChild(title);
+  }
   // min(100%,180px) prevents a fixed minimum column from overflowing a narrow phone.
   const grid=document.createElement('div');grid.id='groupAuctionLotGrid';grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;min-width:0;max-width:100%';area.appendChild(grid);
+  if(publishedOnly)grid.style.clear="both";
   grid.dataset.publishedOnly=String(publishedOnly);
   await refreshGroupAuctionCards(auction,grid);
   if(area.contains(grid) && Number(grid.dataset.groupAuctionNumber)===Number(auction) &&
@@ -10625,6 +10653,26 @@ async function refreshGroupAuctionCards(auction,providedGrid){
         img.src=photo;
         card.appendChild(img);
       }
+      let openPrebidEntry;
+      if(publishedOnly){
+        const strip=document.createElement("div");
+        strip.className="cliviaGroupCardBidStrip";
+        strip.innerHTML='<div><button type="button" data-action="live">Bid</button><button type="button" data-action="prebid">Pre-bid</button></div><div><span>Max bid</span><input aria-label="Maximum bid (R)" placeholder="R MAX" disabled><button type="button" data-action="max">Set</button></div><div role="status" hidden></div>';
+        const message=strip.querySelector("[role=status]");
+        const show=text=>{message.textContent=text;message.hidden=false;};
+        strip.querySelector('[data-action=live]').onclick=()=>show("Live bidding is not available for this group auction.");
+        strip.querySelector('[data-action=max]').onclick=()=>show("Automatic max bidding is not available for this group auction.");
+        strip.querySelector('[data-action=prebid]').onclick=()=>{
+          if(openPrebidEntry){openPrebidEntry();return;}
+          if(lot.status==="LOADING")show("Publish this plant to open pre-bidding.");
+          else if(lot.status!=="PREBID")show("Pre-bidding is closed for this plant.");
+          else if(lot.owner_user_id===groupUser?.id)show("You cannot bid on your own plant.");
+          else if(!groupUser?.email_confirmed_at)show("Sign in with a confirmed email to pre-bid.");
+          else if(!groupCanBid)show("Group bidding approval is required.");
+          else show("Pre-bidding is temporarily unavailable for this plant.");
+        };
+        card.append(strip);
+      }
       if(publishedOnly){
         card.append(heading);
         for(const [label,value] of [["",lot.description],["Breeding",lot.breeding],["Breeder",lot.breeder],["Leaves",lot.leaves],["Offsets",lot.offsets]]){
@@ -10678,6 +10726,10 @@ async function refreshGroupAuctionCards(auction,providedGrid){
           card.appendChild(note);grid.appendChild(card);continue;
         }
         const input=document.createElement('input');input.type='number';input.min=String(minimum);input.step='50';input.placeholder='Your bid (R) — R50 minimum, higher allowed';input.style.cssText='width:100%;box-sizing:border-box;margin:6px 0';card.appendChild(input);
+        if(publishedOnly)openPrebidEntry=()=>{
+          input.scrollIntoView({behavior:"smooth",block:"nearest"});
+          input.focus({preventScroll:true});
+        };
         const b=document.createElement('button');b.textContent='PLACE PRE-BID';b.onclick=async()=>{
           if(!isCurrent()){alert('Group changed. Please reopen this group auction before bidding.');return;}
           const value=Number(input.value);
