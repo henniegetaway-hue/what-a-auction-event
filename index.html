@@ -3237,6 +3237,22 @@ window.addEventListener("load", function(){
 
 </div>
 
+<style>
+#mobileAuctionQuickNav{display:none}
+@media(max-width:760px){
+#mobileAuctionQuickNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;box-sizing:border-box;width:100%;background:#111;color:white}
+#mobileAuctionQuickNav strong{grid-column:1/-1;text-align:center;font-size:14px}
+#mobileAuctionQuickNav a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:5px;border-radius:6px;background:white;color:#111;font:bold 12px Arial;text-decoration:none;box-sizing:border-box}
+#mobileAuctionQuickNav a:nth-of-type(even){background:#ffad42}
+#cliviaGroupAuctionBlocks{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+#cliviaGroupAuctionBlocks button,#creatorAuctionManagementGrid button{min-height:44px!important;height:auto!important;font-size:12px!important;white-space:normal!important}
+}
+</style>
+<nav id="mobileAuctionQuickNav" aria-label="Find auctions"><strong>FIND YOUR AUCTION</strong>
+<a href="?page=clivia">VIEW CLIVIA AUCTION</a><a href="?page=clivia-load">ADD CLIVIA LOT</a>
+<a href="?page=clivia-group-register">CLIVIA GROUP AUCTIONS</a><a href="?page=group-page">GENERAL GROUP AUCTIONS</a>
+<a href="?page=create-event">CREATE YOUR OWN AUCTION</a><a href="?page=creator-load">MY AUCTIONS / ADD LOT</a>
+</nav>
 <div class="top">
 
 <div class="siteLogoWrap" style="margin-left:15mm;flex-shrink:0;">
@@ -8015,7 +8031,8 @@ nav #navLive.active:hover {
      openGroupAuctionDisplay(auction);
    };
 
-block.appendChild(loadButton);
+loadButton.textContent = "ADD A LOT";
+block.insertBefore(loadButton, heading.nextSibling);
 
 const viewButton = document.createElement("button");
 
@@ -8041,7 +8058,7 @@ viewButton.onclick = function() {
   openGroupAuctionDisplay(auction,true);
 };
 
-block.appendChild(viewButton);
+block.insertBefore(viewButton, loadButton);
 container.appendChild(block);
 
   }
@@ -20355,7 +20372,8 @@ function renderCreatorAuctionManagement(events) {
   loadButton.onclick = function() {
     void openSavedAuction(hasAuction ? "load-lots" : "create");
   };
-    card.append(heading, name, spaces, date, loadButton, viewButton);
+    loadButton.textContent = hasAuction ? "ADD A LOT" : "CREATE AUCTION";
+    card.append(heading, name, viewButton, loadButton, spaces, date);
     if(hasAuction && String(event.eventStatus || "DRAFT").toUpperCase()==="DRAFT"){
       const publish=document.createElement("button");
       publish.type="button";
