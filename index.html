@@ -13141,14 +13141,46 @@ async function refreshMyPublishedCliviaPlants(){
         <div>Starting bid: R${Number.isFinite(price)?price.toLocaleString('en-ZA'):'—'}</div>
         <div>Current bid: ${current>0?'R'+current.toLocaleString('en-ZA'):'No bids yet'}</div>
         <div>Status: ${safeText(lot.status||'Scheduled')}</div>
+        <div>Breeding: ${safeText(lot.breeding||'—')}</div>
+        <div>Breeder: ${safeText(lot.breeder||'—')}</div>
+        <button type="button" class="goldBtn" data-edit-breeder>EDIT BREEDER</button>
       </article>`;
     }).join('');
+    box.querySelectorAll('[data-edit-breeder]').forEach((button,i)=>{
+      button.addEventListener('click',()=>correctSavedCliviaBreeder(lots[i],result.userId,button));
+    });
   } catch(err) {
     if(requestVersion!==sellerPlantsRequestVersion) return;
     console.warn('Unable to refresh seller plants:',err);
     box.innerHTML='<p>Unable to load saved plants right now. Please try again.</p><button type="button" class="goldBtn" id="retrySellerPlantsBtn">RETRY LOADING PLANTS</button>';
     box.querySelector('#retrySellerPlantsBtn')?.addEventListener('click',refreshMyPublishedCliviaPlants);
   }
+}
+
+// Correct only the breeder field on an authenticated seller's saved lot.
+async function correctSavedCliviaBreeder(lot,expectedUserId,button){
+  if(!lot || button.disabled) return;
+  const answer=prompt('Correct breeder name for '+(lot.name||'this plant')+':',lot.breeder||'');
+  if(answer===null) return;
+  const breeder=answer.trim();
+  if(!breeder || breeder.length>200){alert('Enter a breeder name of 1–200 characters.');return;}
+  if(breeder===lot.breeder) return;
+  if(!confirm('Correct the breeder name only? Bids and auction results will not be changed.')) return;
+  button.disabled=true;
+  try{
+    const {data,error}=await cliviaSupabase.auth.getUser();
+    if(error || !data?.user?.email_confirmed_at || data.user.id!==expectedUserId) throw new Error('Sign in again with the original seller account.');
+    const {data:seller,error:sellerError}=await cliviaSupabase.from('sellers').select('id').eq('id',lot.seller_id).eq('auth_user_id',expectedUserId).maybeSingle();
+    if(sellerError || !seller) throw new Error('Seller ownership could not be verified.');
+    let query=cliviaSupabase.from('lots').update({breeder}).eq('id',lot.id).eq('seller_id',seller.id);
+    query=lot.breeder==null?query.is('breeder',null):query.eq('breeder',lot.breeder);
+    const {data:updated,error:updateError}=await query.select('id,breeder').maybeSingle();
+    if(updateError || !updated || updated.breeder!==breeder) throw new Error(updateError?.message||'Database refused the correction or the record changed.');
+    await refreshMyPublishedCliviaPlants();
+    if(typeof refreshPublicCliviaLots==='function') await refreshPublicCliviaLots();
+    alert('Breeder name saved to the database.');
+  }catch(err){alert('Unable to confirm breeder correction: '+err.message);}
+  finally{button.disabled=false;}
 }
 
 // Refresh after login, and immediately clear seller data on logout.
