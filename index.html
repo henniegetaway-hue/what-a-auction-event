@@ -4218,7 +4218,7 @@ margin-top:15px;
   box-sizing:border-box;
 ">
   <h3 style="color:#9acd32;text-align:center;margin:0 0 12px;">
-    MY 4 AUCTIONS
+    MY AUCTIONS
   </h3>
 
  <div id="creatorAuctionManagementGrid" style="
@@ -20235,15 +20235,147 @@ function markExpiredOwnEvents(){
 }      
  markExpiredOwnEvents();   
 
+// Reposting creates a separate draft, never updates historical auction records.
+function creatorAuctionCanRepost(event,now=Date.now()){
+  if(!event || event.testOnly===true || event.currency!=="ZAR")return false;
+  const status=String(event.eventStatus||"DRAFT").toUpperCase();
+  if(["TEST ONLY","CANCELLED","CANCELED","DELETED","WITHDRAWN"].includes(status))return false;
+  const end=Date.parse(String(event.auctionDate||"")+"T"+String(event.closeTime||"")+"+02:00");
+  return Number.isFinite(end)&&end<=now;
+}
+function creatorRepostLotEligible(lot){
+  if(!lot || !String(lot.name||"").trim() || !(Number(lot.startingBid)>0))return false;
+  if(lot.sold || lot.winnerId || lot.winnerName || lot.highestBidderId || lot.highestBidderName ||
+    Number(lot.finalSalePrice||0)>0 || Number(lot.highestBid||0)>0 ||
+    (Array.isArray(lot.bids)&&lot.bids.length))return false;
+  const status=String(lot.status||"").toUpperCase();
+  const payment=String(lot.paymentStatus||"").toUpperCase();
+  return !["SOLD","PAID","AWARDED","DELETED","WITHDRAWN","CANCELLED","CANCELED","RESERVED"].includes(status)
+    && ["","NOT_SOLD"].includes(payment);
+}
+function creatorRepostSchedule(date,start,close,now=Date.now()){
+  const today=new Date(now+7200000).toISOString().slice(0,10);
+  const max=new Date(today+"T00:00:00Z");
+  max.setUTCMonth(max.getUTCMonth()+4);
+  const maxDate=max.toISOString().slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<today||date>maxDate)throw new Error("Choose a date within the next four months.");
+  const starts=Date.parse(date+"T"+start+"+02:00");
+  const ends=Date.parse(date+"T"+close+"+02:00");
+  if(!/^\d{2}:\d{2}$/.test(start)||!/^\d{2}:\d{2}$/.test(close)||!Number.isFinite(starts)||!Number.isFinite(ends)||starts<=now||ends<=starts)
+    throw new Error("Choose a future starting time and a later closing time (SAST).");
+  const retention=new Date(ends);
+  retention.setUTCMonth(retention.getUTCMonth()+3);
+  return retention.toISOString();
+}
+function createCreatorRepostDraft(event,sourceId,creatorId,date,start,close,now=Date.now()){
+  if(!creatorAuctionCanRepost(event,now))throw new Error("Only an ended South African auction can be reposted.");
+  const deletionDate=creatorRepostSchedule(date,start,close,now);
+  const eligible=(Array.isArray(event.lots)?event.lots:[]).filter(creatorRepostLotEligible);
+  if(!eligible.length)throw new Error("No unbid, unsold items are available to repost.");
+  const lots=eligible.map(lot=>({
+    lotNumber:Number(lot.lotNumber),name:lot.name,startingBid:Number(lot.startingBid),increment:Number(lot.increment||0),
+    description:lot.description||"",condition:lot.condition||"",pickupTown:lot.pickupTown||lot.pickup_point||"",
+    link:lot.link||"",photos:Array.isArray(lot.photos)?lot.photos.slice(0,3):[],
+    photoCount:Array.isArray(lot.photos)?lot.photos.slice(0,3).filter(Boolean).length:0,
+    bids:[],highestBid:0,highestBidderId:"",highestBidderName:"",winnerId:"",winnerName:"",
+    finalSalePrice:0,sold:false,paymentStatus:"NOT_SOLD"
+  }));
+  if(lots.some(lot=>!Number.isInteger(lot.lotNumber)||lot.lotNumber<1||lot.lotNumber>40)||
+      new Set(lots.map(lot=>lot.lotNumber)).size!==lots.length)throw new Error("The old lot positions are invalid; contact support before reposting.");
+  return {
+    id:"EVENT-"+now,creator:{userId:creatorId},repostedFromAuctionId:String(sourceId),
+    auctionDate:date,startTime:start,closeTime:close,deletionDate,retentionExpired:false,
+    permanentHistory:{completed:false,totalLotsSold:0,totalSalesValue:0,top10BestSellingItems:[],winners:[],paymentRecords:[],unpaidRecords:[]},
+    name:event.name,tagline:event.tagline||"",description:event.description||"",type:event.type,
+    access:event.access||"PUBLIC",country:event.country,currency:"ZAR",
+    backgroundColor:event.backgroundColor||"#000000",textColor:event.textColor||"#ffffff",
+    accentColor:event.accentColor||"#9acd32",logo:event.logo||"",rows:Math.max(Math.min(10,Math.max(1,Number(event.rows)||1)),Math.ceil(Math.max(...lots.map(l=>l.lotNumber))/4)),
+    aiDescription:event.aiDescription||"",lots,eventStatus:"DRAFT",liveEnabled:false,
+    activationInvoiceId:null,activationPaymentStatus:"NOT_INVOICED",activationApproved:false,activationApprovedAt:null
+  };
+}
+function openCreatorRepostDialog(record){
+  if(document.getElementById("creatorRepostDialog"))return;
+  const old=record.event_data||{};
+  if(!creatorAuctionCanRepost(old))return;
+  const dialog=document.createElement("dialog");
+  dialog.id="creatorRepostDialog";
+  dialog.style.cssText="width:min(92vw,440px);max-width:440px;max-height:88vh;overflow:auto;background:#101010;color:white;border:1px solid #9acd32;border-radius:12px;padding:18px;box-sizing:border-box";
+  dialog.innerHTML='<form style="display:grid;gap:12px"><h2 style="margin:0;color:#d4ff70">REPOST AUCTION</h2><p data-summary style="margin:0"></p><label>New auction date (SAST)<input name="date" type="date" required style="width:100%;box-sizing:border-box"></label><label>Start time<input name="start" type="time" required style="width:100%;box-sizing:border-box"></label><label>Close time<input name="close" type="time" required style="width:100%;box-sizing:border-box"></label><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="accepted" required style="width:auto">I confirm that I may sell these items again and accept the auction rules.</label><p data-feedback role="status" style="margin:0;color:#ffd700"></p><button type="submit" style="background:#d4ff70;color:#111;font-weight:bold;min-height:44px">CREATE REPOST DRAFT</button><button type="button" data-cancel style="background:white;color:#111;min-height:44px">CANCEL</button></form>';
+  const form=dialog.querySelector("form");
+  const summary=dialog.querySelector("[data-summary]");
+  const count=(Array.isArray(old.lots)?old.lots:[]).filter(creatorRepostLotEligible).length;
+  summary.textContent=(old.name||"Auction")+" — "+count+" unbid, unsold item(s) will be copied. Sold, bid-bearing and unavailable items are excluded. The original auction remains unchanged.";
+  const date=form.elements.date;
+  const today=new Date(Date.now()+7200000).toISOString().slice(0,10);
+  const max=new Date(today+"T00:00:00Z");max.setUTCMonth(max.getUTCMonth()+4);
+  date.min=today;date.max=max.toISOString().slice(0,10);
+  form.elements.start.value=String(old.startTime||"18:00").slice(0,5);
+  form.elements.close.value=String(old.closeTime||"20:00").slice(0,5);
+  const submit=form.querySelector('[type="submit"]');
+  const cancel=form.querySelector("[data-cancel]");
+  const feedback=dialog.querySelector("[data-feedback]");
+  let saving=false;
+  cancel.onclick=()=>dialog.close();
+  dialog.addEventListener("cancel",e=>{if(saving)e.preventDefault();});
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(saving)return;
+    saving=true;submit.disabled=true;cancel.disabled=true;feedback.textContent="Checking auction…";
+    let insertedId=null;
+    try{
+      const {data:auth,error:authError}=await auctionSupabase.auth.getUser();
+      const creator=auth?.user;
+      if(authError||!creator||creator.is_anonymous||!creator.email_confirmed_at)throw new Error("Sign in with your confirmed creator account.");
+      const {data:fresh,error:readError}=await auctionSupabase.from("auction_events").select("id,event_data").eq("id",record.id).eq("creator_id",creator.id).single();
+      if(readError||!fresh)throw new Error("Cannot read this auction from your account.");
+      const draft=createCreatorRepostDraft(fresh.event_data,fresh.id,creator.id,date.value,form.elements.start.value,form.elements.close.value);
+      const {data:existing,error:checkError}=await auctionSupabase.from("auction_events").select("id,event_data").eq("creator_id",creator.id);
+      if(checkError)throw checkError;
+      if((existing||[]).some(r=>String(r.event_data?.repostedFromAuctionId)===String(fresh.id)&&!creatorAuctionCanRepost(r.event_data)&&!["CANCELLED","CANCELED","DELETED"].includes(String(r.event_data?.eventStatus||"").toUpperCase())))
+        throw new Error("A repost already exists. Open that auction instead.");
+      feedback.textContent="Saving a new auction draft…";
+      const {data:inserted,error:insertError}=await auctionSupabase.from("auction_events").insert({creator_id:creator.id,event_data:draft}).select("id").single();
+      if(insertError||!inserted?.id)throw new Error(insertError?.message||"The database did not confirm the new draft.");
+      insertedId=String(inserted.id);
+      ownEventEditingId=insertedId;
+      localStorage.setItem("selectedCreatorAuctionId",insertedId);
+      dialog.close();
+      await loadMyAuctions();
+      const item=[...document.querySelectorAll("#ownEventManagementList > div")].find(x=>x.dataset.auctionId===insertedId);
+      item?.querySelector("button")?.click();
+      document.getElementById("ownEventSetup")?.scrollIntoView({behavior:"smooth",block:"start"});
+      alert("REPOST DRAFT SAVED. Review your copied items, then click PUBLISH AUCTION. The original auction has not changed.");
+    }catch(error){
+      if(insertedId){alert("The repost draft was saved. Refresh My Auctions to find it.");}
+      else feedback.textContent=error.message||"Unable to create the repost draft.";
+    }finally{saving=false;submit.disabled=false;cancel.disabled=false;}
+  };
+  document.body.append(dialog);
+  dialog.showModal();
+}
+function creatorRepostButton(record){
+  const b=document.createElement("button");
+  b.type="button";b.textContent="REPOST AUCTION";
+  b.style.cssText="background:#d4ff70;color:#111;border:1px solid #9acd32;border-radius:5px;padding:8px 3px;width:100%;font-weight:bold;cursor:pointer;margin-top:6px;min-height:44px";
+  b.onclick=()=>openCreatorRepostDialog(record);
+  return b;
+}
+
 function renderCreatorAuctionManagement(events) {
   const grid = document.getElementById("creatorAuctionManagementGrid");
   if (!grid) return;
 
   grid.innerHTML = "";
 
-  const auctions = Array.isArray(events) ? events.slice(0, 4) : [];
+  const all = Array.isArray(events) ? events : [];
+  // Keep the four normal loading positions; list expired archives after them.
+  const active=all.filter(r=>!creatorAuctionCanRepost(r.event_data));
+  const archived=all.filter(r=>creatorAuctionCanRepost(r.event_data));
+  const auctions=[...active,...Array(Math.max(0,4-active.length)).fill(null),...archived];
 
- for (let index = 0; index < 4; index++) {
+ for (let index = 0; index < auctions.length; index++) {
     const record = auctions[index] || null;
     const event = record?.event_data || {};
     const hasAuction = !!record;
@@ -20257,7 +20389,7 @@ function renderCreatorAuctionManagement(events) {
     const heading = document.createElement("div");
     heading.style.cssText =
       "color:#fff;font-size:11px;font-weight:800;margin-bottom:5px;";
-    heading.textContent = "AUCTION " + (index + 1);
+    heading.textContent = creatorAuctionCanRepost(event) ? "EXPIRED AUCTION" : "AUCTION " + (index + 1);
 
     const name = document.createElement("div");
     name.style.cssText =
@@ -20373,8 +20505,12 @@ function renderCreatorAuctionManagement(events) {
     void openSavedAuction(hasAuction ? "load-lots" : "create");
   };
     loadButton.textContent = hasAuction ? "ADD A LOT" : "CREATE AUCTION";
-    card.append(heading, name, viewButton, loadButton, spaces, date);
-    if(hasAuction && String(event.eventStatus || "DRAFT").toUpperCase()==="DRAFT"){
+    const expired=creatorAuctionCanRepost(event);
+    card.append(heading, name, viewButton);
+    if(!expired)card.append(loadButton);
+    card.append(spaces,date);
+    if(expired)card.append(creatorRepostButton(record));
+    if(hasAuction && !expired && String(event.eventStatus || "DRAFT").toUpperCase()==="DRAFT"){
       const publish=document.createElement("button");
       publish.type="button";
       publish.style.cssText=viewButton.style.cssText+"margin-top:5px;";
@@ -20473,7 +20609,7 @@ async function renderCreatorLandingOverview(){
   const isClosed=e=>['CLOSED','COMPLETED','ENDED','CANCELLED'].includes(String(e.eventStatus||'').toUpperCase());
   const isPublic=e=>['SCHEDULED','OPEN','LIVE','ACTIVE','PUBLISHED'].includes(String(e.eventStatus||'').toUpperCase());
   const timeOf=e=>{const v=Date.parse(String(e.auctionDate||'')+'T'+String(e.startTime||e.auctionTime||'00:00'));return Number.isFinite(v)?v:Number.MAX_SAFE_INTEGER;};
-  const eligible=auctions.filter(r=>isPublic(r.event_data||{})&&!isClosed(r.event_data||{}))
+  const eligible=auctions.filter(r=>isPublic(r.event_data||{})&&!isClosed(r.event_data||{})&&!creatorAuctionCanRepost(r.event_data))
     .sort((a,b)=>timeOf(a.event_data||{})-timeOf(b.event_data||{}));
   const landing=eligible[0]||null;
   const ordered=[...(landing?[landing]:[]),...auctions.filter(r=>r!==landing).sort((a,b)=>timeOf(a.event_data||{})-timeOf(b.event_data||{}))];
@@ -20656,6 +20792,7 @@ openButton.onclick = function(){
     auctionHeader.appendChild(openButton);
     item.appendChild(auctionHeader);
     item.appendChild(details);
+    if(creatorAuctionCanRepost(event))item.appendChild(creatorRepostButton(record));
     display?.appendChild(item);
 
     const savedLots=[...(managementGrid?.querySelectorAll(".creatorSavedLots") || [])]
