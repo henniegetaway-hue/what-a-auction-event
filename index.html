@@ -3508,9 +3508,23 @@ body:not(.showRegistration) #pageRegister {
 
   <div class="creatorBusinessLinkRow">
     <a class="creatorBusinessLink" href="/?page=creator-load">Start your own auction business right here</a>
+    <div id="creatorPublicPageShare" class="creatorPublicPageShare" hidden aria-label="Share this auction page">
+      <a id="creatorPublicPageWhatsApp" class="creatorPublicPageShareWA" target="_blank" rel="noopener noreferrer" title="Share auction on WhatsApp" aria-label="Share auction on WhatsApp"><img src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/whatsapp.svg" alt="" width="17" height="17"></a>
+      <a id="creatorPublicPageFacebook" class="creatorPublicPageShareFB" target="_blank" rel="noopener noreferrer" title="Share auction on Facebook" aria-label="Share auction on Facebook"><img src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/facebook.svg" alt="" width="17" height="17"></a>
+      <button id="creatorPublicPageWorld" type="button" class="creatorPublicPageShareWorld" title="Share auction page or copy link" aria-label="Share auction page or copy link"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1 -4 10 15.3 15.3 0 0 1 -4 -10 15.3 15.3 0 0 1 4 -10z"/></svg></button>
+    </div>
   </div>
   <style>
-    .creatorBusinessLinkRow { display:flex; justify-content:center; padding:4px 8px; box-sizing:border-box; }
+    .creatorBusinessLinkRow { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:6px 14px; padding:4px 8px; box-sizing:border-box; }
+    .creatorPublicPageShare { display:flex; align-items:center; justify-content:center; gap:6px; flex:0 0 auto; }
+    .creatorPublicPageShare[hidden] { display:none !important; }
+    .creatorPublicPageShare a,.creatorPublicPageShare button { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; min-width:34px; min-height:34px; padding:0; border:0; border-radius:50%; cursor:pointer; text-decoration:none; }
+    .creatorPublicPageShare a img { filter:brightness(0) invert(1); }
+    .creatorPublicPageShareWA { background:#168943; }
+    .creatorPublicPageShareFB { background:#1664be; }
+    .creatorPublicPageShareWorld { background:#ffd08c; }
+    .creatorPublicPageShare a:focus-visible,.creatorPublicPageShare button:focus-visible { outline:2px solid white; outline-offset:2px; }
+    @media(max-width:600px) { .creatorPublicPageShare a,.creatorPublicPageShare button { width:44px;height:44px;min-width:44px;min-height:44px; } }
     .creatorBusinessLink { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; min-height:36px; max-width:100%; padding:6px 14px; border:1px solid #9acd32; border-radius:7px; background:#121a11; color:#d5ff8a !important; font-size:14px; line-height:1.3; font-weight:700; text-align:center; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
     .creatorBusinessLink:hover, .creatorBusinessLink:focus-visible { background:#d5ff8a; color:#121a11 !important; outline:2px solid #121a11; outline-offset:2px; }
     @media(max-width:600px) { .creatorBusinessLink { min-height:44px; font-size:13px; } }
@@ -25105,6 +25119,28 @@ async function loadAdminRegistrationFees() {
 </script>
 
 <script>
+function syncCreatorPublicPageShare(event,isDraft){
+  const row=document.getElementById("creatorPublicPageShare");
+  if(!row)return;
+  const wa=document.getElementById("creatorPublicPageWhatsApp");
+  const fb=document.getElementById("creatorPublicPageFacebook");
+  const world=document.getElementById("creatorPublicPageWorld");
+  row.hidden=true;
+  wa.removeAttribute("href");fb.removeAttribute("href");world.onclick=null;
+  if(isDraft||!event||!/^[1-9]\d*$/.test(String(event.id||"")))return;
+  const link=new URL("https://whatauction.top/");
+  link.search=new URLSearchParams({page:"event",auction:String(event.id)}).toString();
+  const url=link.href,title=String(event.name||"What A Auction Event");
+  wa.href="https://wa.me/?text="+encodeURIComponent(title+" — "+url);
+  fb.href="https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url);
+  world.onclick=async()=>{
+    try{if(navigator.share){await navigator.share({title,url});return;}}
+    catch(error){if(error?.name==="AbortError")return;}
+    try{await navigator.clipboard.writeText(url);alert("Auction page link copied.");}
+    catch{window.prompt("Copy this auction page link",url);}
+  };
+  row.hidden=false;
+}
 async function showPublicEventFromLink(auctionId, lotNumber) {
 
   const page = document.getElementById("pagePublicEvent");
@@ -25118,6 +25154,7 @@ async function showPublicEventFromLink(auctionId, lotNumber) {
   }
 
   showPage("publicEvent");
+  syncCreatorPublicPageShare(null,true);
   setOwnEventHeader();
   const publicDescription=document.getElementById("publicEventDescription");
   publicDescription.textContent="";
@@ -25251,6 +25288,7 @@ function attachCreatorBidAccess(strip,lot,isDraft){
 }
 
 function renderCreatorAuctionPreview(event,lotNumber,isDraft){
+  syncCreatorPublicPageShare(event,isDraft);
   const name=document.getElementById("publicEventName");
   const message=document.getElementById("publicEventMessage");
   const tagline=document.getElementById("publicEventTagline");
