@@ -3506,8 +3506,18 @@ body:not(.showRegistration) #pageRegister {
          class="page hidden ownEventWorld"
          aria-live="polite">
 
+  <div class="creatorBusinessLinkRow">
+    <a class="creatorBusinessLink" href="/?page=creator-load">Start your own auction business right here</a>
+  </div>
+  <style>
+    .creatorBusinessLinkRow { display:flex; justify-content:center; padding:4px 8px; box-sizing:border-box; }
+    .creatorBusinessLink { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; min-height:36px; max-width:100%; padding:6px 14px; border:1px solid #9acd32; border-radius:7px; background:#121a11; color:#d5ff8a !important; font-size:14px; line-height:1.3; font-weight:700; text-align:center; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
+    .creatorBusinessLink:hover, .creatorBusinessLink:focus-visible { background:#d5ff8a; color:#121a11 !important; outline:2px solid #121a11; outline-offset:2px; }
+    @media(max-width:600px) { .creatorBusinessLink { min-height:44px; font-size:13px; } }
+  </style>
+
   <div class="panel"
-       style="max-width:1200px;margin:20px auto;">
+       style="max-width:1200px;margin:4px auto 20px;">
 
     <div class="creatorPublicEventHeading">
       <h2 id="publicEventName">WHAT A AUCTION EVENT</h2>
