@@ -20346,7 +20346,7 @@ function openCreatorRepostDialog(record){
       if((existing||[]).some(r=>String(r.event_data?.repostedFromAuctionId)===String(fresh.id)&&!creatorAuctionCanRepost(r.event_data)&&!["CANCELLED","CANCELED","DELETED"].includes(String(r.event_data?.eventStatus||"").toUpperCase())))
         throw new Error("A repost already exists. Open that auction instead.");
       feedback.textContent="Saving a new auction draft…";
-      const {data:inserted,error:insertError}=await auctionSupabase.from("auction_events").insert({creator_id:creator.id,event_data:draft}).select("id").single();
+      const {data:inserted,error:insertError}=await auctionSupabase.from("auction_events").insert({creator_id:creator.id,platform:"WHAT_A_AUCTION_EVENT",event_data:draft}).select("id").single();
       if(insertError||!inserted?.id)throw new Error(insertError?.message||"The database did not confirm the new draft.");
       insertedId=String(inserted.id);
       ownEventEditingId=insertedId;
@@ -21347,6 +21347,7 @@ savedAuction = updatedEvent;
         .from("auction_events")
         .insert({
           creator_id: creator.id,
+          platform: "WHAT_A_AUCTION_EVENT",
           event_data: newEvent
         })
         .select("id");
