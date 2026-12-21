@@ -3252,6 +3252,7 @@ window.addEventListener("load", function(){
 <a href="?page=clivia">VIEW CLIVIA AUCTION</a><a href="?page=clivia-load">ADD CLIVIA LOT</a>
 <a href="?page=clivia-group-register">CLIVIA GROUP AUCTIONS</a><a href="?page=group-page">GENERAL GROUP AUCTIONS</a>
 <a href="?page=create-event">CREATE YOUR OWN AUCTION</a><a href="?page=creator-load">MY AUCTIONS / ADD LOT</a>
+<a href="/world-markets.html" style="grid-column:1/-1">WORLD MARKETS</a>
 </nav>
 <div class="top">
 
@@ -4950,6 +4951,19 @@ KEEP BUTTONS ALIGNED IN ONE HORIZONTAL ROW.
 </section>
 
 <section id="pageLive" class="page hidden">
+<!-- WORLD MARKETS: isolated public ticker; no auction data or account access -->
+<style>
+#whatWorldMarketsHome{width:100%;min-width:0;box-sizing:border-box;background:#101912;border:1px solid #405840;border-radius:9px;padding:6px 8px;margin:0 0 12px;color:#e4eee1}
+#whatWorldMarketsHome .whatMarketsTop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-bottom:4px}
+#whatWorldMarketsHome a{display:inline-flex;align-items:center;min-height:30px;color:#d8ff9b;font-size:13px;font-weight:bold;text-decoration:none}
+#whatWorldMarketsHome a:focus-visible{outline:2px solid white}
+#whatWorldMarketsHome small{color:#d3ddd0;font-size:11px}
+#whatWorldMarketsHome iframe{width:100%;height:96px;display:block;border:0;border-radius:5px}
+@media(max-width:600px){#whatWorldMarketsHome a{min-height:38px}#whatWorldMarketsHome{padding:4px 6px}}
+</style>
+<aside id="whatWorldMarketsHome" aria-label="World Markets overview"><div class="whatMarketsTop"><a href="/world-markets.html">WORLD MARKETS ↗</a><small>Stocks delayed · Forex &amp; crypto live where available</small></div><iframe title="Market ticker" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;style&gt;html,body{margin:0;height:100%;overflow:hidden;background:#101912;color:#d8e3d9;font:12px Arial,sans-serif}a{color:#c3f591}.tradingview-widget-container{height:100%;width:100%}.tradingview-widget-container__widget{height:calc(100% - 22px);width:100%}.tradingview-widget-copyright{text-align:center;padding:3px;font-size:11px;line-height:16px} .unavailable{position:absolute;inset:5px 5px 24px;display:grid;place-items:center;text-align:center;padding:4px;background:#101912}.tradingview-widget-container:has(iframe) .unavailable{display:none}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;div class=&quot;tradingview-widget-container&quot;&gt;&lt;div class=&quot;tradingview-widget-container__widget&quot;&gt;&lt;div class=&quot;unavailable&quot;&gt;Market data loading or unavailable. Use the TradingView link below.&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;tradingview-widget-copyright&quot;&gt;&lt;a href=&quot;https://www.tradingview.com/markets/&quot; target=&quot;_blank&quot; rel=&quot;noopener nofollow&quot;&gt;Market quotes&lt;/a&gt; by TradingView&lt;/div&gt;&lt;script type=&quot;text/javascript&quot; src=&quot;https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js&quot; async&gt;{&quot;symbols&quot;:[{&quot;proName&quot;:&quot;FX_IDC:USDZAR&quot;,&quot;description&quot;:&quot;USD/ZAR&quot;},{&quot;proName&quot;:&quot;FX_IDC:EURZAR&quot;,&quot;description&quot;:&quot;EUR/ZAR&quot;},{&quot;proName&quot;:&quot;FX_IDC:GBPZAR&quot;,&quot;description&quot;:&quot;GBP/ZAR&quot;},{&quot;proName&quot;:&quot;TVC:GOLD&quot;,&quot;description&quot;:&quot;Gold&quot;},{&quot;proName&quot;:&quot;TVC:USOIL&quot;,&quot;description&quot;:&quot;WTI crude&quot;},{&quot;proName&quot;:&quot;NASDAQ:NVDA&quot;,&quot;description&quot;:&quot;Nvidia&quot;},{&quot;proName&quot;:&quot;NASDAQ:TSLA&quot;,&quot;description&quot;:&quot;Tesla&quot;},{&quot;proName&quot;:&quot;AMEX:EZA&quot;,&quot;description&quot;:&quot;SA ETF (USD)&quot;},{&quot;proName&quot;:&quot;BITSTAMP:BTCUSD&quot;,&quot;description&quot;:&quot;Bitcoin&quot;}],&quot;showSymbolLogo&quot;:true,&quot;colorTheme&quot;:&quot;dark&quot;,&quot;isTransparent&quot;:false,&quot;displayMode&quot;:&quot;adaptive&quot;,&quot;locale&quot;:&quot;en&quot;}&lt;/script&gt;&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></aside>
+<!-- END WORLD MARKETS -->
+
  <div id="liveAuctionTopPanel" class="panel" style="display:none;">
     <h2 id="liveTitle" style="display:none;">Clivia Dreamers Live Auction</h2>
     <div id="liveBidderStatus"
@@ -24642,6 +24656,7 @@ const options = [
   ["RULES & TERMS", "navRules"],
   ["CREATE YOUR OWN EVENT", "navOwnEvent"],
   ["BEST 10", "navOwnBest10", "🚗 🐂 🐎"],
+  ["WORLD MARKETS", null],
   ["ADMIN", "navAdmin"]
 ];
 
@@ -24696,6 +24711,7 @@ border: isRegister ? "2px solid #E5A45A" : "1px solid #dddddd",
 
  button.onclick = () => {
   menu.remove();
+  if (label === "WORLD MARKETS") { window.location.assign("/world-markets.html"); return; }
 if (label === "CLIVIA CHATS") {
   openCliviaMembersChat();
   return;
@@ -25128,8 +25144,8 @@ function syncCreatorPublicPageShare(event,isDraft){
   row.hidden=true;
   wa.removeAttribute("href");fb.removeAttribute("href");world.onclick=null;
   if(isDraft||!event||!/^[1-9]\d*$/.test(String(event.id||"")))return;
-  const link=new URL("https://whatauction.top/");
-  link.search=new URLSearchParams({page:"event",auction:String(event.id)}).toString();
+  const link=new URL("/share/creator/"+event.id,"https://creator-auction-share.henniegetaway.workers.dev");
+  link.searchParams.set("v","2");
   const url=link.href,title=String(event.name||"What A Auction Event");
   wa.href="https://wa.me/?text="+encodeURIComponent(title+" — "+url);
   fb.href="https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url);
@@ -25385,7 +25401,7 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
       const canShare=!isDraft && /^[1-9]\d*$/.test(String(event.id));
       const url=new URL(location.origin);
       url.search=new URLSearchParams({page:"event",auction:String(event.id),lot:String(lot.lotNumber||index+1)}).toString();
-      const richShareUrl=new URL("/share/creator/"+event.id+"/"+(lot.lotNumber||index+1),"https://creator-auction-share.henniegetaway.workers.dev").href;
+      const richShareUrl=new URL("/share/creator/"+event.id+"/"+(lot.lotNumber||index+1)+"?v=2","https://creator-auction-share.henniegetaway.workers.dev").href;
       const share=document.createElement("div");
       share.className="creatorPublicLotShare";
       share.setAttribute("aria-label",canShare?"Share this lot":"Sharing available after publishing");
@@ -25617,9 +25633,11 @@ const lotFacebookPreviewPages=new Set([
   "64c684a7-5492-453a-87d7-8ca4b65112fa",
   "2fb5b6c3-37ba-412c-bc2a-f4e121e7c882"
 ]);
-function configureWhatGroupShare(cluster,group,lotShare){
+function configureWhatGroupShare(cluster,group,lotShare,pageAuctionId){
+  if(!cluster)return;
   const name=lotShare?.name||group?.name||'Group Auctions';
-  const url=lotShare?.url||whatGroupShareUrl(group).href;
+  const publicPage=!lotShare&&group?.auction_access==='PUBLIC'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(String(group.id||''))&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(String(pageAuctionId||''));
+  const url=lotShare?.url||(publicPage?new URL('/share/group/'+group.id+'/'+pageAuctionId+'?v=2','https://creator-auction-share.henniegetaway.workers.dev').href:whatGroupShareUrl(group).href);
   const text=lotShare?.text||'Join me at '+name;
   cluster.querySelector('.whatShareWhatsApp').href='https://api.whatsapp.com/send?text='+encodeURIComponent(text+' '+url);
   const facebookUrl=lotShare?.facebookUrl||url;
@@ -25989,7 +26007,14 @@ window.openWhatGroupPage=function(groupId=null){
   const {data:nextAuction,error:nextError}=await db().rpc('event_group_next_auction',{p_group_id:id});
   if(viewToken!==groupViewToken)return;
   if(new URLSearchParams(location.search).get('group')!==String(g.id)) return;
-  if(!nextError) setWhatGroupHeading(g,nextAuction?.[0]);
+  if(!nextError){
+   setWhatGroupHeading(g,nextAuction?.[0]);
+   const next=nextAuction?.[0];
+   if(next?.auction_date&&['SCHEDULED','OPEN'].includes(next.status)){
+    configureWhatGroupShare(headerShare,g,null,next.id);
+    configureWhatGroupShare(landingShare,g,null,next.id);
+   }
+  }
   if(nextError)landingInfo.textContent='Unable to load upcoming auction: '+nextError.message;
   else if(nextAuction?.length){const next=nextAuction[0];landingInfo.textContent=next.title+' — '+(next.auction_date?new Date(next.auction_date).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'}):'Date to be announced')+' — '+next.status;}
   else landingInfo.textContent='No upcoming scheduled group auction yet. Register a group auction and schedule it to display here.';
@@ -26172,6 +26197,16 @@ window.openWhatGroupPage=function(groupId=null){
     ?addAuctionJoinRequest(actions,groupId,auctionId):null;
    const mobileAdd=acceptingItems?addGroupMobileItemAction(actions,groupId,auctionId,canAdd,publicGallery?joinRequest:null):null;
    setWhatGroupHeading(group,auction);
+   if(group.auction_access==='PUBLIC'&&auction.auction_date&&['SCHEDULED','OPEN'].includes(auction.status)){
+    const share=document.querySelector('#whatEventGroupsArea .whatGroupTitleWithSharing .whatEventShareCluster');
+    configureWhatGroupShare(share,group,null,auctionId);
+    if(share){
+     const galleryShare=share.cloneNode(true);
+     galleryShare.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+     configureWhatGroupShare(galleryShare,group,null,auctionId);
+     actions.append(galleryShare);
+    }
+   }
    const date=auction.auction_date
     ? new Date(auction.auction_date).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})
     : 'Date to be announced';
