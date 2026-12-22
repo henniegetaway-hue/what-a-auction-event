@@ -25311,7 +25311,8 @@ function syncCreatorPublicPageShare(event,isDraft){
   wa.removeAttribute("href");fb.removeAttribute("href");world.onclick=null;
   if(isDraft||!event||!/^[1-9]\d*$/.test(String(event.id||"")))return;
   const link=new URL("/share/creator/"+event.id,"https://creator-auction-share.henniegetaway.workers.dev");
-  link.searchParams.set("v","2");
+  // Fresh auction-page preview URL prevents the previous failed Facebook scrape from being reused.
+  link.searchParams.set("v","3");
   const url=link.href,title=String(event.name||"What A Auction Event");
   wa.href="https://wa.me/?text="+encodeURIComponent(title+" — "+url);
   fb.href="https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url);
