@@ -3655,7 +3655,7 @@ function showEventSampleLanding(){
 </style>
 <section id="pageEventSampleLanding" class="page hidden" aria-label="What A Auction Event sample auction">
   <div class="event80Banner" role="note" aria-label="Build your own Auction Event with 80 plus lot cards">
-    <div class="event80Cards" aria-hidden="true">80+<small>LOT<br>CARDS</small></div>
+    <div class="event80Cards" aria-hidden="true">80+<small>LOT <br>CARDS</small></div>
     <div class="event80Rule" aria-hidden="true"></div>
     <div class="event80Text">Build your own <strong>Auction Event</strong> with <strong>80+</strong> lot cards.</div>
     <div class="event80Share" aria-label="Invite friends and partners">
@@ -3678,17 +3678,17 @@ document.getElementById('event80ShareWorld')?.addEventListener('click',async fun
 </script>
  <div class="eventSampleGrid" style="margin-top:30px;margin-bottom:30px;">
     <article class="lotCard eventSampleCard">
-      <div class="lotTop">SAMPLE LOT 1 <span>HORSES</span></div>
+      <div class="lotTop"><span>SAMPLE LOT 1</span> <span>HORSES</span></div>
       <div class="eventSamplePhoto"><img src="BEST-HORSE-SAMPLE.jpg.png" alt="Sample horse auction lot" loading="lazy"><a class="eventSampleLoadLink" href="?page=creator-load" onclick="openEventCreatorSetup();return false;">LOAD HERE</a></div>
       <div class="lotBody"><h3>Horse Auction</h3><p>Example horse lot with photographs and details.</p><strong>SAMPLE ONLY — NOT FOR SALE</strong><button type="button" disabled>DEMO — BIDDING DISABLED</button></div>
     </article>
     <article class="lotCard eventSampleCard">
-      <div class="lotTop">SAMPLE LOT 2 <span>VEHICLES</span></div>
+      <div class="lotTop"><span>SAMPLE LOT 2</span> <span>VEHICLES</span></div>
       <div class="eventSamplePhoto"><img src="BEST-VINTAGE-CAR-SAMPLE.jpg.jpg" alt="Sample vintage car auction lot" loading="lazy"><a class="eventSampleLoadLink" href="?page=creator-load" onclick="openEventCreatorSetup();return false;">LOAD HERE</a></div>
       <div class="lotBody"><h3>Vintage Car Auction</h3><p>Example vehicle lot with photographs and details.</p><strong>SAMPLE ONLY — NOT FOR SALE</strong><button type="button" disabled>DEMO — BIDDING DISABLED</button></div>
     </article>
     <article class="lotCard eventSampleCard">
-      <div class="lotTop">SAMPLE LOT 3 <span>MIXED GOODS</span></div>
+      <div class="lotTop"><span>SAMPLE LOT 3</span> <span>MIXED GOODS</span></div>
       <div class="eventSamplePhoto"><img src="mix auction lot .png" alt="Sample mixed goods auction lot" loading="lazy"><a class="eventSampleLoadLink" href="?page=creator-load" onclick="openEventCreatorSetup();return false;">LOAD HERE</a></div>
       <div class="lotBody"><h3>General Auction</h3><p>Example lot for a mixed auction event.</p><strong>SAMPLE ONLY — NOT FOR SALE</strong><button type="button" disabled>DEMO — BIDDING DISABLED</button></div>
     </article>
@@ -27636,12 +27636,12 @@ refresh();try{cliviaSupabase.auth.onAuthStateChange(()=>{setTimeout(refresh,0);}
 #pageRegister #registrationButtonRow > #registrationCreatorLoadWrap {flex:0 1 180px !important; max-width:100% !important; margin:0 auto;}
 </style>
 <style id="waLanguageStyles">
-#waLanguageBar{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:5px 8px;margin:2px 0;color:#eef7e4;font:13px/1.3 Arial,sans-serif;background:#102319;border:1px solid #37533a;border-radius:7px}
-#waLanguageBar select,#waLanguageBar button{background:#fff;color:#142619;border:1px solid #a7bc8e;border-radius:5px;padding:6px 8px;font:600 13px Arial;min-height:32px;max-width:100%}
+#waLanguageBar{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;padding:3px 8px;margin:2px 0;color:#eef7e4;font:12px/1.2 Arial,sans-serif;background:#102319;border:1px solid #37533a;border-radius:7px} #waLanguageBar label{display:inline-flex!important;align-items:center;width:auto!important;margin:0!important;font-size:12px!important;white-space:nowrap} #waLanguageBar #waLanguageChoice{width:145px!important;max-width:45%!important;flex:0 1 145px;margin:0!important} #waLanguageBar button{width:auto!important;flex:0 0 auto;margin:0!important}
+#waLanguageBar select,#waLanguageBar button{background:#fff;color:#142619;border:1px solid #a7bc8e;border-radius:5px;padding:4px 7px;font:600 12px Arial;min-height:28px;max-width:100%}
 #waLanguageBar button{cursor:pointer}
 #waLanguageBar button:disabled{opacity:.6;cursor:default}
 #waLanguageBar [hidden]{display:none!important}
-#waLanguageStatus{flex:1 1 100%;text-align:right;font-size:12px;overflow-wrap:anywhere}
+#waLanguageStatus{flex:1 1 100%;text-align:right;font-size:11px;overflow-wrap:anywhere;line-height:1.3}
 #waLanguageBar :focus-visible{outline:2px solid #f7cb53;outline-offset:2px}
 [data-wa-label]>.waOriginalLabel{display:none!important}
 [data-wa-label]::after{content:attr(data-wa-label);white-space:normal;overflow-wrap:anywhere;unicode-bidi:plaintext}
@@ -27653,6 +27653,7 @@ refresh();try{cliviaSupabase.auth.onAuthStateChange(()=>{setTimeout(refresh,0);}
 'use strict';
 const keys=['LANGUAGE','REGISTER - MY ACCOUNT','CLIVIA AUCTIONS','GROUP AUCTIONS','CLIVIA CHATS','RULES & TERMS','CREATE YOUR OWN EVENT','BEST 10','ADMIN','CREATE','CREATE YOUR OWN ONLINE AUCTION','CREATE • BUILD • RUN YOUR OWN AUCTION','BUILD AND TEST YOUR EVENT BEFORE GOING LIVE','BUILD YOUR OWN AUCTION EVENT WITH 80+ LOT CARDS.','INVITE FRIENDS AND PARTNERS','LOAD HERE','HORSES','VEHICLES','MIXED GOODS','HORSE AUCTION','VINTAGE CAR AUCTION','GENERAL AUCTION','SAMPLE ONLY — NOT FOR SALE','DEMO — BIDDING DISABLED','VIEW AUCTION','LOAD LOTS','MY AUCTIONS','MY GROUP AUCTIONS','NEW ACCOUNT','ACCOUNT DETAILS','SIGN IN','FORGOT PASSWORD','BID','PRE-BID','MAX BID','SET','SAVE','CANCEL','PUBLISH','SEARCH WEBSITE','BACK TO MY AUCTIONS','START YOUR OWN AUCTION BUSINESS RIGHT HERE','THE SELLER WILL CONTACT THE HIGHEST BIDDER AFTER THE AUCTION.','EXAMPLE HORSE LOT WITH PHOTOGRAPHS AND DETAILS.','EXAMPLE VEHICLE LOT WITH PHOTOGRAPHS AND DETAILS.','EXAMPLE LOT FOR A MIXED AUCTION EVENT.'];
 const rows={
+sk:'Jazyk|Registrácia – môj účet|Aukcie klívií|Skupinové aukcie|Diskusie o klíviách|Pravidlá a podmienky|Vytvorte si vlastné podujatie|Najlepších 10|Správa|Vytvoriť|Vytvorte si vlastnú online aukciu|Vytvorte • Pripravte • Riaďte vlastnú aukciu|Pripravte a otestujte podujatie pred spustením|Vytvorte si vlastné aukčné podujatie s viac ako 80 kartami položiek.|Pozvite priateľov a partnerov|Pridať tu|Kone|Vozidlá|Rôzny tovar|Aukcia koní|Aukcia historických áut|Všeobecná aukcia|Len ukážka – nie je na predaj|Ukážka – prihadzovanie vypnuté|Zobraziť aukciu|Pridať položky|Moje aukcie|Moje skupinové aukcie|Nový účet|Údaje účtu|Prihlásiť sa|Zabudnuté heslo|Prihodiť|Predbežná ponuka|Maximálna ponuka|Nastaviť|Uložiť|Zrušiť|Zverejniť|Hľadať na webe|Späť na moje aukcie|Začnite tu podnikať s vlastnými aukciami|Predajca po aukcii kontaktuje záujemcu s najvyššou ponukou.|Ukážka položky s koňom, fotografiami a podrobnosťami.|Ukážka položky s vozidlom, fotografiami a podrobnosťami.|Ukážková položka pre zmiešanú aukciu.',
 af:'Taal|Registreer - my rekening|Clivia-veilings|Groepveilings|Clivia-geselsies|Reëls en bepalings|Skep jou eie geleentheid|Beste 10|Admin|Skep|Skep jou eie aanlyn veiling|Skep • Bou • Bestuur jou eie veiling|Bou en toets jou geleentheid voordat dit begin|Bou jou eie veilinggeleentheid met 80+ lotkaarte.|Nooi vriende en vennote|Laai hier|Perde|Voertuie|Gemengde goedere|Perdeveiling|Klassieke motorveiling|Algemene veiling|Slegs voorbeeld — nie te koop nie|Demo — bieding gedeaktiveer|Bekyk veiling|Laai lotte|My veilings|My groepveilings|Nuwe rekening|Rekeningbesonderhede|Meld aan|Wagwoord vergeet|Bied|Voorafbod|Maksimumbod|Stel|Stoor|Kanselleer|Publiseer|Soek webwerf|Terug na my veilings|Begin jou eie veilingbesigheid hier|Die verkoper sal die hoogste bieër ná die veiling kontak.|Voorbeeld van ’n perdelot met foto’s en besonderhede.|Voorbeeld van ’n voertuiglot met foto’s en besonderhede.|Voorbeeldlot vir ’n gemengde veiling.',
 fr:'Langue|Inscription - mon compte|Enchères de clivias|Enchères de groupe|Discussions Clivia|Règles et conditions|Créez votre événement|Top 10|Administration|Créer|Créez vos propres enchères en ligne|Créer • Construire • Gérer vos enchères|Préparez et testez votre événement avant son lancement|Créez votre événement avec plus de 80 fiches de lots.|Invitez amis et partenaires|Ajouter ici|Chevaux|Véhicules|Articles divers|Vente de chevaux|Vente de voitures anciennes|Vente générale|Exemple uniquement — pas à vendre|Démo — enchères désactivées|Voir les enchères|Ajouter des lots|Mes enchères|Mes enchères de groupe|Nouveau compte|Informations du compte|Connexion|Mot de passe oublié|Enchérir|Pré-enchère|Enchère maximale|Définir|Enregistrer|Annuler|Publier|Rechercher sur le site|Retour à mes enchères|Lancez votre activité de vente aux enchères ici|Le vendeur contactera le meilleur enchérisseur après la vente.|Exemple de lot de chevaux avec photos et détails.|Exemple de lot de véhicules avec photos et détails.|Exemple de lot pour une vente mixte.',
 de:'Sprache|Registrierung - mein Konto|Clivia-Auktionen|Gruppenauktionen|Clivia-Chat|Regeln und Bedingungen|Eigene Veranstaltung erstellen|Top 10|Verwaltung|Erstellen|Eigene Online-Auktion erstellen|Erstellen • Aufbauen • Eigene Auktion leiten|Veranstaltung vor dem Start aufbauen und testen|Eigene Auktion mit über 80 Loskarten erstellen.|Freunde und Partner einladen|Hier hinzufügen|Pferde|Fahrzeuge|Gemischte Waren|Pferdeauktion|Oldtimerauktion|Allgemeine Auktion|Nur Beispiel — nicht zu verkaufen|Demo — Gebote deaktiviert|Auktion ansehen|Lose hinzufügen|Meine Auktionen|Meine Gruppenauktionen|Neues Konto|Kontodaten|Anmelden|Passwort vergessen|Bieten|Vorgebot|Höchstgebot|Festlegen|Speichern|Abbrechen|Veröffentlichen|Website durchsuchen|Zurück zu meinen Auktionen|Starten Sie hier Ihr eigenes Auktionsgeschäft|Der Verkäufer kontaktiert den Höchstbietenden nach der Auktion.|Beispiel eines Pferdeloses mit Fotos und Details.|Beispiel eines Fahrzeugloses mit Fotos und Details.|Beispiellos für eine gemischte Auktion.',
@@ -27665,6 +27666,14 @@ hi:'भाषा|पंजीकरण - मेरा खाता|क्लि�
 nl:'Taal|Registreren - mijn account|Clivia-veilingen|Groepsveilingen|Clivia-chat|Regels en voorwaarden|Maak je eigen evenement|Top 10|Beheer|Maken|Maak je eigen online veiling|Maak • Bouw • Beheer je eigen veiling|Bouw en test je evenement voor de start|Maak je eigen veiling met meer dan 80 kavelkaarten.|Nodig vrienden en partners uit|Hier toevoegen|Paarden|Voertuigen|Diverse goederen|Paardenveiling|Veiling van klassieke auto’s|Algemene veiling|Alleen voorbeeld — niet te koop|Demo — bieden uitgeschakeld|Veiling bekijken|Kavels toevoegen|Mijn veilingen|Mijn groepsveilingen|Nieuw account|Accountgegevens|Inloggen|Wachtwoord vergeten|Bieden|Vooraf bieden|Maximumbod|Instellen|Opslaan|Annuleren|Publiceren|Website doorzoeken|Terug naar mijn veilingen|Start hier je eigen veilingbedrijf|De verkoper neemt na de veiling contact op met de hoogste bieder.|Voorbeeldkavel van een paard met foto’s en details.|Voorbeeldkavel van een voertuig met foto’s en details.|Voorbeeldkavel voor een gemengde veiling.'
 };
 const dictionaries=Object.fromEntries(Object.entries(rows).map(([lang,row])=>[lang,new Map(keys.map((k,i)=>[k,row.split('|')[i]]))]));
+const sampleLabels={en:'SAMPLE LOT',sk:'UKÁŽKOVÁ POLOŽKA',af:'VOORBEELDLOT',fr:'LOT EXEMPLE',de:'BEISPIELLOS',es:'LOTE DE EJEMPLO',pt:'LOTE DE EXEMPLO',zh:'示例拍品',ja:'出品例',ar:'عرض تجريبي',hi:'नमूना लॉट',nl:'VOORBEELDKAVEL'};
+for(let i=1;i<=3;i++){
+ const key='SAMPLE LOT '+i;keys.push(key);
+ for(const [code,dict] of Object.entries(dictionaries))dict.set(key,(sampleLabels[code]||'SAMPLE LOT')+' '+i);
+}
+const bannerLabels={sk:'KARTY POLOŽIEK',af:'LOTKAARTE',fr:'FICHES DE LOTS',de:'LOSKARTEN',es:'FICHAS DE LOTES',pt:'CARTÕES DE LOTES',zh:'拍品卡',ja:'出品カード',ar:'بطاقات العرض',hi:'लॉट कार्ड',nl:'KAVELKAARTEN'};
+keys.push('LOT CARDS');
+for(const [code,dict] of Object.entries(dictionaries))dict.set('LOT CARDS',bannerLabels[code]||'LOT CARDS');
 const modelLanguages='ar bg bn cs da de el es fi fr he hi hr hu id it ja kn ko lt mr nl no pl pt ro ru sk sl sv ta te th tr uk vi zh zh-Hant'.split(' ');
 const languages=['en','af','zu','xh','sw',...modelLanguages];
 const labels=new Set(keys);
@@ -27679,14 +27688,17 @@ let generation=0, timer=0, translator=null, translatorLanguage='', busy=false;
 const bar=document.createElement('div');bar.id='waLanguageBar';bar.setAttribute('translate','no');
 const label=document.createElement('label');label.htmlFor='waLanguageChoice';label.textContent='🌐 Language';
 const select=document.createElement('select');select.id='waLanguageChoice';
-for(const code of languages){const opt=document.createElement('option');opt.value=code;try{opt.textContent=new Intl.DisplayNames([code],{type:'language'}).of(code);}catch{opt.textContent=code;}select.append(opt);}
+const builtInGroup=document.createElement('optgroup');builtInGroup.label='Built-in languages';
+const deviceGroup=document.createElement('optgroup');deviceGroup.label=window.Translator?'Browser language model':'Use browser Translate';
+for(const code of languages){const opt=document.createElement('option');opt.value=code;try{opt.textContent=new Intl.DisplayNames([code],{type:'language'}).of(code);}catch{opt.textContent=code;}(code==='en'||dictionaries[code]?builtInGroup:deviceGroup).append(opt);}
+select.append(builtInGroup,deviceGroup);
 select.value=language;
 const translateButton=document.createElement('button');translateButton.type='button';translateButton.textContent='Translate public descriptions';
 const status=document.createElement('div');status.id='waLanguageStatus';status.setAttribute('role','status');status.hidden=true;
 bar.append(label,select,translateButton,status);
 const top=document.querySelector('.app > .top');if(top)top.after(bar);else document.body.prepend(bar);
 const wrapperClass='waOriginalLabel';
-const eligible='button,a,label,h2,h3,.event80Text,.event80ShareCaption,.whatEventShareCaption,.cliviaTopShareCaption,.auctionLotShareCaption,#siteBrandTagline,#auctionTitleTop,#nextAuctionTop,#auctionStatus,#cliviaNavigationMenu span,.eventSampleCard .lotTop span,.eventSampleCard .lotBody p,.eventSampleCard .lotBody strong,.whatGroupGalleryMax span';
+const eligible='button,a,label,h2,h3,.event80Text,.event80ShareCaption,.whatEventShareCaption,.cliviaTopShareCaption,.auctionLotShareCaption,#siteBrandTagline,#auctionTitleTop,#nextAuctionTop,#auctionStatus,#cliviaNavigationMenu span,.eventSampleCard .lotTop span,.event80Cards small,.eventSampleCard .lotBody p,.eventSampleCard .lotBody strong,.whatGroupGalleryMax span';
 const excluded='#waLanguageBar,#publicEventName,#publicEventTagline,#publicEventDescription,.creatorPublicLotDetails h3,.whatGroupGalleryDetails h3,#pageAdmin,#cliviaPasswordRecoveryBox,#passwordRecoveryBox,script,style,select,textarea,[contenteditable=true],.creatorShortcutChildren,.waPublicTranslation';
 const ariaBefore=new WeakMap();
 function clearLabel(el){
@@ -27717,7 +27729,7 @@ function scan(){
    if(!translated)continue;
    const original=el.firstElementChild?.classList.contains(wrapperClass);
    // Restrict to static, exact UI phrases. Preserve live labels and JS textContent.
-   if(!original&&el.children.length&&!(el.matches('.event80Text')))continue;
+   if(!original&&el.children.length&&!(el.matches('.event80Text,.event80Cards small')))continue;
    setLabel(el,translated);
  }
 }
@@ -27729,12 +27741,13 @@ const translationCache=new Map(),translatedNodes=new WeakMap();
 function refreshBar(){
  label.textContent='🌐 '+(dictionaries[language]?.get('LANGUAGE')||'Language');
  const supported=supportedLanguage();
- translateButton.hidden=!supported;
+ translateButton.hidden=!supported||(!!dictionaries[language]&&!eligibleDescriptions().length);
  translateButton.disabled=busy;
- translateButton.textContent='Enable automatic description translation';
+ translateButton.textContent=language==='sk'?'Zapnúť preklad':dictionaries[language]?'Translate descriptions':'Enable translation';
  if(language==='en')message('');
- else if(supported)message('Automatic public-description translation starts when your browser language model is ready. Original wording and prices remain unchanged.');
- else message(dictionaries[language]?'Common labels translated. For the full page, use your browser’s Translate option.':'Use your browser’s Translate option for this language. Built-in labels are not available yet.');
+ else if(dictionaries[language])message('');
+ else if(supported)message('Enable translation if your browser language model is not ready.');
+ else message('Use your browser’s Translate option for this language.');
 }
 function clearTranslations(){document.querySelectorAll('.waPublicTranslation').forEach(x=>x.remove());}
 function choose(){
@@ -27760,8 +27773,9 @@ function alreadyTranslated(el){
 }
 function schedulePublic(){
  cleanStale();
+ translateButton.hidden=!supportedLanguage()||(!!dictionaries[language]&&!eligibleDescriptions().length);
  if(!supportedLanguage()||blockedLanguage===language||autoTimer)return;
- if(!eligibleDescriptions().some(el=>!alreadyTranslated(el)))return;
+ if(dictionaries[language]&&!eligibleDescriptions().some(el=>!alreadyTranslated(el)))return;
  if(busy){rerun=true;return;}
  autoTimer=setTimeout(()=>{autoTimer=0;void translatePublic(false);},350);
 }
@@ -27769,7 +27783,8 @@ async function translatePublic(allowDownload){
  if(!supportedLanguage()||busy)return;
  const target=language,run=generation;
  const items=eligibleDescriptions().filter(el=>!alreadyTranslated(el)).slice(0,80);
- if(!items.length){if(allowDownload)message('Open a published auction to translate its public descriptions.');return;}
+ const needsLabels=!dictionaries[target];
+ if(!items.length&&!needsLabels){if(allowDownload)message(target==='sk'?'Otvorte zverejnenú aukciu na preklad popisov.':'Open a published auction to translate its public descriptions.');return;}
  busy=true;translateButton.disabled=true;
  try{
   if(!translator||translatorLanguage!==target){
@@ -27777,11 +27792,21 @@ async function translatePublic(allowDownload){
    const availability=await window.Translator.availability(options);
    if(run!==generation)return;
    if(availability==='unavailable'){blockedLanguage=target;message('On-device translation is unavailable. Use your browser’s Translate option instead.');return;}
-   if(availability!=='available'&&!allowDownload){blockedLanguage=target;message('Select Enable automatic description translation once to download your browser’s language model.');return;}
+   if(availability!=='available'&&!allowDownload){blockedLanguage=target;message('Select the translation button once to download your browser’s language model.');return;}
    message('Preparing on-device translation…');
    const fresh=await window.Translator.create({...options,monitor(m){m.addEventListener('downloadprogress',e=>{if(run===generation)message('Downloading language model: '+Math.round(e.loaded*100)+'%');});}});
    if(run!==generation){fresh.destroy();return;}
    translator=fresh;translatorLanguage=target;
+  }
+  if(needsLabels){
+   const dict=new Map();
+   for(const key of keys){
+    if(run!==generation)return;
+    const rendered=await translator.translate(key);
+    if(run!==generation)return;
+    if(typeof rendered==='string'&&rendered.trim())dict.set(key,rendered);
+   }
+   dictionaries[target]=dict;scan();refreshBar();
   }
   let done=0;
   for(const el of items){
@@ -27804,6 +27829,7 @@ async function translatePublic(allowDownload){
    translatedNodes.set(p,{el,original,target});el.after(p);done++;
   }
   if(done)message('Automatic machine translations appear below the originals. Verify the original wording before bidding.');
+  else if(needsLabels)message('');
   else if(allowDownload)message('No additional public descriptions could be translated.');
  }catch(e){if(run===generation){blockedLanguage=target;message('On-device translation is unavailable. Use your browser’s Translate option instead.');}}
  finally{
