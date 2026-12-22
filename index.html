@@ -10949,6 +10949,7 @@ async function refreshGroupAuctionCards(auction,providedGrid){
           if(value==null||value==="")continue;
           const detail=document.createElement("p");
           detail.textContent=label?label+": "+value:String(value);
+          if(!label&&lot.status==="PUBLISHED")detail.setAttribute("data-wa-public-description","");
           card.append(detail);
         }
       }
@@ -18344,7 +18345,7 @@ ${lot.plant ? `
 
 ${lot.description ? `
   <div class="small" style="margin-top:6px;">
-    <b>Description:</b> ${escapeHtml(lot.description)}
+    <b>Description:</b> <span data-wa-public-description>${escapeHtml(lot.description)}</span>
   </div>
 ` : ""}
 
@@ -27720,60 +27721,107 @@ function scan(){
    setLabel(el,translated);
  }
 }
-function schedule(){if(timer)return;timer=setTimeout(()=>{timer=0;scan();},100);}
+function schedule(){if(timer)return;timer=setTimeout(()=>{timer=0;scan();schedulePublic();},150);}
 function message(text){status.textContent=text;status.hidden=!text;}
+function supportedLanguage(){return language!=='en'&&!!window.Translator&&modelLanguages.includes(language);}
+let autoTimer=0,blockedLanguage='',rerun=false;
+const translationCache=new Map(),translatedNodes=new WeakMap();
 function refreshBar(){
  label.textContent='🌐 '+(dictionaries[language]?.get('LANGUAGE')||'Language');
- const supported=!!window.Translator&&modelLanguages.includes(language);
- translateButton.hidden=language==='en'||!supported;
+ const supported=supportedLanguage();
+ translateButton.hidden=!supported;
  translateButton.disabled=busy;
- translateButton.textContent='Translate public descriptions';
+ translateButton.textContent='Enable automatic description translation';
  if(language==='en')message('');
- else if(supported)message('Common labels are translated where available. For public descriptions, select Translate. Original text and prices remain unchanged.');
+ else if(supported)message('Automatic public-description translation starts when your browser language model is ready. Original wording and prices remain unchanged.');
  else message(dictionaries[language]?'Common labels translated. For the full page, use your browser’s Translate option.':'Use your browser’s Translate option for this language. Built-in labels are not available yet.');
 }
 function clearTranslations(){document.querySelectorAll('.waPublicTranslation').forEach(x=>x.remove());}
 function choose(){
- generation++;busy=false;clearTranslations();if(translator){try{translator.destroy();}catch{}translator=null;translatorLanguage='';}
+ generation++;busy=false;blockedLanguage='';rerun=false;clearTimeout(autoTimer);autoTimer=0;clearTranslations();
+ if(translator){try{translator.destroy();}catch{}translator=null;translatorLanguage='';}
  try{localStorage.setItem('waPreferredLanguage',language);}catch{}
- refreshBar();scan();
+ refreshBar();scan();schedulePublic();
 }
 select.addEventListener('change',()=>{language=select.value;choose();});
-translateButton.addEventListener('click',async()=>{
- const target=language, run=++generation; busy=true;refreshBar();message('Preparing on-device translation…');
+function sourceText(el){return el.textContent.trim();}
+function eligibleDescriptions(){
+ return [...document.querySelectorAll('[data-wa-public-description]')].filter(el=>visible(el)&&sourceText(el)&&sourceText(el).length<=3000);
+}
+function cleanStale(){
+ for(const node of document.querySelectorAll('.waPublicTranslation')){
+  const meta=translatedNodes.get(node);
+  if(!meta||meta.target!==language||node.previousElementSibling!==meta.el||!meta.el.hasAttribute('data-wa-public-description')||sourceText(meta.el)!==meta.original)node.remove();
+ }
+}
+function alreadyTranslated(el){
+ const node=el.nextElementSibling, meta=node&&translatedNodes.get(node);
+ return !!(meta&&meta.el===el&&meta.target===language&&meta.original===sourceText(el));
+}
+function schedulePublic(){
+ cleanStale();
+ if(!supportedLanguage()||blockedLanguage===language||autoTimer)return;
+ if(!eligibleDescriptions().some(el=>!alreadyTranslated(el)))return;
+ if(busy){rerun=true;return;}
+ autoTimer=setTimeout(()=>{autoTimer=0;void translatePublic(false);},350);
+}
+async function translatePublic(allowDownload){
+ if(!supportedLanguage()||busy)return;
+ const target=language,run=generation;
+ const items=eligibleDescriptions().filter(el=>!alreadyTranslated(el)).slice(0,80);
+ if(!items.length){if(allowDownload)message('Open a published auction to translate its public descriptions.');return;}
+ busy=true;translateButton.disabled=true;
  try{
-  const options={sourceLanguage:'en',targetLanguage:target};
-  if(await window.Translator.availability(options)==='unavailable')throw Error('unsupported');
-  if(run!==generation)return;
   if(!translator||translatorLanguage!==target){
+   const options={sourceLanguage:'en',targetLanguage:target};
+   const availability=await window.Translator.availability(options);
+   if(run!==generation)return;
+   if(availability==='unavailable'){blockedLanguage=target;message('On-device translation is unavailable. Use your browser’s Translate option instead.');return;}
+   if(availability!=='available'&&!allowDownload){blockedLanguage=target;message('Select Enable automatic description translation once to download your browser’s language model.');return;}
+   message('Preparing on-device translation…');
    const fresh=await window.Translator.create({...options,monitor(m){m.addEventListener('downloadprogress',e=>{if(run===generation)message('Downloading language model: '+Math.round(e.loaded*100)+'%');});}});
    if(run!==generation){fresh.destroy();return;}
    translator=fresh;translatorLanguage=target;
   }
-  clearTranslations();
-  const items=[...document.querySelectorAll('[data-wa-public-description]')].filter(el=>visible(el)&&el.textContent.trim()).slice(0,80);
-  if(!items.length){message('Open a published auction to translate its public descriptions.');return;}
   let done=0;
   for(const el of items){
    if(run!==generation)return;
-   const original=el.textContent.trim();
-   if(original.length>3000)continue;
-   const result=await translator.translate(original);
+   if(!el.isConnected||!visible(el)||!el.hasAttribute('data-wa-public-description')||alreadyTranslated(el))continue;
+   const original=sourceText(el);
+   if(!original||original.length>3000)continue;
+   const cacheKey=target+'\u0000'+original;
+   let result=translationCache.get(cacheKey);
+   if(result===undefined){
+    result=await translator.translate(original);
+    if(run!==generation)return;
+    if(translationCache.size>=500)translationCache.delete(translationCache.keys().next().value);
+    translationCache.set(cacheKey,result);
+   }
    if(run!==generation)return;
-   if(!el.isConnected||!visible(el)||!el.hasAttribute('data-wa-public-description')||el.textContent.trim()!==original)continue;
-   const p=document.createElement('div');p.className='waPublicTranslation';p.lang=target;p.dir='auto';p.textContent=result;el.after(p);done++;
+   if(!el.isConnected||!visible(el)||!el.hasAttribute('data-wa-public-description')||sourceText(el)!==original||alreadyTranslated(el))continue;
+   const p=document.createElement('div');p.className='waPublicTranslation';p.lang=target;p.dir='auto';p.textContent=result;
+   p.setAttribute('aria-label','Machine translation: '+result);
+   translatedNodes.set(p,{el,original,target});el.after(p);done++;
   }
-  message(done?'Machine translation shown below the original. Check the English description before bidding.':'No public descriptions could be translated.');
- }catch(e){if(run===generation)message('On-device translation is unavailable. Use your browser’s Translate option instead.');}
- finally{if(run===generation){busy=false;translateButton.disabled=false;}}
-});
+  if(done)message('Automatic machine translations appear below the originals. Verify the original wording before bidding.');
+  else if(allowDownload)message('No additional public descriptions could be translated.');
+ }catch(e){if(run===generation){blockedLanguage=target;message('On-device translation is unavailable. Use your browser’s Translate option instead.');}}
+ finally{
+  if(run===generation){
+   busy=false;translateButton.disabled=false;
+   if(rerun){rerun=false;schedulePublic();}
+   else if(items.length===80&&!blockedLanguage)schedulePublic();
+  }
+ }
+}
+translateButton.addEventListener('click',()=>{blockedLanguage='';clearTimeout(autoTimer);autoTimer=0;void translatePublic(true);});
 const observer=new MutationObserver(records=>{
  // Ignore our own modifications; rescan when auctions or navigation are dynamically rendered.
  if(records.some(r=>!r.target.parentElement?.closest('#waLanguageBar,.waPublicTranslation')&&!r.target.closest?.('#waLanguageBar,.waPublicTranslation')&&
    (r.type==='attributes'||r.type==='characterData'||[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===3||!n.classList?.contains(wrapperClass)&&!n.classList?.contains('waPublicTranslation')))))schedule();
 });
 observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden']});
-refreshBar();scan();
+refreshBar();scan();schedulePublic();
 })();
 </script>
 
