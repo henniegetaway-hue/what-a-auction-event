@@ -3693,6 +3693,7 @@ document.getElementById('event80ShareWorld')?.addEventListener('click',async fun
       <div class="lotBody"><h3>General Auction</h3><p>Example lot for a mixed auction event.</p><strong>SAMPLE ONLY — NOT FOR SALE</strong><button type="button" disabled>DEMO — BIDDING DISABLED</button></div>
     </article>
   </div>
+  <p style="text-align:center;margin:6px auto 20px;"><a href="/auction-languages/en.html" style="color:#d8ff9b;font-weight:700;">🌐 International auction information / Choose your language</a></p>
 </section>
 
 <section id="pageOwnEvent" class="page hidden">
@@ -27682,7 +27683,9 @@ const norm=s=>String(s||'').trim().replace(/\s+/g,' ').toUpperCase();
 function keyOf(s){let k=norm(s).replace(/(?:\s*(?:🌺|🌸|🌼|🚗|🐂|🐎))+$/u,'').trim();return aliases[k]||k;}
 function languageCode(raw){try{const tag=new Intl.Locale(raw);if(tag.language==='zh'&&(tag.script==='Hant'||['TW','HK','MO'].includes(tag.region)))return 'zh-Hant';return tag.language;}catch{return 'en';}}
 let saved='';try{saved=localStorage.getItem('waPreferredLanguage')||'';}catch{}
-let language=saved&&languages.includes(saved)?saved:languageCode(navigator.languages?.[0]||navigator.language||'en');
+const requestedLanguage=new URLSearchParams(location.search).get('lang');
+let language=languages.includes(requestedLanguage)?requestedLanguage:saved&&languages.includes(saved)?saved:languageCode(navigator.languages?.[0]||navigator.language||'en');
+if(languages.includes(requestedLanguage)){try{localStorage.setItem('waPreferredLanguage',requestedLanguage);}catch{}}
 if(!languages.includes(language))language='en';
 let generation=0, timer=0, translator=null, translatorLanguage='', busy=false;
 const bar=document.createElement('div');bar.id='waLanguageBar';bar.setAttribute('translate','no');
@@ -27756,7 +27759,7 @@ function choose(){
  try{localStorage.setItem('waPreferredLanguage',language);}catch{}
  refreshBar();scan();schedulePublic();
 }
-select.addEventListener('change',()=>{language=select.value;choose();});
+select.addEventListener('change',()=>{language=select.value;const url=new URL(location.href);if(url.searchParams.has('lang')){url.searchParams.set('lang',language);history.replaceState(history.state,'',url.pathname+url.search+url.hash);}choose();});
 function sourceText(el){return el.textContent.trim();}
 function eligibleDescriptions(){
  return [...document.querySelectorAll('[data-wa-public-description]')].filter(el=>visible(el)&&sourceText(el)&&sourceText(el).length<=3000);
