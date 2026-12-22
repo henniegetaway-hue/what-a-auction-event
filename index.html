@@ -3115,6 +3115,8 @@ END OF BIDDING AND INVOICING MASTER RECORD
 <style id="creatorShortcutMenuStyles">
 #cliviaNavigationMenu .creatorShortcutBranch{position:relative}
 #cliviaNavigationMenu .creatorShortcutChildren{box-sizing:border-box;padding:7px;background:#102019;border:1px solid #9acd32;border-radius:6px;max-height:min(48vh,340px);overflow:auto;color:#fff;font:12px/1.35 Arial,sans-serif}
+#cliviaNavigationMenu .creatorShortcutChildren section+section{border-top:1px solid #58744b;margin-top:8px;padding-top:8px}
+#cliviaNavigationMenu .groupShortcutLabel{font-size:11px;color:#d4ff70;font-weight:bold;margin:7px 0 4px;overflow-wrap:anywhere}
 #cliviaNavigationMenu .creatorShortcutChildren strong{display:block;color:#d4ff70;margin:0 0 6px}
 #cliviaNavigationMenu .creatorShortcutChildren a,#cliviaNavigationMenu .creatorShortcutChildren button{display:block;box-sizing:border-box;padding:8px 9px;border-radius:4px;text-decoration:none;overflow-wrap:anywhere;white-space:normal;color:#111;background:#fff;border:1px solid #eee;font:700 12px/1.25 Arial,sans-serif;min-height:36px}
 #cliviaNavigationMenu .creatorShortcutChildren a:focus-visible,#cliviaNavigationMenu .creatorShortcutChildren button:focus-visible{outline:2px solid #f9c35b;outline-offset:1px}
@@ -24684,7 +24686,7 @@ function creatorShortcutSignIn(){
 function creatorShortcutMessage(panel,text,signIn=false){
   panel.replaceChildren();
   const heading=document.createElement("strong");
-  heading.textContent="MY AUCTIONS";
+  heading.textContent="PERSONAL AUCTIONS";
   const message=document.createElement("div");
   message.textContent=text;
   panel.append(heading,message);
@@ -24725,7 +24727,7 @@ async function refreshCreatorShortcutMenu(panel){
     }
     panel.replaceChildren();
     const heading=document.createElement("strong");
-    heading.textContent="MY AUCTIONS";
+    heading.textContent="PERSONAL AUCTIONS";
     panel.append(heading);
     for(const row of auctions){
       const id=String(row.id),status=String(row.event_status||"DRAFT").toUpperCase();
@@ -24755,9 +24757,123 @@ async function refreshCreatorShortcutMenu(panel){
     creatorShortcutMessage(panel,"Unable to load your auctions. Reopen the menu to try again.");
   }
 }
+const groupShortcutSections={
+  general:{id:"generalGroupShortcutChildren",title:"GENERAL GROUP AUCTIONS",epoch:0,userId:undefined},
+  clivia:{id:"cliviaGroupShortcutChildren",title:"CLIVIA GROUP AUCTIONS",epoch:0,userId:undefined}
+};
+function groupShortcutHeading(panel,kind,message,signIn=false){
+  panel.replaceChildren();
+  const heading=document.createElement("strong");
+  heading.textContent=groupShortcutSections[kind].title;
+  panel.append(heading);
+  if(message){const msg=document.createElement("div");msg.textContent=message;panel.append(msg);}
+  if(signIn){
+    const b=document.createElement("button");b.type="button";b.textContent="SIGN IN";
+    b.addEventListener("click",()=>{
+      document.getElementById("cliviaNavigationMenu")?.remove();
+      if(kind==="general")creatorShortcutSignIn();else void cliviaGroupSignIn();
+    });panel.append(b);
+  }
+}
+function groupShortcutLink(panel,label,href,detail){
+  const row=document.createElement("div");row.className="creatorShortcutRow";
+  const a=document.createElement("a");a.textContent=label;a.href=href;
+  if(detail){const state=document.createElement("span");state.className="creatorShortcutState";state.textContent=detail;a.append(state);}
+  row.append(a);panel.append(row);
+}
+function groupShortcutDate(value){
+  if(!value)return "";
+  const date=new Date(value);
+  return Number.isFinite(date.getTime())?date.toLocaleDateString("en-ZA",{timeZone:"Africa/Johannesburg",year:"numeric",month:"short",day:"numeric"}):"";
+}
+async function refreshGroupShortcutMenu(panel,kind){
+  const context=groupShortcutSections[kind],token=++context.epoch;
+  const active=()=>panel.isConnected&&token===context.epoch;
+  const general=kind==="general",db=general?auctionSupabase:cliviaSupabase;
+  const uuid=v=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(String(v));
+  const numeric=v=>/^[1-9]\d*$/.test(String(v))&&Number.isSafeInteger(Number(v));
+  const valid=general?uuid:numeric;
+  const checked=result=>{if(result.error)throw result.error;return result.data||[];};
+  groupShortcutHeading(panel,kind,"Checking your account…");
+  try{
+    const {data:auth,error}=await db.auth.getUser();
+    if(!active())return;
+    const user=auth?.user;
+    if(error||!user||user.is_anonymous){groupShortcutHeading(panel,kind,"Sign in to see your group auctions.",true);return;}
+    context.userId=user.id;
+    groupShortcutHeading(panel,kind,"Loading your group auctions…");
+    const [ownedResult,joinedResult]=await Promise.all(general?[
+      db.from("event_groups").select("id,name").eq("president_id",user.id),
+      db.from("event_group_members").select("group_id,status,event_groups(id,name)").eq("user_id",user.id).eq("status","APPROVED")
+    ]:[
+      db.from("clivia_groups").select("id,group_name").eq("president_user_id",user.id),
+      db.from("clivia_group_members").select("group_id,status").eq("member_user_id",user.id).eq("status","APPROVED")
+    ]);
+    if(!active())return;
+    const groups=new Map();
+    for(const g of checked(ownedResult))if(valid(g.id))groups.set(String(g.id),{name:g.name||g.group_name,owner:true});
+    for(const m of checked(joinedResult)){
+      if(m.status!=="APPROVED"||!valid(m.group_id)||groups.has(String(m.group_id)))continue;
+      const g=Array.isArray(m.event_groups)?m.event_groups[0]:m.event_groups;
+      groups.set(String(m.group_id),{name:g?.name,owner:false});
+    }
+    if(!groups.size){groupShortcutHeading(panel,kind,"No registered groups yet.");return;}
+    const ids=[...groups.keys()];
+    const auctions=new Map(ids.map(id=>[id,[]]));
+    if(general){
+      const rows=checked(await db.from("event_group_auctions").select("id,group_id,title,auction_number,auction_date,status")
+        .in("group_id",ids).order("auction_number",{ascending:false}));
+      for(const row of rows)if(uuid(row.id)&&groups.has(String(row.group_id)))auctions.get(String(row.group_id)).push(row);
+    }else{
+      const [names,schedules,lots]=await Promise.all([
+        db.from("clivia_groups").select("id,group_name").in("id",ids),
+        db.from("clivia_group_auction_schedule").select("group_id,auction_number,starts_at").in("group_id",ids),
+        db.from("clivia_group_lots").select("group_id,auction_number").in("group_id",ids)
+      ]);
+      if(!names.error)for(const g of names.data||[])if(groups.has(String(g.id)))groups.get(String(g.id)).name=g.group_name;
+      for(const row of [...checked(schedules),...checked(lots)]){
+        const entries=auctions.get(String(row.group_id)),number=Number(row.auction_number);
+        if(!entries||!Number.isInteger(number)||number<1||number>5)continue;
+        if(!entries.some(a=>a.auction_number===number))entries.push({auction_number:number,auction_date:row.starts_at});
+      }
+      // A president can open any of the five fixed Clivia auction slots, including an empty slot.
+      for(const [id,g] of groups)if(g.owner)for(let number=1;number<=5;number++){
+        const entries=auctions.get(id);
+        if(!entries.some(a=>a.auction_number===number))entries.push({auction_number:number});
+      }
+    }
+    if(!active())return;
+    groupShortcutHeading(panel,kind);
+    for(const [id,g] of groups){
+      const name=g.name||(general?"General Group":"Clivia Group")+" "+id;
+      const groupLabel=document.createElement("div");groupLabel.className="groupShortcutLabel";groupLabel.textContent=name+(g.owner?" · PRESIDENT":" · MEMBER");panel.append(groupLabel);
+      const base="?page="+(general?"group-page":"clivia-group")+"&group="+encodeURIComponent(id);
+      if(general||g.owner)groupShortcutLink(panel,"OPEN GROUP",base);
+      const entries=auctions.get(id);
+      if(!entries.length){const msg=document.createElement("div");msg.textContent="No saved auctions yet.";panel.append(msg);}
+      for(const row of entries){
+        const label=row.title||"Auction "+row.auction_number;
+        const detail=[row.status,groupShortcutDate(row.auction_date)].filter(Boolean).join(" · ");
+        groupShortcutLink(panel,label,base+"&groupAuction="+encodeURIComponent(general?row.id:row.auction_number),detail);
+      }
+    }
+  }catch(error){if(active())groupShortcutHeading(panel,kind,"Unable to load group auctions. Reopen the menu to try again.");}
+}
+function groupShortcutAuthChanged(kind,event,session){
+  const context=groupShortcutSections[kind],id=session?.user?.id||null;
+  if(event!=="SIGNED_OUT"&&id===context.userId)return;
+  context.userId=id;++context.epoch;
+  const panel=document.getElementById(context.id);
+  if(!panel)return;
+  groupShortcutHeading(panel,kind,id?"Checking your account…":"Sign in to see your group auctions.",!id);
+  if(id)setTimeout(()=>{if(panel.isConnected)void refreshGroupShortcutMenu(panel,kind);},0);
+}
+cliviaSupabase.auth.onAuthStateChange((event,session)=>groupShortcutAuthChanged("clivia",event,session));
+
 // A sign-out or account switch invalidates in-flight requests and clears visible links immediately.
 auctionSupabase.auth.onAuthStateChange((event,session)=>{
   const id=session?.user?.id||null;
+  groupShortcutAuthChanged("general",event,session);
   const pendingCreatorRoute=!!document.getElementById("creatorShortcutRouteSignIn");
   if(event==="SIGNED_OUT"||id!==creatorShortcutUserId){
     if(event==="SIGNED_OUT"||(creatorShortcutUserId!==undefined&&id!==creatorShortcutUserId)){
@@ -25072,10 +25188,14 @@ if (label === "GROUP AUCTIONS") {
     const branch=document.createElement("div");
     branch.className="creatorShortcutBranch";
     const children=document.createElement("div");
-    children.id="creatorShortcutChildren";
     children.className="creatorShortcutChildren";
     children.setAttribute("aria-label","My saved auctions");
     children.setAttribute("aria-live","polite");
+    const personal=document.createElement("section");personal.id="creatorShortcutChildren";
+    const general=document.createElement("section");general.id="generalGroupShortcutChildren";
+    const clivia=document.createElement("section");clivia.id="cliviaGroupShortcutChildren";
+    const page=new URLSearchParams(location.search).get("page");
+    children.append(...(page==="group-page"?[general,personal,clivia]:page==="clivia-group"?[clivia,personal,general]:[personal,general,clivia]));
     branch.append(button,children);
     menu.appendChild(branch);
   }else menu.appendChild(button);
@@ -25084,6 +25204,12 @@ if (label === "GROUP AUCTIONS") {
   document.body.appendChild(menu);
   const creatorChildren=menu.querySelector("#creatorShortcutChildren");
   if(creatorChildren)void refreshCreatorShortcutMenu(creatorChildren);
+  for(const kind of Object.keys(groupShortcutSections)){
+    const groupPanel=menu.querySelector("#"+groupShortcutSections[kind].id);
+    if(groupPanel)void refreshGroupShortcutMenu(groupPanel,kind);
+  }
+  const auctionChildren=menu.querySelector(".creatorShortcutChildren");
+  if(auctionChildren&&matchMedia("(min-width:620px)").matches)auctionChildren.style.maxHeight=Math.max(100,Math.min(440,window.innerHeight-auctionChildren.getBoundingClientRect().top-12))+"px";
   menu.style.setProperty("z-index", "2147483647", "important");    
 }
      
@@ -25720,33 +25846,6 @@ async function syncOneCliviaLocalLot(lot){
   lot.sharedPlantUrl=plant;
   save();
 }
-function unsyncedCliviaPlants(){
-  return (state.lots||[]).filter(lot=>!lot.supabaseDisplayOnly&&!lot.sharedPublished&&
-    (lot.flower||lot.plant)&&!String(lot.id).startsWith("DB-")&&
-    !/TEST ONLY/i.test(String(lot.status||"")));
-}
-async function syncMySavedCliviaPlants(){
-  const msg=document.getElementById("cliviaSyncMessage");
-  const {data:{user}}=await cliviaSupabase.auth.getUser();
-  if(!user){
-    msg.textContent="Your Clivia session is not signed in. Open SIGN IN below, then return to SYNC.";
-    const btn=document.getElementById("cliviaSyncSignInButton");
-    if(btn) btn.hidden=false;
-    return;
-  }
-  const candidates=unsyncedCliviaPlants();
-  let success=0,fail=[];
-  for(const lot of candidates){
-    try{await syncOneCliviaLocalLot(lot);success++}
-    catch(e){fail.push((lot.name||lot.id)+": "+e.message)}
-  }
-  msg.textContent=success+" plant(s) confirmed in Supabase. "+
-    (fail.length?"Still stored on this computer: "+fail.join("; "):"No failed transfers.");
-  if(!unsyncedCliviaPlants().length){
-    document.getElementById("cliviaSyncSavedButton").hidden=true;
-    document.getElementById("cliviaSyncSignInButton").hidden=true;
-  }
-}
 // Keep the registered email on this device; never remember a password.
 function cliviaPrefillRegisteredEmail(){
   const field=document.getElementById("bidderLoginEmail");
@@ -25770,15 +25869,7 @@ async function cliviaShowSellerSignIn(){
   else document.getElementById("bidderLoginBox")?.scrollIntoView({block:"center"});
   cliviaPrefillRegisteredEmail();
 }
-window.addEventListener("DOMContentLoaded",()=>{
-  const host=document.getElementById("pageSellerLoad");
-  if(!host || !unsyncedCliviaPlants().length || document.getElementById("cliviaSyncSavedButton"))return;
-  const box=document.createElement("div");box.className="panel";
-  box.innerHTML='<button type="button" class="goldBtn" id="cliviaSyncSavedButton">SYNC MY SAVED PLANTS TO AUCTION</button><p id="cliviaSyncMessage" role="status" class="small">Transfers previously saved plants without deleting the originals.</p><button type="button" id="cliviaSyncSignInButton" class="goldBtn" hidden>SIGN IN TO CLIVIA DREAMERS</button>';
-  host.appendChild(box);
-  box.querySelector("#cliviaSyncSavedButton").addEventListener("click",syncMySavedCliviaPlants);
-  box.querySelector("#cliviaSyncSignInButton").addEventListener("click",cliviaShowSellerSignIn);
-});
+// Removed the obsolete manual saved-plant sync panel. Normal plant saving remains unchanged.
 </script>
 <script>
 /* Dedicated WHAT A AUCTION EVENT group page, separate from personal creator-load. */
