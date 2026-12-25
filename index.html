@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title id="seoTitle">Clivia Dreamers Auction</title>
+<title id="seoTitle">What A Auction | Clivia Auctions & Create Your Own Auction</title>
 
 <meta id="seoDescription"
       name="description"
-      content="Clivia Dreamers Auction — buy and sell quality Clivia plants through live online auctions in South Africa and internationally. Explore Clivia growing advice, care tips, breeding and flower photographs.">
+      content="Explore Clivia Dreamers plant auctions or create your own online auction for cars, livestock, household goods, collectibles and fundraising in South Africa. Browse for free.">
 
 <meta id="seoKeywords"
       name="keywords"
@@ -15,11 +15,11 @@
 
 <meta id="seoOgTitle"
       property="og:title"
-      content="What A Auction Event">
+      content="What A Auction | Clivia Auctions & Create Your Own Auction">
 
 <meta id="seoOgDescription"
       property="og:description"
-      content="Create your own online auction or group auction with WHAT A AUCTION EVENT.">
+      content="Explore Clivia Dreamers plant auctions or create your own online auction for cars, livestock, household goods, collectibles and fundraising in South Africa. Browse for free.">
 
 <meta property="og:type" content="website">
  <meta id="seoOgImage"
@@ -3127,9 +3127,107 @@ END OF BIDDING AND INVOICING MASTER RECORD
 @media(min-width:620px){#cliviaNavigationMenu .creatorShortcutChildren{position:absolute;top:0;left:calc(100% + 6px);width:265px}}
 @media(max-width:619px){#cliviaNavigationMenu{max-height:calc(100vh - 135px);max-height:calc(100dvh - 135px);overflow-y:auto}#cliviaNavigationMenu .creatorShortcutChildren{margin:0 0 5px 12px;max-height:220px}}
 </style>
+<script id="waLandingRouteInit">
+function waEntryRoute(){
+  const p=new URLSearchParams(location.search);
+  if(p.get("page")) return p.get("page");
+  if(location.hash || ["auction","lot","group","groupAuction","groupLot","code","token","token_hash","type","error","access_token"].some(k=>p.has(k))) return "clivia";
+  return "landing";
+}
+document.documentElement.classList.toggle("wa-home",waEntryRoute()==="landing");
+</script>
+<style id="waLandingStyles">
+#waWelcome{display:none}
+html.wa-home body{background:#f7f4ed!important;color:#183429!important;min-height:100vh;margin:0}
+html.wa-home body > :not(#waWelcome):not(#globalSearchLauncher):not(#globalSearchOverlay):not(script):not(style){display:none!important}
+html.wa-home #waWelcome{display:flex!important}
+#waWelcome{font-family:Arial,Helvetica,sans-serif;flex-direction:column;width:100%;min-height:100svh;padding:clamp(14px,3vw,44px);box-sizing:border-box;background:#f7f4ed;color:#183429;gap:clamp(14px,2vw,26px)}
+#waWelcome *{box-sizing:border-box}
+#waWelcome .waWelcomeHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1440px;width:100%;margin:auto auto 0}
+#waWelcome .waWelcomeBrand{display:flex;align-items:center;gap:12px;color:#183429;font-size:clamp(19px,2.4vw,32px);font-weight:900;letter-spacing:-.055em;line-height:1}
+#waWelcome .waWelcomeBrand img{width:50px;height:50px;object-fit:contain;border-radius:9px}
+#waWelcome .waWelcomeAccount{font-size:13px;font-weight:700;color:#183429;text-decoration:underline;text-underline-offset:4px;padding:12px 2px;white-space:nowrap}
+#waWelcome .waWelcomeIntro{text-align:center;max-width:950px;margin:0 auto}
+#waWelcome h1{font-size:clamp(27px,4vw,54px);line-height:1.03;margin:0;color:#183429;letter-spacing:-.055em;font-weight:850}
+#waWelcome .waWelcomeIntro p{margin:8px 0 0;color:#51625b;font-size:clamp(14px,1.45vw,19px)}
+#waWelcome .waWelcomeChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.7vw,24px);width:100%;max-width:1440px;margin:0 auto;flex:1}
+#waWelcome .waWelcomeChoice{position:relative;isolation:isolate;display:flex!important;align-items:flex-end;min-width:0;min-height:clamp(360px,58vh,690px);overflow:hidden;border-radius:20px;border:0;text-decoration:none!important;color:#fff!important;box-shadow:0 9px 25px #1f2c231c;transition:box-shadow .2s ease, transform .2s ease}
+#waWelcome .waWelcomeChoice:focus-visible,#waWelcome .waWelcomeAccount:focus-visible{outline:4px solid #195f9b;outline-offset:4px}
+#waWelcome .waWelcomeChoice:hover{box-shadow:0 14px 32px #1f2c2338;transform:translateY(-3px)}
+#waWelcome .waWelcomeClivia{background:linear-gradient(145deg,#214b35,#0e3225 80%)}
+#waWelcome .waWelcomeEvent{background:linear-gradient(145deg,#a95822,#522609 80%)}
+#waWelcome .waWelcomeArt{position:absolute;inset:0 0 26%;z-index:-2;display:grid;overflow:hidden}
+#waWelcome .waWelcomeArt img{width:100%;height:100%;object-fit:cover;min-width:0;min-height:0}
+#waWelcome .waCliviaArt{background:url("ChatGPT%20Image%20Sep%204%2C%202026%2C%2004_42_00%20PM.png") center 42%/cover no-repeat;align-content:start;justify-content:start;padding:25px}
+#waWelcome .waCliviaArt img{width:clamp(76px,12vw,140px);height:auto;max-height:140px;object-fit:contain;border-radius:12px}
+#waWelcome .waEventArt{grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr;gap:3px}
+#waWelcome .waEventArt img:first-child{grid-row:span 2}
+#waWelcome .waWelcomeChoice::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(0deg,#0b2b1d 0%,#0b2b1df5 28%,#0b2b1d40 63%,#0b2b1d00 100%)}
+#waWelcome .waWelcomeEvent::before{background:linear-gradient(0deg,#452308 0%,#452308f5 28%,#45230840 63%,#45230800 100%)}
+#waWelcome .waWelcomeContent{width:100%;padding:clamp(20px,3vw,45px);display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+#waWelcome .waWelcomeSubbrand{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#d1e9ba}
+#waWelcome .waWelcomeEvent .waWelcomeSubbrand{color:#ffcf95}
+#waWelcome h2{margin:0;color:#fff;font-size:clamp(29px,3.3vw,48px);font-weight:850;letter-spacing:-.045em;line-height:1.06;max-width:100%}
+#waWelcome .waWelcomeContent p{color:#f4f5ec;font-size:clamp(14px,1.4vw,18px);line-height:1.45;margin:0;max-width:480px}
+#waWelcome .waWelcomeCTA{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#d6edb4;color:#142e20;font-weight:850;padding:13px 18px;border-radius:9px;min-height:47px;font-size:clamp(13px,1.45vw,17px);max-width:100%}
+#waWelcome .waWelcomeEvent .waWelcomeCTA{background:#ffae42;color:#2b1805}
+#waWelcome .waWelcomeCTA span{font-size:23px;line-height:1}
+#waWelcome .waWelcomeFoot{text-align:center;margin:0 auto auto;font-size:14px;color:#52655a;line-height:1.5;padding:0 42px 0 0}
+#waWelcome .waWelcomeFoot strong{color:#183429}
+#waWelcome .waWelcomeArt img.waArtMissing{visibility:hidden}
+@media(max-width:680px){
+ #waWelcome{min-height:100svh;padding:13px;gap:13px}
+ #waWelcome .waWelcomeBrand img{width:35px;height:35px}
+ #waWelcome .waWelcomeChoices{grid-template-columns:1fr;gap:11px}
+ #waWelcome .waWelcomeChoice{min-height:295px;border-radius:14px}
+ #waWelcome .waWelcomeArt{bottom:23%}
+ #waWelcome .waWelcomeContent{padding:18px;gap:8px}
+ #waWelcome .waWelcomeCTA{min-height:44px;padding:10px 13px}
+ #waWelcome .waCliviaArt{padding:14px}
+ #waWelcome .waCliviaArt img{width:74px}
+ #waWelcome .waWelcomeFoot{padding:0 37px 6px 0;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){#waWelcome .waWelcomeChoice{transition:none}#waWelcome .waWelcomeChoice:hover{transform:none}}
+</style>
 </head>
 
 <body id="siteBody">
+<main id="waWelcome" aria-label="What A Auction homepage">
+  <div class="waWelcomeHeader">
+    <div class="waWelcomeBrand"><img src="WHAT-A-AUCTION-LOGO.png" alt="" onerror="this.style.display='none'">WHAT A AUCTION</div>
+    <a class="waWelcomeAccount" href="?page=register">My account / Sign in</a>
+  </div>
+  <div class="waWelcomeIntro">
+    <h1>Choose your auction world</h1>
+    <p>Buy, sell, bid or create your own auction.</p>
+  </div>
+  <div class="waWelcomeChoices">
+    <a class="waWelcomeChoice waWelcomeClivia" href="?page=clivia">
+      <div class="waWelcomeArt waCliviaArt" aria-hidden="true"><img src="new%20logo.png" alt="" onerror="this.classList.add('waArtMissing')"></div>
+      <div class="waWelcomeContent">
+        <div class="waWelcomeSubbrand">Clivia Dreamers</div>
+        <h2>Clivia Auctions</h2>
+        <p>Explore beautiful and rare Clivias. Browse, buy, sell and bid on plants from passionate growers.</p>
+        <span class="waWelcomeCTA">ENTER CLIVIA AUCTIONS <span aria-hidden="true">→</span></span>
+      </div>
+    </a>
+    <a class="waWelcomeChoice waWelcomeEvent" href="?page=create-event">
+      <div class="waWelcomeArt waEventArt" aria-hidden="true">
+        <img src="BEST-VINTAGE-CAR-SAMPLE.jpg.jpg" alt="" onerror="this.classList.add('waArtMissing')">
+        <img src="BEST-HORSE-SAMPLE.jpg.png" alt="" onerror="this.classList.add('waArtMissing')">
+        <img src="mix%20auction%20lot%20.png" alt="" onerror="this.classList.add('waArtMissing')">
+      </div>
+      <div class="waWelcomeContent">
+        <div class="waWelcomeSubbrand">What A Auction Event</div>
+        <h2>Create Your Own Auction</h2>
+        <p>Host your own event or group auction for cars, animals, household goods, collectibles and fundraising.</p>
+        <span class="waWelcomeCTA">ENTER AUCTION WORLD <span aria-hidden="true">→</span></span>
+      </div>
+    </a>
+  </div>
+  <div class="waWelcomeFoot"><strong>Everyone is welcome to browse for free.</strong> Register when you are ready to bid, sell or create an auction.</div>
+</main>
+
 <button type="button" id="globalSearchLauncher" aria-label="Search items, auctions and groups" title="Search website"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg></button>
 <div id="globalSearchOverlay" hidden role="dialog" aria-modal="true" aria-label="Search website"><div id="globalSearchPanel"><div class="searchHeading"><h2>Search website</h2><button type="button" id="globalSearchClose">Close ✕</button></div><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Search public auction items…" aria-label="Search terms"><div id="globalSearchResults" aria-live="polite"><p>Search public auction items currently loaded on this device. Group and member directories need secure server search.</p></div><p style="font-size:12px;color:#555">Private member details and account information are not included in public search.</p></div></div>
 <script id="globalSearchLogic">(function(){
@@ -20141,7 +20239,17 @@ if(state.selectedBidderId){
 
 // DIRECT PAGE URL ROUTING — preserves existing public auction URLs
 const AUCTION_ROUTE_MAP = Object.freeze({
-  clivia: () => showPage("live"),
+  landing: () => {
+    document.querySelectorAll(".page").forEach(el=>el.classList.add("hidden"));
+    document.getElementById("cliviaNavigationMenu")?.remove();
+    document.title = "What A Auction | Clivia Auctions & Create Your Own Auction";
+    document.getElementById("seoDescription").content = "Explore Clivia Dreamers plant auctions or create your own online auction for cars, livestock, household goods, collectibles and fundraising in South Africa. Browse for free.";
+    document.getElementById("seoOgTitle").content = document.title;
+    document.getElementById("seoOgDescription").content = document.getElementById("seoDescription").content;
+    document.getElementById("seoOgImage").content = "https://whatauction.top/WHAT-A-AUCTION-LOGO.png";
+    window.scrollTo(0,0);
+  },
+  clivia: () => { setCliviaSEO(); showPage("live"); },
   register: () => showPage("register"),
   account: () => showPage("register"),
   "clivia-load": () => openNormalCliviaLoading(),
@@ -20177,6 +20285,7 @@ const AUCTION_ROUTE_MAP = Object.freeze({
 let auctionRouteRestoring = false;
 function auctionRouteUpdate(slug, replace=false){
   if(auctionRouteRestoring) return;
+  document.documentElement.classList.toggle("wa-home",slug==="landing");
   const url=new URL(location.href);
   if(url.searchParams.get("page")===slug) return;
   url.searchParams.set("page",slug);
@@ -20191,6 +20300,7 @@ function auctionShowStandalone(id){
 }
 function auctionRouteOpen(slug){
   auctionRouteRestoring=true;
+  document.documentElement.classList.toggle("wa-home",slug==="landing");
   try { (AUCTION_ROUTE_MAP[slug] || AUCTION_ROUTE_MAP.clivia)(); }
   finally { auctionRouteRestoring=false; }
 }
@@ -20225,11 +20335,11 @@ showCliviaEvents=function(){
   auctionRouteUpdate("groups");
   return result;
 };
-window.addEventListener("popstate",()=>auctionRouteOpen(new URLSearchParams(location.search).get("page")||"clivia"));
+window.addEventListener("popstate",()=>auctionRouteOpen(waEntryRoute()));
 // Restore deep links only after all inline scripts have defined their page handlers.
 // In particular, openWhatGroupPage is defined later in this document.
 window.addEventListener("DOMContentLoaded",()=>{
-  const route=new URLSearchParams(location.search).get("page")||"clivia";
+  const route=waEntryRoute();
   auctionRouteOpen(route);
 });
 // Landing-page repair: initial route may run before the rest of the page
@@ -20237,12 +20347,12 @@ window.addEventListener("DOMContentLoaded",()=>{
 // the Clivia landing route once the document is ready. The CLIVIA AUCTIONS
 // button and the landing page now use the same display-refresh path.
 window.addEventListener("DOMContentLoaded", function(){
-  const route=new URLSearchParams(location.search).get("page")||"clivia";
+  const route=waEntryRoute();
   if(route!=="clivia") return;
   auctionRouteOpen("clivia");
 });
 window.addEventListener("load", function(){
-  const route=new URLSearchParams(location.search).get("page")||"clivia";
+  const route=waEntryRoute();
   if(route!=="clivia") return;
   const live=document.getElementById("pageLive");
   if(live?.classList.contains("hidden")) auctionRouteOpen("clivia");
@@ -24923,6 +25033,7 @@ borderRadius: "0",
   });
 
 const options = [
+  ["HOME — CHOOSE YOUR AUCTION", null],
   ["REGISTER - MY ACCOUNT", "navRegister"],
   ["CLIVIA AUCTIONS", "navLive"],
   ["GROUP AUCTIONS", null, "🌺 🌸 🌺"],
@@ -24984,6 +25095,7 @@ border: isRegister ? "2px solid #E5A45A" : "1px solid #dddddd",
 
  button.onclick = () => {
   menu.remove();
+  if(label === "HOME — CHOOSE YOUR AUCTION"){ location.assign(location.pathname); return; }
 if (label === "CLIVIA CHATS") {
   openCliviaMembersChat();
   return;
