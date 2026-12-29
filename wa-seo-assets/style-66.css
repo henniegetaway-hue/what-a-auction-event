@@ -1,0 +1,6 @@
+
+#waEmailConfirmNotice,#waPlatformAccountNotice,#waSellerSetupNotice{box-sizing:border-box;border:2px solid #c9f67a;border-radius:12px;background:#10291a;color:#fff;padding:16px;margin:14px auto;max-width:760px;text-align:left;line-height:1.5;box-shadow:0 2px 14px #0007}
+#waEmailConfirmNotice strong,#waSellerSetupNotice strong{display:block;color:#d5ff95;font-size:clamp(17px,2.3vw,22px);line-height:1.25}
+#waEmailConfirmNotice p,#waSellerSetupNotice p{margin:10px 0;color:white;overflow-wrap:anywhere}
+#waConfirmContinue,#waSellerSetupNotice button{display:inline-block;width:auto;max-width:100%;min-height:44px;padding:10px 14px;background:#c9f67a;color:#142310;border:0;border-radius:8px;font-weight:800;cursor:pointer}
+#waEmailConfirmNotice[hidden],#waPlatformAccountNotice[hidden],#waSellerSetupNotice[hidden]{display:none!important}

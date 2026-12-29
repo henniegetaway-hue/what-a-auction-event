@@ -1,0 +1,6 @@
+
+@media(max-width:768px){
+ #cliviaAuctionTypePanel .myGroupsAnchor{display:flex!important;flex-direction:column!important;align-items:center!important;max-width:100%!important;}
+ #cliviaAuctionTypePanel #myCliviaGroupsDropdown{position:static!important;top:auto!important;right:auto!important;width:190px!important;max-width:100%!important;margin:5px auto 0!important;}
+ #cliviaAuctionTypePanel #myCliviaGroupsDropdown .goldBtn{white-space:normal!important;height:auto!important;min-height:32px!important;overflow-wrap:anywhere;}
+}

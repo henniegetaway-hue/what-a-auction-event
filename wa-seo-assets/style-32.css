@@ -1,0 +1,138 @@
+
+#sellerRetailPaymentChoices label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  margin: 0;
+  padding: 5px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#sellerRetailPaymentChoices input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  flex-shrink: 0;
+}
+  /* PHONE ONLY — CREATOR AUCTION PAGE */
+@media (max-width:600px){
+
+  #pageOwnEvent .creatorPageLayout{
+    display:block !important;
+    grid-template-columns:1fr !important;
+    width:100% !important;
+    min-width:0 !important;
+  }
+
+  #pageOwnEvent .creatorPageLayout > div{
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    box-sizing:border-box !important;
+  }
+
+}  
+  /* PHONE ONLY — CREATOR AUCTION PREVIEW POPUP */
+#openCreatorPreviewBtn,
+#closeCreatorPreviewBtn{
+  display:none;
+}
+
+@media(max-width:600px){
+
+  #openCreatorPreviewBtn{
+    display:block;
+    width:100%;
+    margin:12px 0;
+  }
+
+  #ownEventPreviewPanel{
+    display:none !important;
+  }
+
+  #ownEventPreviewPanel.creatorPreviewOpen{
+    display:block !important;
+    position:fixed !important;
+    inset:0 !important;
+    width:100vw !important;
+    height:100dvh !important;
+    max-width:none !important;
+    overflow-y:auto !important;
+    box-sizing:border-box !important;
+    z-index:99999 !important;
+    margin:0 !important;
+    padding:15px !important;
+  }
+
+  #closeCreatorPreviewBtn{
+    display:block;
+    width:100%;
+    margin-bottom:15px;
+    position:sticky;
+    top:0;
+    z-index:10;
+  }
+} 
+ /* SHARE BUTTON ICONS */
+.plantShareRow button{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+}
+
+.plantShareRow .shareIcon{
+  font-size:22px;
+  font-weight:bold;
+  line-height:1;
+}  
+ /* DESKTOP ONLY — CREATOR FORM AND PREVIEW */
+@media (min-width:901px){
+
+  #pageOwnEvent .creatorPageLayout{
+    display:grid !important;
+    grid-template-columns:minmax(420px,1fr) minmax(0,1fr) !important;
+    align-items:start !important;
+    gap:16px !important;
+    width:100% !important;
+  }
+
+  #pageOwnEvent .creatorPageLayout > div{
+    min-width:0 !important;
+    box-sizing:border-box !important;
+  }
+
+  #pageOwnEvent #ownEventPreviewPanel{
+    display:block !important;
+    position:static !important;
+    width:100% !important;
+    max-width:100% !important;
+  }
+}     
+ 
+
+/* CLIVIA AUCTIONS — 3PX YELLOW BORDER */
+nav #navLive,
+nav #navLive.active,
+nav #navLive:hover,
+nav #navLive.active:hover {
+  border: 3px solid #ffdf00 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+/* ACCOUNT DETAILS — FULL SIZE BLUE BUTTON */
+#registrationMainPanel .accountBtn {
+  width: 170px !important;
+  min-width: 170px !important;
+  height: 44px !important;
+  padding: 0 12px !important;
+  font-size: 14px !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+   

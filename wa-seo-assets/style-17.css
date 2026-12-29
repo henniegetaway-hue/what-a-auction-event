@@ -1,0 +1,32 @@
+
+  /* Hide registration panel on home screen */
+body:not(.showRegistration) #pageRegister {
+  display: none !important;
+}    
+@media (max-width: 600px) {
+
+  #mainCliviaNavigation {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+    width: 100% !important;
+    margin: 2px 0 !important;
+    padding: 0 !important;
+  }
+
+  #mainCliviaNavigation button:first-child {
+    width: 38px !important;
+    min-width: 38px !important;
+    padding: 6px !important;
+    font-size: 23px !important;
+  }
+
+  #mainCliviaNavigation button:last-child {
+    flex: 1 !important;
+    min-width: 0 !important;
+    padding: 10px 4px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+
+}

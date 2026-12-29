@@ -1,0 +1,9 @@
+
+#pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;min-height:65px}
+#pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing h3{margin:0;justify-self:start}
+#pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing>.whatEventShareCluster{grid-column:2;grid-row:1;justify-self:center;margin:0!important;display:flex;align-items:center;flex-direction:column;gap:4px}
+#pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing>#whatGroupBack{grid-column:3;grid-row:1;justify-self:end}
+#pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing .whatEventShareIcons{display:flex;gap:7px;justify-content:center}
+#pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing .whatEventShareCaption{display:block;font-size:9px;text-align:center;overflow-wrap:anywhere;white-space:normal}
+#whatGroupDetailsContent .whatEventShareCaption{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:600px){#pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing{grid-template-columns:1fr auto;row-gap:10px}#pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing>.whatEventShareCluster{grid-column:1/-1;grid-row:2}#pageOwnEvent #whatEventGroupsArea .whatGroupTitleWithSharing>#whatGroupBack{grid-column:2;grid-row:1}}

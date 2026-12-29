@@ -1,0 +1,11 @@
+
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard){margin:10px 0;padding:7px 8px;background:#101010;border:1px solid #ffd700;border-radius:9px;color:#fff}
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) h3{margin:0 0 3px;color:#d4ff70;text-align:center;font-size:13px}
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) .creatorIconActions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) .creatorRoundBtn{display:grid;justify-items:center;align-content:start;gap:3px;min-width:0;min-height:44px;padding:3px 0;background:transparent;border:0;color:white;text-align:center;cursor:pointer}
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) .creatorCircle{display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;background:#d4ff70;border:1px solid #fff;border-radius:50%;font-size:13px;line-height:1}
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) .creatorIconLabel{font-size:12px;font-weight:bold;line-height:1.25;overflow-wrap:anywhere}
+    @media(max-width:420px){:is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) .creatorIconLabel{font-size:11px}}
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) .creatorRoundBtn:hover .creatorCircle{background:#ffd700}
+    :is(#ownEventCreatorDashboard,#cliviaGroupPresidentDashboard) .creatorRoundBtn:focus-visible{outline:2px solid #d4ff70;outline-offset:-2px;border-radius:4px}
+  

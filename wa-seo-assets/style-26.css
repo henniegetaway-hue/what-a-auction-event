@@ -1,0 +1,12 @@
+
+#pageOwnBest10 .best10HeaderWithShare{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+#pageOwnBest10 .best10HeaderCopy{flex:1 1 300px;min-width:0}
+#pageOwnBest10 .best10HeaderCopy h2{margin-top:0}
+#pageOwnBest10 .best10Share{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;margin-left:auto;flex:0 0 auto}
+#pageOwnBest10 .best10ShareIcons{display:flex;gap:7px;align-items:center}
+#pageOwnBest10 .best10ShareCircle{width:30px;height:30px;display:inline-flex;justify-content:center;align-items:center;border:0;border-radius:50%;cursor:pointer;padding:0;box-sizing:border-box}
+#pageOwnBest10 .best10WhatsApp{background:#20c665}
+#pageOwnBest10 .best10Facebook{background:#1877f2}
+#pageOwnBest10 .best10World{background:#ffcc80}
+#pageOwnBest10 .best10ShareCaption{color:#fff;font:700 9px/1.2 Arial,sans-serif;white-space:nowrap}
+@media(max-width:500px){#pageOwnBest10 .best10HeaderWithShare{gap:8px}#pageOwnBest10 .best10Share{margin-left:auto}}

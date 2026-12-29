@@ -1,0 +1,12 @@
+
+#waLanguageBar{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;padding:3px 8px;margin:2px 0;color:#eef7e4;font:12px/1.2 Arial,sans-serif;background:#102319;border:1px solid #37533a;border-radius:7px} #waLanguageBar label{display:inline-flex!important;align-items:center;width:auto!important;margin:0!important;font-size:12px!important;white-space:nowrap} #waLanguageBar #waLanguageChoice{width:145px!important;max-width:45%!important;flex:0 1 145px;margin:0!important} #waLanguageBar button{width:auto!important;flex:0 0 auto;margin:0!important}
+#waLanguageBar select,#waLanguageBar button{background:#fff;color:#142619;border:1px solid #a7bc8e;border-radius:5px;padding:4px 7px;font:600 12px Arial;min-height:28px;max-width:100%}
+#waLanguageBar button{cursor:pointer}
+#waLanguageBar button:disabled{opacity:.6;cursor:default}
+#waLanguageBar [hidden]{display:none!important}
+#waLanguageStatus{flex:1 1 100%;text-align:right;font-size:11px;overflow-wrap:anywhere;line-height:1.3}
+#waLanguageBar :focus-visible{outline:2px solid #f7cb53;outline-offset:2px}
+[data-wa-label]>.waOriginalLabel{display:none!important}
+[data-wa-label]::after{content:attr(data-wa-label);white-space:normal;overflow-wrap:anywhere;unicode-bidi:plaintext}
+.waPublicTranslation{background:#152c20;color:#edf8e6;border-left:3px solid #a7c77e;border-radius:4px;padding:7px;margin:4px 0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
+@media(max-width:600px){#waLanguageBar{justify-content:center}#waLanguageStatus{text-align:center}}

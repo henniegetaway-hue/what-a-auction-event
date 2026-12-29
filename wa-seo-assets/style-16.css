@@ -1,0 +1,36 @@
+
+/* PHONE HEADER — CLIVIA DREAMERS AND GROUP NAMES */
+@media (max-width:600px) {
+
+  .top .brand {
+    min-width:0 !important;
+    flex:1 1 0 !important;
+    margin-left:5px !important;
+  }
+
+  /* NORMAL CLIVIA DREAMERS HEADING */
+  #siteBrandName {
+    font-size:16px !important;
+    white-space:normal !important;
+    letter-spacing:0 !important;
+    line-height:1.15 !important;
+    overflow:visible !important;
+    text-overflow:clip !important;
+    overflow-wrap:normal !important;
+    max-width:100% !important;
+  }
+
+  /* LONG GROUP NAMES */
+  #siteBrandName.groupNameActive {
+    font-size:clamp(11px, 3vw, 15px) !important;
+    white-space:nowrap !important;
+    letter-spacing:-0.4px !important;
+    overflow:hidden !important;
+    text-overflow:ellipsis !important;
+  }
+
+  #siteBrandTagline {
+    font-size:10px !important;
+  }
+
+}

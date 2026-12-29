@@ -1,0 +1,52 @@
+
+#waWelcome{display:none}
+html.wa-home body{background:#f7f4ed!important;color:#183429!important;min-height:100vh;margin:0}
+html.wa-home body > :not(#waWelcome):not(#globalSearchLauncher):not(#globalSearchOverlay):not(script):not(style){display:none!important}
+html.wa-home #waWelcome{display:flex!important}
+#waWelcome{font-family:Arial,Helvetica,sans-serif;flex-direction:column;width:100%;min-height:100svh;padding:clamp(14px,3vw,44px);box-sizing:border-box;background:#f7f4ed;color:#183429;gap:clamp(14px,2vw,26px)}
+#waWelcome *{box-sizing:border-box}
+#waWelcome .waWelcomeHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1440px;width:100%;margin:auto auto 0}
+#waWelcome .waWelcomeBrand{display:flex;align-items:center;gap:12px;color:#183429;font-size:clamp(19px,2.4vw,32px);font-weight:900;letter-spacing:-.055em;line-height:1}
+#waWelcome .waWelcomeBrand img{width:50px;height:50px;object-fit:contain;border-radius:9px}
+#waWelcome .waWelcomeAccount{font-size:13px;font-weight:700;color:#183429;text-decoration:underline;text-underline-offset:4px;padding:12px 2px;white-space:nowrap}
+#waWelcome .waWelcomeIntro{text-align:center;max-width:950px;margin:0 auto}
+#waWelcome h1{font-size:clamp(27px,4vw,54px);line-height:1.03;margin:0;color:#183429;letter-spacing:-.055em;font-weight:850}
+#waWelcome .waWelcomeIntro p{margin:8px 0 0;color:#51625b;font-size:clamp(14px,1.45vw,19px)}
+#waWelcome .waWelcomeChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.7vw,24px);width:100%;max-width:1440px;margin:0 auto;flex:1}
+#waWelcome .waWelcomeChoice{position:relative;isolation:isolate;display:flex!important;align-items:flex-end;min-width:0;min-height:clamp(360px,58vh,690px);overflow:hidden;border-radius:20px;border:0;text-decoration:none!important;color:#fff!important;box-shadow:0 9px 25px #1f2c231c;transition:box-shadow .2s ease, transform .2s ease}
+#waWelcome .waWelcomeChoice:focus-visible,#waWelcome .waWelcomeAccount:focus-visible{outline:4px solid #195f9b;outline-offset:4px}
+#waWelcome .waWelcomeChoice:hover{box-shadow:0 14px 32px #1f2c2338;transform:translateY(-3px)}
+#waWelcome .waWelcomeClivia{background:linear-gradient(145deg,#214b35,#0e3225 80%)}
+#waWelcome .waWelcomeEvent{background:linear-gradient(145deg,#a95822,#522609 80%)}
+#waWelcome .waWelcomeArt{position:absolute;inset:0 0 26%;z-index:-2;display:grid;overflow:hidden}
+#waWelcome .waWelcomeArt img{width:100%;height:100%;object-fit:cover;min-width:0;min-height:0}
+#waWelcome .waCliviaArt{background:url("../ChatGPT%20Image%20Sep%204%2C%202026%2C%2004_42_00%20PM.png") center 42%/cover no-repeat;align-content:start;justify-content:start;padding:25px}
+#waWelcome .waCliviaArt img{width:clamp(76px,12vw,140px);height:auto;max-height:140px;object-fit:contain;border-radius:12px}
+#waWelcome .waEventArt{grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr;gap:3px}
+#waWelcome .waEventArt img:first-child{grid-row:span 2}
+#waWelcome .waWelcomeChoice::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(0deg,#0b2b1d 0%,#0b2b1df5 28%,#0b2b1d40 63%,#0b2b1d00 100%)}
+#waWelcome .waWelcomeEvent::before{background:linear-gradient(0deg,#452308 0%,#452308f5 28%,#45230840 63%,#45230800 100%)}
+#waWelcome .waWelcomeContent{width:100%;padding:clamp(20px,3vw,45px);display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+#waWelcome .waWelcomeSubbrand{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#d1e9ba}
+#waWelcome .waWelcomeEvent .waWelcomeSubbrand{color:#ffcf95}
+#waWelcome h2{margin:0;color:#fff;font-size:clamp(29px,3.3vw,48px);font-weight:850;letter-spacing:-.045em;line-height:1.06;max-width:100%}
+#waWelcome .waWelcomeContent p{color:#f4f5ec;font-size:clamp(14px,1.4vw,18px);line-height:1.45;margin:0;max-width:480px}
+#waWelcome .waWelcomeCTA{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#d6edb4;color:#142e20;font-weight:850;padding:13px 18px;border-radius:9px;min-height:47px;font-size:clamp(13px,1.45vw,17px);max-width:100%}
+#waWelcome .waWelcomeEvent .waWelcomeCTA{background:#ffae42;color:#2b1805}
+#waWelcome .waWelcomeCTA span{font-size:23px;line-height:1}
+#waWelcome .waWelcomeFoot{text-align:center;margin:0 auto auto;font-size:14px;color:#52655a;line-height:1.5;padding:0 42px 0 0}
+#waWelcome .waWelcomeFoot strong{color:#183429}
+#waWelcome .waWelcomeArt img.waArtMissing{visibility:hidden}
+@media(max-width:680px){
+ #waWelcome{min-height:100svh;padding:13px;gap:13px}
+ #waWelcome .waWelcomeBrand img{width:35px;height:35px}
+ #waWelcome .waWelcomeChoices{grid-template-columns:1fr;gap:11px}
+ #waWelcome .waWelcomeChoice{min-height:295px;border-radius:14px}
+ #waWelcome .waWelcomeArt{bottom:23%}
+ #waWelcome .waWelcomeContent{padding:18px;gap:8px}
+ #waWelcome .waWelcomeCTA{min-height:44px;padding:10px 13px}
+ #waWelcome .waCliviaArt{padding:14px}
+ #waWelcome .waCliviaArt img{width:74px}
+ #waWelcome .waWelcomeFoot{padding:0 37px 6px 0;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){#waWelcome .waWelcomeChoice{transition:none}#waWelcome .waWelcomeChoice:hover{transform:none}}

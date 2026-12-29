@@ -1,0 +1,6 @@
+
+#pageOwnEvent .whatGroupLotLoader{display:grid;gap:11px;max-width:100%;margin-top:14px}
+#pageOwnEvent .whatGroupLoadField{display:flex;flex-direction:column;gap:5px;color:#d6ff90;font-weight:700;font-size:12px}
+#pageOwnEvent .whatGroupLoadField input,#pageOwnEvent .whatGroupLoadField select,#pageOwnEvent .whatGroupLoadField textarea{width:100%;box-sizing:border-box;border:1px solid #8fa779;border-radius:8px;padding:11px;background:#fff;color:#111;font:inherit}
+#pageOwnEvent .whatGroupLotLoader h4{color:#c5ff5b;margin:0}
+#pageOwnEvent .whatGroupLotLoader button{justify-self:start}

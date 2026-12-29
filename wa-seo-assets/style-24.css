@@ -1,0 +1,11 @@
+
+#pageOwnEvent #previewLotsGrid { grid-template-columns: minmax(0, 1fr) !important; }
+.creatorSavedLots { display:grid; gap:5px; margin-top:7px; }
+.creatorSavedLots:empty { display:none; }
+.creatorSavedLots button {
+  display:flex; align-items:center; gap:5px; min-width:0;
+  background:#0e2617; color:#fff; border:1px solid #719747; border-radius:5px;
+  font:inherit; text-align:left; cursor:pointer;
+}
+.creatorSavedLots img { width:24px; height:24px; flex:none; object-fit:cover; border-radius:3px; }
+.creatorSavedLots span { min-width:0; overflow-wrap:anywhere; }

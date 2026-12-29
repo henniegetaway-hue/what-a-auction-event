@@ -1,0 +1,33 @@
+
+    #groupAuctionLayout {
+      display:grid;
+      grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);
+      gap:16px;
+      align-items:start;
+    }
+
+    #groupPresidentLeft,
+    #cliviaShowsRight {
+      min-width:0;
+    }
+
+    @media(max-width:800px){
+      #groupAuctionLayout {
+        grid-template-columns:minmax(0,1fr);
+      }
+
+      #cliviaGroupManagement {
+        padding:8px !important;
+        overflow-wrap:anywhere;
+      }
+
+      #cliviaGroupManagementTitle[hidden] { display:none !important; }
+    #openCliviaGroupChatBtn { flex:0 0 auto; width:auto; margin:0 0 0 auto; padding:3px 8px; background:#fff; color:#000; border:1px solid #fff; border-radius:5px; font-size:clamp(9px,2vw,11px); line-height:1.2; font-weight:700; white-space:nowrap; cursor:pointer; }
+        white-space:normal;
+      }
+
+      #cliviaGroupPublishedLots {
+        grid-template-columns:minmax(0,1fr) !important;
+      }
+    }
+  

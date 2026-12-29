@@ -1,0 +1,6 @@
+
+/* Sample landing: centred LOAD HERE links over each existing photograph */
+#pageEventSampleLanding .eventSamplePhoto{position:relative;display:block;overflow:hidden;}
+#pageEventSampleLanding .eventSamplePhoto img{display:block;width:100%;}
+#pageEventSampleLanding .eventSampleLoadLink{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;background:rgba(3,21,12,.85);color:#a8edff;border:2px solid #a8edff;border-radius:8px;padding:12px 22px;font-size:clamp(17px,2vw,24px);font-weight:900;white-space:nowrap;text-decoration:none;text-align:center;box-shadow:0 2px 14px #000;}
+#pageEventSampleLanding .eventSampleLoadLink:hover,#pageEventSampleLanding .eventSampleLoadLink:focus-visible{background:#b5f4ff;color:#07150d;}

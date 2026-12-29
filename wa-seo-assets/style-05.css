@@ -1,0 +1,20 @@
+
+#pageOwnEvent .whatGroupFormGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0;max-width:650px}
+#pageOwnEvent .whatGroupFormGrid[hidden]{display:none!important}
+#pageOwnEvent .whatGroupFormGrid label,#pageOwnEvent #whatEventGroupsArea label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700}
+#pageOwnEvent #whatEventGroupsArea input:not([type=checkbox]),#pageOwnEvent #whatEventGroupsArea select,#pageOwnEvent #whatEventGroupsArea textarea{box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid #91b86d;background:#fff;color:#111}
+#pageOwnEvent #whatEventGroupsArea input[type=checkbox]{width:auto}
+#pageOwnEvent .whatGroupConfirm{display:flex!important;flex-direction:row!important;align-items:center;margin:10px 0}
+#pageOwnEvent .whatGroupDashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#whatGroupDashboard .whatGroupDashboardIcons{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
+#whatGroupDashboard .whatGroupDashboardIcon{display:grid;justify-items:center;align-content:center;gap:2px;min-width:70px;min-height:48px;padding:4px 6px;border:1px solid transparent;border-radius:6px;background:transparent;color:#d0ff7d;font-size:11px;line-height:1.2;text-align:center;cursor:pointer}
+#whatGroupDashboard .whatGroupDashboardIcon span:first-child{font-size:19px}
+#whatGroupDashboard .whatGroupDashboardIcon:hover,#whatGroupDashboard .whatGroupDashboardIcon[aria-expanded="true"]{background:#203421;border-color:#6e963e}
+#whatGroupDashboard .whatGroupDashboardIcon:focus-visible{outline:2px solid #d0ff7d}
+#whatGroupDashboard .whatGroupDashboardDetail{grid-column:1/-1;padding:6px 0;min-width:0}
+#whatGroupDashboard .whatGroupDashboardDetail[hidden],#whatGroupDashboard form[hidden]{display:none!important}
+#whatGroupDashboard .whatGroupDashboardDetail :is(p,strong){font-size:12px}
+#pageOwnEvent .whatGroupDashboardTile{border:1px solid #6e963e;border-radius:10px;padding:12px;min-width:0;background:#0a1c10}
+#pageOwnEvent .whatGroupDashboardTile strong{color:#d0ff7d}
+#pageOwnEvent .whatGroupDashboardTile p{font-size:12px}
+@media(max-width:700px){#pageOwnEvent .whatGroupFormGrid,#pageOwnEvent .whatGroupDashboard{grid-template-columns:1fr}}

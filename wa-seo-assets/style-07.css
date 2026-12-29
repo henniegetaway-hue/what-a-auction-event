@@ -1,0 +1,14 @@
+
+#bidderLoginBox.cliviaAccountPopupOpen {
+  position:fixed !important;left:50% !important;top:50% !important;
+  transform:translate(-50%,-50%) !important;
+  display:block !important;z-index:100010 !important;
+  width:min(420px,calc(100vw - 24px)) !important;max-width:420px !important;
+  max-height:calc(100dvh - 30px) !important;overflow-y:auto !important;
+  background:#102016 !important;color:#fff !important;
+  border:2px solid #ff9800 !important;
+  box-shadow:0 0 0 100vmax rgba(0,0,0,.72),0 18px 45px rgba(0,0,0,.6) !important;
+}
+#bidderLoginBox:not(.cliviaAccountPopupOpen) #cliviaLoginCloseBtn {display:none !important}
+#bidderLoginBox.cliviaAccountPopupOpen #cliviaLoginCloseBtn {display:block !important}
+#bidderLoginBox.cliviaAccountPopupOpen h3 {color:#fff!important}

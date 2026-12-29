@@ -1,0 +1,7 @@
+
+#pageCliviaChat:not(.hidden){display:grid!important;grid-template-columns:minmax(0, 2.5fr) minmax(190px,1fr);gap:16px;align-items:start;max-width:1200px;margin:0 auto;padding:12px;}
+#pageCliviaChat > #cliviaAdminRight{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;}
+#cliviaAdvicePanel{min-width:0;overflow-wrap:anywhere;}
+#cliviaAdvicePanel h2{color:#000;font-size:18px;}
+#cliviaAdvicePanel .small{color:#333;}
+@media(max-width:600px){#pageCliviaChat:not(.hidden){grid-template-columns:minmax(0,1fr);gap:10px;padding:6px;} #pageCliviaChat > #cliviaAdvicePanel{display:block!important;width:100%!important;max-width:100%!important;grid-column:1;order:2;position:static!important;} #pageCliviaChat > #cliviaAdminRight{grid-column:1;order:1;} }

@@ -1,0 +1,17 @@
+
+#cliviaGroupPresidentDashboard > p { margin:5px 0; text-align:center; font-size:12px !important; line-height:1.35; }
+#cliviaGroupPresidentDashboard .creatorCircle svg { width:15px; height:15px; }
+#cliviaGroupPresidentDashboard .creatorRoundBtn { text-transform:none; overflow-wrap:anywhere; }
+#cliviaGroupPresidentDashboard { container-type:inline-size; }
+#cliviaGroupPresidentDashboard[hidden] { display:none !important; }
+#cliviaGroupPresidentDashboard > h3 { font-size:13px; }
+#cliviaGroupPresidentDashboard .creatorIconActions { grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px; }
+#cliviaGroupPresidentDashboard .creatorIconLabel { font-size:10px; line-height:1.15; }
+#cliviaGroupPresidentDashboard .creatorRoundBtn { min-height:38px; }
+@container (max-width:500px) {
+  #cliviaGroupPresidentDashboard .creatorIconActions { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  #cliviaGroupPresidentDashboard .creatorRoundBtn { min-height:44px; }
+}
+@container (max-width:300px) {
+  #cliviaGroupPresidentDashboard .creatorIconActions { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}

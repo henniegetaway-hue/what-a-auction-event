@@ -1,0 +1,37 @@
+
+/* The three existing account/loading controls remain in their original row. */
+#pageRegister #registrationButtonRow > div:empty{display:none!important}
+#pageRegister #registrationButtonRow > #registrationCreatorLoadWrap{flex:0 1 180px;max-width:100%}
+#pageRegister #registrationButtonRow .waNewAccount,#bidderLoginBox .waNewAccount{
+  background:#218438!important;color:#fff!important;border:1px solid #1b702e!important;
+  border-radius:8px;font-weight:800;white-space:normal!important;min-height:44px;
+  cursor:pointer;box-sizing:border-box;line-height:1.3;
+}
+#bidderLoginBox #waPopupRegisterBtn{width:100%!important;margin:8px 0;padding:12px 8px;font-size:14px!important}
+#waAccountBiddingNote{font-size:12px;line-height:1.4;text-align:center;margin:5px 0;color:#1b702e}
+#waExistingAccountPrompt{font-size:13px;line-height:1.4;text-align:center;margin:10px 0 2px;color:#333}
+#bidderLoginBox .waAccountActions{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}
+#bidderLoginBox .waAccountActions button{width:100%!important;min-width:0!important;white-space:normal!important;padding:9px 5px!important;min-height:44px;font-size:12px!important}
+#bidderLoginBox.cliviaAccountPopupOpen #waAccountBiddingNote,#bidderLoginBox.cliviaAccountPopupOpen #waExistingAccountPrompt{color:#e5f5df}
+#cliviaAccountPopup #bidderLoginBox{background:#fff!important;position:static!important;transform:none!important;box-shadow:none!important;max-height:none!important;overflow:visible!important}
+#cliviaAccountPopup #bidderLoginBox label{color:#111!important}
+#cliviaAccountPopup #bidderLoginBox input:not([type=checkbox]){background:#fff!important;color:#111!important;border:1px solid #87928b!important}
+#cliviaAccountPopup #bidderLoginMessage{color:#18291e!important}
+#waRegistrationHeaderLink,#waWelcome .waWelcomeAccount{
+  display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;
+  background:#218438!important;color:#fff!important;border:1px solid #d2e5d5;border-radius:7px;
+  min-height:40px;padding:9px 12px;text-decoration:none!important;font:800 12px/1.25 Arial,sans-serif;
+  white-space:normal;text-align:center;
+}
+#waRegistrationHeaderLink{margin-left:auto;max-width:100%;margin-bottom:2px}
+#waRegistrationHeaderLink:focus-visible,#waPopupRegisterBtn:focus-visible,#newBidderBtn:focus-visible{outline:3px solid #ffcc80;outline-offset:2px}
+#waSubmitCliviaRegistration:disabled{opacity:.65;cursor:wait}
+@media(max-width:600px){
+ #pageRegister #registrationMainPanel #registrationButtonRow button{min-height:48px!important;font-size:11px!important}
+ #waRegistrationHeaderLink,#waWelcome .waWelcomeAccount{font-size:11px;padding:8px;min-height:40px}
+ #waWelcome .waWelcomeHeader{gap:7px}
+ #waWelcome .waWelcomeBrand{min-width:0;font-size:18px}
+ #cliviaAccountPopup{padding:12px!important}
+ #cliviaAccountPopup #bidderLoginBox{width:100%!important;margin:0!important;padding:12px!important}
+ #cliviaAccountPopup #bidderLoginBox h3,#bidderLoginBox.cliviaAccountPopupOpen h3{white-space:normal!important}
+}

@@ -1,0 +1,16 @@
+
+.auctionLotShareCaption { font:700 9px/1.2 Arial,sans-serif; text-align:center; color:#fff; margin:4px 0 8px; }
+
+#pageSellerLoad .cliviaTopShare{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:150px;align-self:center;text-align:center}
+#pageSellerLoad .cliviaTopShareIcons{display:flex;align-items:center;justify-content:center;gap:7px}
+#pageSellerLoad .cliviaTopShareCircle{box-sizing:border-box;width:30px;height:30px;min-width:30px;min-height:30px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;padding:0;cursor:pointer;text-decoration:none}
+#pageSellerLoad .cliviaTopWhatsApp{background:#16bd62}#pageSellerLoad .cliviaTopFacebook{background:#1877f2}#pageSellerLoad .cliviaTopWorld{background:#ffcc80}
+#pageCliviaGroupAuction .cliviaGroupCardShare{display:grid;justify-items:center;gap:4px;margin:8px 4px;padding-top:3px;text-align:center}
+#pageCliviaGroupAuction .cliviaTopShareIcons{display:flex;align-items:center;justify-content:center;gap:6px}
+#pageCliviaGroupAuction .cliviaTopShareCircle{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;min-width:27px;min-height:27px;padding:0;border:0;border-radius:50%;cursor:pointer;text-decoration:none}
+#pageCliviaGroupAuction .cliviaTopWhatsApp{background:#16bd62}
+#pageCliviaGroupAuction .cliviaTopFacebook{background:#1877f2}
+#pageCliviaGroupAuction .cliviaTopWorld{background:#ffcc80}
+#pageCliviaGroupAuction .cliviaTopShareCaption{color:#fff;font:700 8px/1.2 Arial,sans-serif}
+#pageSellerLoad .cliviaTopShareCaption{color:#fff;font:700 9px/1.2 Arial,sans-serif;white-space:nowrap}
+@media(max-width:620px){#pageSellerLoad .cliviaTopShare{flex-basis:100%;order:0}}

@@ -1,0 +1,10 @@
+
+.eventSampleGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1200px;margin:auto}
+.eventSampleCard img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#0b150e}
+.eventSampleCard .lotBody{display:flex;flex-direction:column;gap:12px;flex:1}
+.eventSampleCard .lotBody h3{margin:0}
+.eventSampleCard .lotBody p{margin:0;flex:1}
+.eventSampleCard .lotBody strong{color:#ffdf99}
+.eventSampleCard button:disabled{padding:12px;border-radius:9px;border:1px solid #536455;background:#27312a;color:#ddd;cursor:not-allowed}
+@media(max-width:800px){.eventSampleGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.eventSampleGrid{grid-template-columns:minmax(0,1fr)}#pageEventSampleLanding .panel{padding:12px}}

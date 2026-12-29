@@ -1,0 +1,57 @@
+
+/* CLIVIA SHOWS — SMALLER PHONE HEADINGS */
+@media (max-width: 600px) {
+
+  #cliviaShowsRight {
+    padding: 8px !important;
+  }
+
+  #cliviaShowsRight > h2 {
+    font-size: 14px !important;
+    white-space: nowrap !important;
+    letter-spacing: -0.4px !important;
+    text-align: center !important;
+  }
+
+  #cliviaShowsRight > h3 {
+    font-size: 11px !important;
+    white-space: nowrap !important;
+    letter-spacing: -0.4px !important;
+    text-align: center !important;
+  }
+
+  #cliviaShowsRight #upcomingCliviaShows,
+  #cliviaShowsRight #previousCliviaWinners {
+    font-size: 12px !important;
+    padding: 8px !important;
+  }
+
+  /* GROUP AUCTION RULES — ONE LINE */
+  #cliviaGroupAuctionRules h3 {
+    font-size: 12px !important;
+    white-space: nowrap !important;
+    letter-spacing: -0.4px !important;
+    text-align: center !important;
+  }
+
+}
+
+/* RESTORE CREATOR PREVIEW CARD ON PHONE AND DESKTOP */
+@media (max-width:600px){
+  #pageOwnEvent #ownEventPreviewPanel,
+  #pageOwnEvent #ownEventPreviewPanel.creatorPreviewOpen{
+    display:block !important;
+    position:static !important;
+    inset:auto !important;
+    width:100% !important;
+    height:auto !important;
+    max-width:100% !important;
+    max-height:none !important;
+    overflow:visible !important;
+    margin:12px 0 !important;
+    padding:15px !important;
+    z-index:auto !important;
+  }
+  #pageOwnEvent #openCreatorPreviewBtn,
+  #pageOwnEvent #closeCreatorPreviewBtn{display:none !important;}
+}
