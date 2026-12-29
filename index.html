@@ -1984,6 +1984,8 @@ window.addEventListener("load", function(){
 const CLIVIA_SUPABASE_URL =
   "https://mynwscjggvhjrtprogmq.supabase.co";
 
+// Public legacy anon JWT for the existing JWT-verified registration gateway only.
+const CLIVIA_REGISTRATION_ANON_JWT = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im15bndzY2pnZ3ZoanJ0cHJvZ21xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc5OTUwMTksImV4cCI6MjEwMzU3MTAxOX0.CDESl6b23PyS7ny8Kg6-bvpblrjIOx89h10y6s70gU4";
 const CLIVIA_SUPABASE_KEY =
   "sb_publishable_pzyp2Dj74bYhZYVTpTYKDw_-j-UCcWj";
 
@@ -2979,6 +2981,7 @@ END OF BIDDING AND INVOICING MASTER RECORD
 }
 #bidderLoginBox:not(.cliviaAccountPopupOpen) #cliviaLoginCloseBtn {display:none !important}
 #bidderLoginBox.cliviaAccountPopupOpen #cliviaLoginCloseBtn {display:block !important}
+#bidderLoginBox.cliviaAccountPopupOpen h3 {color:#fff!important}
 </style>
 <style id="whatGroupRightDashboardStyles">
 #whatEventGroupsArea .whatGroupColumns{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);grid-template-areas:"groups membership" "builder builder";gap:12px;align-items:start}
@@ -3195,7 +3198,7 @@ html.wa-home #waWelcome{display:flex!important}
 <main id="waWelcome" aria-label="What A Auction homepage">
   <div class="waWelcomeHeader">
     <div class="waWelcomeBrand"><img src="WHAT-A-AUCTION-LOGO.png" alt="" onerror="this.style.display='none'">WHAT A AUCTION</div>
-    <a class="waWelcomeAccount" href="?page=register">My account / Sign in</a>
+    <a class="waWelcomeAccount" href="?page=register">REGISTER FREE / SIGN IN</a>
   </div>
   <div class="waWelcomeIntro">
     <h1>Choose your auction world</h1>
@@ -3538,7 +3541,7 @@ window.addEventListener("load", function(){
   ">
   &#8942;
 </button>
-
+<a id="waRegistrationHeaderLink" href="?page=register">REGISTER FREE / SIGN IN</a>
 
 </div>
 <style>
@@ -4480,10 +4483,10 @@ KEEP BUTTONS ALIGNED IN ONE HORIZONTAL ROW.
   <!-- NEW ACCOUNT -->
   <button id="newBidderBtn"
           type="button"
-          class="goldBtn"
-          style="display:none;width:150px;min-height:40px;"
-          onclick="showNewBidderRegistration()">
-    NEW ACCOUNT
+          class="goldBtn waNewAccount"
+          style="display:inline-block;width:150px;min-height:44px;"
+          onclick="openPublicCliviaRegistration()">
+    NEW ACCOUNT – REGISTER FREE
   </button>
 
   <!-- ACCOUNT DETAILS -->
@@ -4492,7 +4495,7 @@ KEEP BUTTONS ALIGNED IN ONE HORIZONTAL ROW.
     <button id="accountDetailsBtn"
             type="button"
             class="accountBtn"
-            style="display:none;width:150px;min-height:40px;"
+            style="display:inline-block;width:150px;min-height:44px;"
             onclick="showRegisteredBidder()">
       ACCOUNT DETAILS
     </button>
@@ -4545,8 +4548,12 @@ KEEP BUTTONS ALIGNED IN ONE HORIZONTAL ROW.
 ">
   MY CLIVIA DREAMERS ACCOUNT
 </h3>
+  <button id="waPopupRegisterBtn" class="waNewAccount" type="button"
+          onclick="openPublicCliviaRegistration()">NEW ACCOUNT – REGISTER FREE</button>
+  <div id="waAccountBiddingNote">South African registration is free. Free bidding capacity up to R2,000 in total.</div>
+  <p id="waExistingAccountPrompt">Already registered? Sign in below.</p>
 
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px;">
+  <div class="waAccountActions" style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px;">
 
     <button type="button"
             class="goldBtn"
@@ -4797,15 +4804,16 @@ KEEP BUTTONS ALIGNED IN ONE HORIZONTAL ROW.
   class="cf-turnstile"
   data-sitekey="0x4AAAAAAF0elIrUxgEGOgMU"
   data-theme="auto"
+  data-size="flexible"
   style="margin:15px 0;display:flex;justify-content:center;">
 </div>
 
-<button
-  class="goldBtn"
+<button id="waSubmitCliviaRegistration"
+  type="button" class="goldBtn"
   onclick="registerBidder()">
   REGISTER ACCOUNT
 </button>
-<div id="regMsg" class="small" style="margin-top:10px"></div>
+<div id="regMsg" class="small" role="status" aria-live="polite" style="margin-top:10px"></div>
     
 </div>
    <button id="sendBidderWhatsApp" class="goldBtn" style="display:none;margin-top:10px;" onclick="sendBidderRegistrationWhatsApp()">SEND REGISTRATION TO WHATSAPP</button> 
@@ -10577,15 +10585,13 @@ if(document.getElementById("registrationMode")?.value === "CREATOR"){
         const accountPopup =
   document.getElementById("cliviaAccountPopup");
 
-if(accountPopup && account){
+if(accountPopup && account && document.getElementById("cliviaAccountOverlay")?.style.display==="flex"){
   accountPopup.appendChild(account);
 }
 
     
 if(!error && user?.email_confirmed_at && bidder){
-     const newAccountBtn = document.querySelector(
-  'button[onclick*="showNewBidderRegistration"]'
-);
+     const newAccountBtn = document.getElementById("newBidderBtn");
 
 if(newAccountBtn){
   newAccountBtn.style.display = "none";
@@ -13872,62 +13878,41 @@ function toggleBidderAuctionNotifications(){
 }
   
 async function updateRegistrationAccountButtons(){
-
   const newButton = document.getElementById("newBidderBtn");
   const accountButton = document.getElementById("accountDetailsBtn");
+  const popupButton = document.getElementById("waPopupRegisterBtn");
   const loginBox = document.getElementById("bidderLoginBox");
-
   if(!newButton || !accountButton || !loginBox) return;
 
-  newButton.style.display = "none";
-  accountButton.style.display = "none";
-  // Do not hide the sign-in form while a LOAD HERE action is waiting.
-  // The old unconditional hide caused an empty registration screen on phones.
-  if (!window.cliviaResumeSellerLoadAfterSignIn && !window.cliviaResumeGroupAfterSignIn && !loginBox.classList.contains("cliviaAccountPopupOpen")) {
+  // Guest actions are available immediately, even on a slow connection.
+  // A remembered email is not proof that the visitor already has an account.
+  newButton.style.display = "inline-block";
+  accountButton.style.display = "inline-block";
+  if(popupButton) popupButton.style.display = "block";
+
+  const overlay = document.getElementById("cliviaAccountOverlay");
+  const popupOpen = overlay && overlay.style.display === "flex";
+  if (!popupOpen && !window.cliviaResumeSellerLoadAfterSignIn &&
+      !window.cliviaResumeGroupAfterSignIn &&
+      !loginBox.classList.contains("cliviaAccountPopupOpen")) {
     loginBox.style.display = "none";
   }
 
   try {
-    const { data, error } = await cliviaSupabase.auth.getUser();
-
-    if(error || !data?.user){
-
-      const rememberedEmail =
-        localStorage.getItem("cliviaRememberedEmail");
-
-      if(rememberedEmail){
+    const {data,error} = await cliviaSupabase.auth.getUser();
+    if(!error && data?.user){
+      await refreshBidderSelect();
+      const bidder = (state.bidders || []).find(b => b.authUserId === data.user.id);
+      if(bidder && data.user.email_confirmed_at){
         newButton.style.display = "none";
-        accountButton.style.display = "inline-block";
-      } else {
-        newButton.style.display = "inline-block";
-        accountButton.style.display = "none";
+        if(popupButton) popupButton.style.display = "none";
       }
-
-      return;
     }
-
-    await refreshBidderSelect();
-
-    const bidder = (state.bidders || []).find(
-      b => b.authUserId === data.user.id
-    );
-
-    if(bidder){
-      newButton.style.display = "none";
-      accountButton.style.display = "inline-block";
-    } else {
-      newButton.style.display = "inline-block";
-      accountButton.style.display = "none";
-    }
-
   } catch(err){
-    console.error("Account recognition error:", err);
-
-    newButton.style.display = "inline-block";
-    accountButton.style.display = "none";
+    console.error("Account recognition error:",err);
   }
 }
-    
+
 async function viewOwnerOriginalRegistration(){
 
   const ownerArea = document.getElementById("ownerArea");
@@ -14004,6 +13989,59 @@ async function viewOwnerOriginalRegistration(){
   viewer.scrollIntoView({behavior:"smooth",block:"start"});
 }
   
+  // Restore the original, unique account controls after exiting the menu overlay.
+  function restoreCliviaAccountOverlay(){
+    const overlay = document.getElementById("cliviaAccountOverlay");
+    if(overlay) overlay.style.display = "none";
+    for(const [id, markerId] of [
+      ["bidderLoginBox","waLoginHomeMarker"],
+      ["registeredBidderSection","waAccountHomeMarker"]
+    ]){
+      const element = document.getElementById(id);
+      const marker = document.getElementById(markerId);
+      if(element && marker) marker.after(element);
+    }
+    const login = document.getElementById("bidderLoginBox");
+    if(login){
+      login.classList.remove("cliviaAccountPopupOpen");
+      login.style.removeProperty("display");
+      login.style.display="none";
+      login.style.removeProperty("max-width");
+      login.style.maxWidth="330px";
+      login.style.margin="15px auto";
+    }
+  }
+
+  function rememberCliviaAccountHome(element,markerId){
+    if(!element || document.getElementById(markerId)) return;
+    const marker=document.createElement("span");
+    marker.id=markerId;
+    marker.hidden=true;
+    marker.style.display="none";
+    element.before(marker);
+  }
+
+  async function openPublicCliviaRegistration(){
+    // Do not replace a recognised member/owner account with another person's signup.
+    try {
+      const {data} = await cliviaSupabase.auth.getSession();
+      if(data?.session?.user || bidderAccountUnlocked){
+        alert("You are already signed in. To register a different person, open an InPrivate or incognito window first.");
+        return;
+      }
+    } catch(error){
+      alert("Unable to check your account session. Please reload and try again.");
+      return;
+    }
+    document.getElementById("cliviaNavigationMenu")?.remove();
+    closeCliviaLoginPopup();
+    restoreCliviaAccountOverlay();
+    window.cliviaResumeSellerLoadAfterSignIn=false;
+    window.cliviaResumeGroupAfterSignIn=null;
+    showPage("register");
+    showNewBidderRegistration();
+  }
+
   function showNewBidderRegistration(){
 
   const mode =
@@ -14632,8 +14670,9 @@ async function sendBidderPasswordReset(){
   const { error } = await cliviaSupabase.auth.resetPasswordForEmail(
     registeredEmail,
     {
-      redirectTo:
-        "https://henniegetaway-hue.github.io/what-a-auction-event/"
+      redirectTo: location.hostname === "henniegetaway-hue.github.io"
+        ? "https://henniegetaway-hue.github.io/what-a-auction-event/"
+        : "https://whatauction.top/"
     }
   );
 
@@ -15789,8 +15828,7 @@ function openNormalCliviaLoading(){
   window.cliviaResumeSellerLoadAfterSignIn=false;
   window.cliviaResumeGroupAfterSignIn=null;
   document.getElementById("bidderLoginBox")?.removeAttribute("data-seller-login-pending");
-  const overlay=document.getElementById("cliviaAccountOverlay");
-  if(overlay) overlay.style.display="none";
+  restoreCliviaAccountOverlay();
   showPage("sellerLoad");
   restoreNormalCliviaBranding();
   document.getElementById("myCliviaGroupsDropdown")?.remove();
@@ -16331,6 +16369,7 @@ function closeCliviaLoginPopup(){
   if(password) password.value="";
 }
 async function showRegisteredBidder(){
+  restoreCliviaAccountOverlay();
 
   const loginBox =
     document.getElementById("bidderLoginBox");
@@ -16629,8 +16668,6 @@ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bidderEmail)){
 }     
 const bidderPassword=document.getElementById("bidderPassword").value;
 const bidderPasswordConfirm=document.getElementById("bidderPasswordConfirm").value;
-        console.log("Password length:", bidderPassword.length);
-console.log("Confirm password length:", bidderPasswordConfirm.length);
 if(!bidderPassword || bidderPassword.length < 8){
   document.getElementById("regMsg").textContent=
     "Please create an account password with at least 8 characters.";
@@ -16743,7 +16780,18 @@ if(duplicatePhoneUser){
 }
 // SECURE CLIVIA DREAMERS REGISTRATION
 const regMsg = document.getElementById("regMsg");
-
+const submitButton = document.getElementById("waSubmitCliviaRegistration");
+if(submitButton?.disabled) return;
+// Turnstile renders a hidden response input. The server still checks the token,
+// single-use validity and hostname. Do not send a signup without verification.
+const turnstileToken = document.querySelector('#cliviaTurnstile input[name="cf-turnstile-response"]')?.value
+  || document.querySelector('#newBidderRegistration input[name="cf-turnstile-response"]')?.value || "";
+if(!turnstileToken){
+  regMsg.textContent = "Please complete the security verification above, then select REGISTER ACCOUNT again.";
+  document.getElementById("cliviaTurnstile")?.scrollIntoView({block:"center",behavior:"smooth"});
+  return;
+}
+if(submitButton) submitButton.disabled = true;
 regMsg.textContent = "Submitting registration...";
 
 let registrationResponse;
@@ -16756,7 +16804,8 @@ try {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "apikey": CLIVIA_SUPABASE_KEY
+        "apikey": CLIVIA_REGISTRATION_ANON_JWT,
+        "Authorization": "Bearer " + CLIVIA_REGISTRATION_ANON_JWT
       },
       body: JSON.stringify({
         email: bidderEmail,
@@ -16782,35 +16831,22 @@ try {
       })
     }
   );
+  const registrationResult = await registrationResponse.json().catch(() => ({}));
+  if (!registrationResponse.ok) {
+    regMsg.textContent = registrationResult.message ||
+      "Registration could not be completed. Please try again or contact support.";
+    return;
+  }
+  regMsg.textContent = "Registration received. Please check your email (including spam) and confirm your email address before signing in.";
+  document.getElementById("bidderPassword").value="";
+  document.getElementById("bidderPasswordConfirm").value="";
+  alert("PLEASE CONFIRM YOUR EMAIL\n\nA confirmation email has been requested for:\n" + bidderEmail);
 } catch (error) {
-  regMsg.textContent =
-    "Registration service unavailable. Please try again later.";
-  window.turnstile?.reset("#cliviaTurnstile");
-  return;
+  regMsg.textContent = "Registration service unavailable. Please try again later.";
+} finally {
+  if(submitButton) submitButton.disabled = false;
+  try { window.turnstile?.reset("#cliviaTurnstile"); } catch(error) {}
 }
-
-const registrationResult =
-  await registrationResponse.json().catch(() => ({}));
-
-if (!registrationResponse.ok) {
-  regMsg.textContent =
-    registrationResult.message ||
-    "Registration could not be completed.";
-
-  window.turnstile?.reset("#cliviaTurnstile");
-  return;
-}
-
-regMsg.textContent =
-  "Registration received. Please check your email.";
-
-alert(
-  "PLEASE CONFIRM YOUR EMAIL\n\n" +
-  "A confirmation email has been requested for:\n" +
-  bidderEmail
-);
-
-window.turnstile?.reset("#cliviaTurnstile");
 return;
 }
 
@@ -25162,7 +25198,9 @@ if (label === "REGISTER - MY ACCOUNT") {
 
     closeButton.onclick = () => {
   lockBidderAccount();
-  overlay.style.display = "none";
+  closeCliviaLoginPopup();
+  restoreCliviaAccountOverlay();
+  void updateRegistrationAccountButtons();
 };
 
     popup.appendChild(closeButton);
@@ -25171,13 +25209,15 @@ if (label === "REGISTER - MY ACCOUNT") {
   }
 
   const popup = document.getElementById("cliviaAccountPopup");
-
+  rememberCliviaAccountHome(loginBox,"waLoginHomeMarker");
+  loginBox.classList.remove("cliviaAccountPopupOpen");
   popup.appendChild(loginBox);
 // Keep both login and account details inside the popup
 const accountSection =
   document.getElementById("registeredBidderSection");
 
 if(accountSection){
+  rememberCliviaAccountHome(accountSection,"waAccountHomeMarker");
   popup.appendChild(accountSection);
   // Owner-only registration helper
 if (!document.getElementById("ownerRegistrationHelper")) {
@@ -25263,6 +25303,7 @@ accountSection.querySelectorAll(
   loginBox.style.margin = "0";
 
   overlay.style.display = "flex";
+  void updateRegistrationAccountButtons();
 window.openCliviaAccountPopup = () => {
   const accountButton = [...document.querySelectorAll("button")]
     .find(b => b.textContent.trim() === "REGISTER - MY ACCOUNT");
@@ -27742,11 +27783,43 @@ refresh();try{cliviaSupabase.auth.onAuthStateChange(()=>{setTimeout(refresh,0);}
  #pageRegister #registrationMainPanel #registrationButtonRow > div > div {width:100% !important; max-width:100% !important; font-size:10px !important; line-height:1.2 !important; margin-top:4px !important; text-align:center !important;}
 }
 </style>
-<style id="registrationLoadOnly">
-#pageRegister #registrationButtonRow > #newBidderBtn,
-#pageRegister #registrationButtonRow > #registrationAccountDetailsWrap,
-#pageRegister #registrationButtonRow > div:empty {display:none !important;}
-#pageRegister #registrationButtonRow > #registrationCreatorLoadWrap {flex:0 1 180px !important; max-width:100% !important; margin:0 auto;}
+<style id="waPublicRegistrationAccess">
+/* The three existing account/loading controls remain in their original row. */
+#pageRegister #registrationButtonRow > div:empty{display:none!important}
+#pageRegister #registrationButtonRow > #registrationCreatorLoadWrap{flex:0 1 180px;max-width:100%}
+#pageRegister #registrationButtonRow .waNewAccount,#bidderLoginBox .waNewAccount{
+  background:#218438!important;color:#fff!important;border:1px solid #1b702e!important;
+  border-radius:8px;font-weight:800;white-space:normal!important;min-height:44px;
+  cursor:pointer;box-sizing:border-box;line-height:1.3;
+}
+#bidderLoginBox #waPopupRegisterBtn{width:100%!important;margin:8px 0;padding:12px 8px;font-size:14px!important}
+#waAccountBiddingNote{font-size:12px;line-height:1.4;text-align:center;margin:5px 0;color:#1b702e}
+#waExistingAccountPrompt{font-size:13px;line-height:1.4;text-align:center;margin:10px 0 2px;color:#333}
+#bidderLoginBox .waAccountActions{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}
+#bidderLoginBox .waAccountActions button{width:100%!important;min-width:0!important;white-space:normal!important;padding:9px 5px!important;min-height:44px;font-size:12px!important}
+#bidderLoginBox.cliviaAccountPopupOpen #waAccountBiddingNote,#bidderLoginBox.cliviaAccountPopupOpen #waExistingAccountPrompt{color:#e5f5df}
+#cliviaAccountPopup #bidderLoginBox{background:#fff!important;position:static!important;transform:none!important;box-shadow:none!important;max-height:none!important;overflow:visible!important}
+#cliviaAccountPopup #bidderLoginBox label{color:#111!important}
+#cliviaAccountPopup #bidderLoginBox input:not([type=checkbox]){background:#fff!important;color:#111!important;border:1px solid #87928b!important}
+#cliviaAccountPopup #bidderLoginMessage{color:#18291e!important}
+#waRegistrationHeaderLink,#waWelcome .waWelcomeAccount{
+  display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;
+  background:#218438!important;color:#fff!important;border:1px solid #d2e5d5;border-radius:7px;
+  min-height:40px;padding:9px 12px;text-decoration:none!important;font:800 12px/1.25 Arial,sans-serif;
+  white-space:normal;text-align:center;
+}
+#waRegistrationHeaderLink{margin-left:auto;max-width:100%;margin-bottom:2px}
+#waRegistrationHeaderLink:focus-visible,#waPopupRegisterBtn:focus-visible,#newBidderBtn:focus-visible{outline:3px solid #ffcc80;outline-offset:2px}
+#waSubmitCliviaRegistration:disabled{opacity:.65;cursor:wait}
+@media(max-width:600px){
+ #pageRegister #registrationMainPanel #registrationButtonRow button{min-height:48px!important;font-size:11px!important}
+ #waRegistrationHeaderLink,#waWelcome .waWelcomeAccount{font-size:11px;padding:8px;min-height:40px}
+ #waWelcome .waWelcomeHeader{gap:7px}
+ #waWelcome .waWelcomeBrand{min-width:0;font-size:18px}
+ #cliviaAccountPopup{padding:12px!important}
+ #cliviaAccountPopup #bidderLoginBox{width:100%!important;margin:0!important;padding:12px!important}
+ #cliviaAccountPopup #bidderLoginBox h3,#bidderLoginBox.cliviaAccountPopupOpen h3{white-space:normal!important}
+}
 </style>
 <style id="waLanguageStyles">
 #waLanguageBar{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;padding:3px 8px;margin:2px 0;color:#eef7e4;font:12px/1.2 Arial,sans-serif;background:#102319;border:1px solid #37533a;border-radius:7px} #waLanguageBar label{display:inline-flex!important;align-items:center;width:auto!important;margin:0!important;font-size:12px!important;white-space:nowrap} #waLanguageBar #waLanguageChoice{width:145px!important;max-width:45%!important;flex:0 1 145px;margin:0!important} #waLanguageBar button{width:auto!important;flex:0 0 auto;margin:0!important}
