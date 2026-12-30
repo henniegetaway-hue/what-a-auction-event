@@ -113,13 +113,25 @@ document.documentElement.classList.toggle("wa-home",waEntryRoute()==="landing");
 #globalSearchPanel{box-sizing:border-box;max-width:100%}#globalSearchPanel .waNearForm{grid-template-columns:1fr 1fr}#globalSearchPanel .waNearForm label:first-child{grid-column:1/-1}#globalSearchPanel .waNearForm button{grid-column:1/-1}
 @media(max-width:640px){#waNearby{padding:12px}.waNearForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.waNearForm label:first-child,.waNearForm button{grid-column:1/-1}#globalSearchPanel{padding:12px}#globalSearchPanel .searchHeading{align-items:flex-start}}
 </style>
+<style id="waVerifiedAccountDisplayStyles">
+#pageRegister #newBidderBtn[hidden],#waSignedInStatus[hidden],#waSignedAccountSummary[hidden],#waPrivateAccountDetails[hidden],#waPrivateAccountHint[hidden],#waPopupRegisterBtn[hidden],#waGeneralRegistration[hidden]{display:none!important}
+#waSignedInStatus,#waSignedAccountSummary{box-sizing:border-box;max-width:650px;margin:12px auto;padding:14px 16px;border:1px solid #9acd32;border-radius:10px;background:#10291a;color:#f4ffe9;text-align:center;overflow-wrap:anywhere}
+#waSignedInStatus[data-state="ready"]{background:#17612e;border:2px solid #bce981}
+#waSignedInTitle{display:block;color:#fff;font-size:clamp(16px,2.3vw,23px);line-height:1.3}
+#waSignedInDescription,#waSignedAccountScope,#waPrivateAccountHint{font-size:14px;line-height:1.4;margin:6px 0 0;color:#f4ffe9}
+#waSignedAccountSummary h3{margin:0;color:#d1f69e}
+#waPrivateAccountDetails{margin-top:10px;min-height:44px;white-space:normal!important;border-radius:7px;padding:10px;background:#deefc6;color:#15351c;font-weight:800;border:0;cursor:pointer}
+#waRegistrationHeaderLink[data-wa-auth="ready"],.waWelcomeAccount[data-wa-auth="ready"]{background:#17612e!important;border-color:#bce981!important}
+#pageRegister #accountDetailsBtn{white-space:normal!important;overflow-wrap:anywhere;line-height:1.25}
+@media(max-width:600px){#waSignedInStatus,#waSignedAccountSummary{padding:12px 9px;margin:10px auto}#waSignedInDescription,#waSignedAccountScope,#waPrivateAccountHint{font-size:13px}}
+</style>
 </head>
 
 <body id="siteBody">
 <main id="waWelcome" aria-label="What A Auction homepage">
 <div class="waWelcomeHeader">
 <div class="waWelcomeBrand"><img src="WHAT-A-AUCTION-LOGO.png" alt="WhatAuction.top logo" onerror="this.style.display='none'">WHAT A AUCTION</div>
-<a class="waWelcomeAccount" href="?page=register">REGISTER FREE / SIGN IN</a>
+<a class="waWelcomeAccount" href="?page=register">CHECKING ACCOUNT…</a>
 </div>
 <div class="waWelcomeIntro">
 <h1>WhatAuction.top – Online Auctions</h1>
@@ -523,7 +535,7 @@ z-index:10000;
 ">
 &#8942;
 </button>
-<a id="waRegistrationHeaderLink" href="?page=register">REGISTER FREE / SIGN IN</a>
+<a id="waRegistrationHeaderLink" href="?page=register">CHECKING ACCOUNT…</a>
 
 </div>
 <link rel="stylesheet" href="wa-seo-assets/style-17.css">
@@ -1287,6 +1299,17 @@ style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;a
 <p id="waEmailConfirmText"></p>
 <button type="button" id="waConfirmContinue">I HAVE CONFIRMED MY EMAIL — CONTINUE</button>
 </section>
+<section id="waSignedInStatus" role="status" aria-live="polite" data-state="checking">
+<strong id="waSignedInTitle">CHECKING YOUR ACCOUNT…</strong>
+<p id="waSignedInDescription">Checking your existing sign-in.</p>
+</section>
+<section id="waSignedAccountSummary" hidden aria-labelledby="waSignedSummaryTitle">
+<h3 id="waSignedSummaryTitle">MY ACCOUNT</h3>
+<p id="waSignedAccountEmail"></p>
+<p id="waSignedAccountScope"></p>
+<button type="button" id="waPrivateAccountDetails" hidden>OPEN PRIVATE ACCOUNT DETAILS</button>
+<p id="waPrivateAccountHint" hidden>For your security, viewing private account details requires your existing password.</p>
+</section>
 <p id="waPlatformAccountNotice" role="status" aria-live="polite" hidden></p>
 
 
@@ -1299,7 +1322,7 @@ style="display:flex;justify-content:center;align-items:flex-start;gap:12px;flex-
 
 
 
-<button id="newBidderBtn"
+<button id="newBidderBtn" hidden
 type="button"
 class="goldBtn waNewAccount"
 style="display:inline-block;width:150px;min-height:44px;"
@@ -1314,12 +1337,12 @@ NEW ACCOUNT – REGISTER FREE
 type="button"
 class="accountBtn"
 style="display:inline-block;width:150px;min-height:44px;"
-onclick="showRegisteredBidder()">
-ACCOUNT DETAILS
+onclick="waOpenRegistrationAccount()">
+CHECKING ACCOUNT…
 </button>
 
 <div id="waRegistrationAccountHint" style="font-size:14px;color:white;text-align:center;font-weight:bold;margin-top:5px;width:150px;">
-Sign in to Open
+Checking your existing session…
 </div>
 
 </div>
@@ -1366,7 +1389,7 @@ margin:0 0 12px 0;
 ">
 MY CLIVIA DREAMERS ACCOUNT
 </h3>
-<button id="waPopupRegisterBtn" class="waNewAccount" type="button"
+<button id="waPopupRegisterBtn" hidden class="waNewAccount" type="button"
 onclick="openPublicCliviaRegistration()">NEW ACCOUNT – REGISTER FREE</button>
 <div id="waAccountBiddingNote">South African registration is free. Free bidding capacity up to R2,000 in total.</div>
 <p id="waExistingAccountPrompt">Already registered? Sign in below.</p>
@@ -6103,13 +6126,10 @@ if(account){
     account.classList.add("hidden");
   }
 
-  // Keep the registration and sign-in options available.
-  const loginBox =
-    document.getElementById("bidderLoginBox");
-
-  if(loginBox){
-    loginBox.style.display = "block";
-  }
+  // The verified session status controls account entry. Missing bidder data
+  // is not evidence that the person is signed out. Never open a login form automatically.
+  const loginBox = document.getElementById("bidderLoginBox");
+  if(loginBox&&!loginBox.classList.contains("cliviaAccountPopupOpen"))loginBox.style.display="none";
 
 }
 
@@ -9356,26 +9376,8 @@ function toggleBidderAuctionNotifications(){
 }
   
 async function updateRegistrationAccountButtons(){
-  const newButton=document.getElementById("newBidderBtn");
-  const accountButton=document.getElementById("accountDetailsBtn");
-  const popupButton=document.getElementById("waPopupRegisterBtn");
-  const loginBox=document.getElementById("bidderLoginBox");
-  if(!newButton||!accountButton||!loginBox)return;
-  // Do not flash a registration invitation while a saved session is being restored.
-  newButton.style.display="none";
-  if(popupButton)popupButton.style.display="none";
-  accountButton.style.display="inline-block";
-  const overlay=document.getElementById("cliviaAccountOverlay");
-  if(!(overlay&&overlay.style.display==="flex")&&!window.cliviaResumeSellerLoadAfterSignIn&&!window.cliviaResumeGroupAfterSignIn&&!loginBox.classList.contains("cliviaAccountPopupOpen"))loginBox.style.display="none";
-  const identities=await waReadAuctionIdentities();
-  const guest=identities.clivia.status==="guest"&&identities.event.status==="guest";
-  newButton.style.display=guest?"inline-block":"none";
-  if(popupButton)popupButton.style.display=guest?"block":"none";
-  accountButton.textContent=guest?"SIGN IN / ACCOUNT DETAILS":"MY ACCOUNT";
-  if(!guest){
-    const form=document.getElementById("newBidderRegistration");
-    if(form)form.style.display="none";
-  }
+  await waReadAuctionIdentities();
+  waRenderVerifiedAccountState();
 }
 
 async function viewOwnerOriginalRegistration(){
@@ -20553,7 +20555,8 @@ if (label === "CREATE YOUR OWN EVENT") {
     const isRegister = label === "REGISTER - MY ACCOUNT";
     if(isRegister){
       button.dataset.waMenuAccount="true";
-      button.textContent=waConfirmedUser(waKnownClivia)||waConfirmedUser(waKnownEvent)?"SIGNED IN / MY ACCOUNT":"REGISTER / SIGN IN";
+      const accountState=waDisplayAccountState();
+      button.textContent=accountState==="ready"?"LOGGED IN / MY ACCOUNT":accountState==="guest"?"REGISTER / SIGN IN":accountState==="confirm_email"?"CONFIRM EMAIL":accountState==="unavailable"?"CHECK ACCOUNT":"CHECKING ACCOUNT…";
     }  
 
   Object.assign(button.style, {
@@ -22244,30 +22247,86 @@ function waRenderPending(){
     document.getElementById("waEmailConfirmText").textContent="Registration received. Open your email inbox (or spam/junk folder) and click the confirmation link sent to "+pending.email+". After confirmation, we'll return you to "+waDestinationLabel(pending.dest)+".";
   }
 }
-function waAccountHeader(clivia,event,bridgeStatus){
-  const confirmed=waConfirmedUser(clivia)||waConfirmedUser(event);
-  const generalRegister=document.getElementById("waGeneralRegistration");
-  if(generalRegister)generalRegister.hidden=!!confirmed;
-  const matching=waConfirmedUser(clivia)&&waConfirmedUser(event)&&clivia.email?.toLowerCase()===event.email?.toLowerCase();
-  for(const node of document.querySelectorAll("#waRegistrationHeaderLink,.waWelcomeAccount")){
-    node.textContent=confirmed?"SIGNED IN / MY ACCOUNT":waRead(WA_PENDING_KEY)?"CONFIRM EMAIL ADDRESS":"REGISTER FREE / SIGN IN";
-    node.title=clivia?.email_confirmed_at&&bridgeStatus==="separate_sign_in"?"Clivia account confirmed; sign in once to your existing WhatAuction account.":clivia?.email_confirmed_at&&bridgeStatus==="unavailable"?"Clivia account confirmed; WhatAuction connection temporarily unavailable.":"";
+// Account presentation is based only on server-verified identities, never
+// remembered email addresses or locally stored auth objects.
+let waVerifiedDisplay={clivia:{user:null,status:"checking"},event:{user:null,status:"checking"}};
+function waDisplayAccountState(){
+  const {clivia,event}=waVerifiedDisplay;
+  if(waConfirmedUser(clivia.user)||waConfirmedUser(event.user))return "ready";
+  if(clivia.status==="confirm_email"||event.status==="confirm_email")return "confirm_email";
+  if(clivia.status==="guest"&&event.status==="guest")return "guest";
+  if(clivia.status==="unavailable"||event.status==="unavailable")return "unavailable";
+  return "checking";
+}
+function waRenderVerifiedAccountState(){
+  const status=waDisplayAccountState(),ready=status==="ready",guest=status==="guest";
+  const pending=waRead(WA_PENDING_KEY);
+  const header=ready?"LOGGED IN / MY ACCOUNT":guest?(pending?"CONFIRM EMAIL ADDRESS":"REGISTER FREE / SIGN IN"):status==="confirm_email"?"CONFIRM EMAIL ADDRESS":status==="unavailable"?"CHECK ACCOUNT":"CHECKING ACCOUNT…";
+  for(const node of document.querySelectorAll("#waRegistrationHeaderLink,.waWelcomeAccount,[data-wa-menu-account]")){
+    node.textContent=header;node.dataset.waAuth=status;
   }
-  for(const node of document.querySelectorAll("[data-wa-menu-account]"))node.textContent=confirmed?"SIGNED IN / MY ACCOUNT":"REGISTER / SIGN IN";
-  if(confirmed){
-    const form=document.getElementById("newBidderRegistration");
-    if(form)form.style.display="none";
-    for(const id of ["newBidderBtn","waPopupRegisterBtn"]){
-      const node=document.getElementById(id);if(node)node.style.display="none";
-    }
+  for(const id of ["newBidderBtn","waPopupRegisterBtn","waGeneralRegistration"]){
+    const node=document.getElementById(id);
+    if(node){node.hidden=!guest;node.style.display=guest?"":"none";}
   }
+  const button=document.getElementById("accountDetailsBtn");
+  if(button){button.style.display="inline-block";button.textContent=ready?"LOGGED IN / MY ACCOUNT":guest?"SIGN IN / ACCOUNT DETAILS":status==="unavailable"?"CHECK ACCOUNT":status==="confirm_email"?"ACCOUNT DETAILS":"CHECKING ACCOUNT…";}
   const hint=document.getElementById("waRegistrationAccountHint");
-  if(hint)hint.textContent=confirmed?"Signed in — open securely":"Sign in to Open";
+  if(hint)hint.textContent=ready?"You are already logged in":guest?"Sign in to open":status==="confirm_email"?"Confirm your email address":status==="unavailable"?"Try checking your account again":"Checking your existing session…";
+  const box=document.getElementById("waSignedInStatus");
+  const title=document.getElementById("waSignedInTitle");
+  const description=document.getElementById("waSignedInDescription");
+  const c=waConfirmedUser(waVerifiedDisplay.clivia.user),e=waConfirmedUser(waVerifiedDisplay.event.user);
+  if(box&&title&&description){
+    box.dataset.state=status;box.hidden=guest;
+    title.textContent=ready?"YOU ARE ALREADY LOGGED IN":status==="confirm_email"?"CONFIRM YOUR EMAIL ADDRESS":status==="unavailable"?"ACCOUNT CHECK UNAVAILABLE":"CHECKING YOUR ACCOUNT…";
+    description.textContent=ready?(c&&e?"Your Clivia Dreamers and WhatAuction sessions are active.":c?"Your Clivia Dreamers session is active.":"Your WhatAuction session is active.")+" You do not need to register again.":status==="confirm_email"?"Please confirm your existing email address; do not register again.":status==="unavailable"?"We could not verify your session. Please try again.":"Checking your existing sign-in.";
+  }
+  if(!guest){
+    const form=document.getElementById("newBidderRegistration");if(form)form.style.display="none";
+  }
+  const loginBox=document.getElementById("bidderLoginBox");
+  if(loginBox&&!loginBox.classList.contains("cliviaAccountPopupOpen"))loginBox.style.display="none";
+  const summary=document.getElementById("waSignedAccountSummary");
+  if(summary){
+    if(!ready){summary.hidden=true;document.getElementById("waSignedAccountEmail").textContent="";}
+    else if(!summary.hidden)waFillSignedAccountSummary();
+  }
+}
+function waFillSignedAccountSummary(){
+  const {clivia,event}=waVerifiedDisplay;
+  const c=waConfirmedUser(clivia.user),e=waConfirmedUser(event.user);
+  const user=c?clivia.user:e?event.user:null;if(!user)return;
+  const summary=document.getElementById("waSignedAccountSummary");
+  document.getElementById("waSignedAccountEmail").textContent=user.email||"Verified account";
+  document.getElementById("waSignedAccountScope").textContent=c&&e?"Signed in to Clivia Dreamers and WhatAuction.":c?"Signed in to Clivia Dreamers.":"Signed in to WhatAuction. Clivia-specific membership requires a linked Clivia account.";
+  document.getElementById("waPrivateAccountDetails").hidden=!c;
+  document.getElementById("waPrivateAccountHint").hidden=!c;
+  summary.hidden=false;
+}
+async function waOpenRegistrationAccount(){
+  await waReadAuctionIdentities();
+  const status=waDisplayAccountState();
+  if(status==="ready"){
+    waFillSignedAccountSummary();
+    document.getElementById("waSignedAccountSummary").scrollIntoView({block:"nearest",behavior:"smooth"});
+    return;
+  }
+  if(status==="guest"||status==="confirm_email")await showRegisteredBidder();
+}
+function waAccountHeader(clivia,event,bridgeStatus){
+  // Existing bridge callbacks may use locally cached users. They must not
+  // change the verified signed-in badge or show registration prematurely.
+  waRenderVerifiedAccountState();
+  const verified=waVerifiedDisplay.clivia.user;
   const platform=document.getElementById("waPlatformAccountNotice");
   if(platform){
-    platform.hidden=!clivia?.email_confirmed_at;
-    platform.textContent=matching?"EMAIL CONFIRMED — signed in to WhatAuction and Clivia Dreamers.":clivia?.email_confirmed_at?(bridgeStatus==="separate_sign_in"?"EMAIL CONFIRMED — Clivia account recognised. Sign in once to your existing WhatAuction account to connect it.":"EMAIL CONFIRMED — Clivia account recognised. Connecting your WhatAuction account…"):"";
-    if(clivia?.email_confirmed_at&&bridgeStatus==="unavailable")platform.textContent="EMAIL CONFIRMED — Clivia account recognised. WhatAuction connection is temporarily unavailable. Try again on your auction page.";
+    platform.hidden=true;
+    if(waConfirmedUser(verified)&&bridgeStatus==="separate_sign_in"){
+      platform.hidden=false;platform.textContent="Your Clivia account is signed in. Connecting your separate existing WhatAuction account may be required for creator auctions.";
+    }else if(waConfirmedUser(verified)&&bridgeStatus==="unavailable"){
+      platform.hidden=false;platform.textContent="Your Clivia account is signed in. The WhatAuction connection is temporarily unavailable.";
+    }
   }
 }
 let waBridgePromise=null,waBridgeLast=null,waAuthGeneration=0,waKnownClivia=null,waKnownEvent=null,waSigningOut=false;
@@ -22338,6 +22397,9 @@ async function waReadAuctionIdentities(){
   waIdentityInFlight=(async()=>{
     const generation=waAuthGeneration;
     let [clivia,event]=await Promise.all([waReadProjectIdentity(cliviaSupabase),waReadProjectIdentity(auctionSupabase)]);
+    if(generation!==waAuthGeneration||waSigningOut)return {clivia:{user:null,status:"unavailable"},event:{user:null,status:"unavailable"}};
+    waVerifiedDisplay={clivia,event};
+    waRenderVerifiedAccountState();
     let bridgeStatus="none";
     if(clivia.status==="ready"&&event.status==="guest"&&!waSigningOut&&waAuthCallbackType!=="recovery"){
       bridgeStatus=await waEnsurePlatformSession();
@@ -22345,10 +22407,8 @@ async function waReadAuctionIdentities(){
     }
     if(generation!==waAuthGeneration||waSigningOut)return {clivia:{user:null,status:"unavailable"},event:{user:null,status:"unavailable"}};
     waKnownClivia=clivia.user;waKnownEvent=event.user;
+    waVerifiedDisplay={clivia,event};
     waAccountHeader(clivia.user,event.user,bridgeStatus);
-    if(!waConfirmedUser(clivia.user)&&!waConfirmedUser(event.user)&&[clivia.status,event.status].includes("unavailable")){
-      for(const node of document.querySelectorAll("#waRegistrationHeaderLink,.waWelcomeAccount"))node.textContent="CHECK ACCOUNT";
-    }
     if(event.status==="guest"&&clivia.status==="ready")event.status=bridgeStatus==="separate_sign_in"?"connect":bridgeStatus==="clivia_registration_required"?"registration_required":"unavailable";
     if(clivia.status==="guest"&&event.status==="ready")clivia.status="connect";
     if(clivia.status==="guest"&&event.status==="unavailable")clivia.status="unavailable";
@@ -22497,11 +22557,13 @@ function waSchedulePlatformRefresh(event,session,which){
   // Supabase auth callbacks must not await other auth API requests.
   if(event==="SIGNED_OUT"){
     ++waAuthGeneration;
+    waVerifiedDisplay[which]={user:null,status:"guest"};
     const previous=which==="clivia"?waKnownClivia:waKnownEvent;
     const other=which==="clivia"?waKnownEvent:waKnownClivia;
     if(which==="clivia")waKnownClivia=null;else waKnownEvent=null;
     if(previous?.email&&other?.email&&previous.email.toLowerCase()===other.email.toLowerCase()&&!waSigningOut){
       waSigningOut=true;
+      waVerifiedDisplay={clivia:{user:null,status:"guest"},event:{user:null,status:"guest"}};
       setTimeout(async()=>{try{
         await (which==="clivia"?auctionSupabase:cliviaSupabase).auth.signOut({scope:"local"});
       }finally{waSigningOut=false;waBridgeLast=null;waAccountHeader(waKnownClivia,waKnownEvent);}},0);
@@ -22509,7 +22571,11 @@ function waSchedulePlatformRefresh(event,session,which){
     waAccountHeader(waKnownClivia,waKnownEvent);return;
   }
   const known=which==="clivia"?waKnownClivia:waKnownEvent;
-  if(known?.id&&session?.user?.id!==known.id)++waAuthGeneration;
+  if(known?.id&&session?.user?.id!==known.id){
+    ++waAuthGeneration;
+    waVerifiedDisplay[which]={user:null,status:"checking"};
+    waRenderVerifiedAccountState();
+  }
   if(which==="clivia")waKnownClivia=session?.user||null;else waKnownEvent=session?.user||null;
   if(!["SIGNED_IN","INITIAL_SESSION","USER_UPDATED","TOKEN_REFRESHED"].includes(event))return;
   setTimeout(async()=>{
@@ -22522,10 +22588,17 @@ function waSchedulePlatformRefresh(event,session,which){
       if(status==="linked"&&!before&&page==="creator-load")void showOwnEventPage();
       if(status==="linked"&&!before&&page==="group-page")auctionRouteOpen("group-page");
     }else waAccountHeader(waKnownClivia,waKnownEvent);
+    // Always refresh the server-verified presentation after auth changes.
+    await waReadAuctionIdentities();
   },100);
 }
 document.addEventListener("DOMContentLoaded",()=>{
   waRenderPending();
+  waRenderVerifiedAccountState();
+  document.getElementById("waPrivateAccountDetails")?.addEventListener("click",async()=>{
+    await waReadAuctionIdentities();
+    if(waConfirmedUser(waVerifiedDisplay.clivia.user))await showRegisteredBidder();
+  });
   document.querySelector(".waWelcomeEvent")?.addEventListener("click",event=>{
     if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
     if(!event.currentTarget.href.includes("resume=1"))return;
@@ -22545,7 +22618,8 @@ document.addEventListener("DOMContentLoaded",()=>{
   });
   cliviaSupabase.auth.onAuthStateChange((event,session)=>waSchedulePlatformRefresh(event,session,"clivia"));
   auctionSupabase.auth.onAuthStateChange((event,session)=>waSchedulePlatformRefresh(event,session,"event"));
-  setTimeout(async()=>{await waResumeRegistration();void waReadAuctionIdentities();},350);
+  void waReadAuctionIdentities();
+  setTimeout(()=>{void waResumeRegistration();},350);
   document.addEventListener("visibilitychange",()=>{
     if(document.visibilityState!=="visible"||waSigningOut)return;
     void waReadAuctionIdentities().then(()=>{
