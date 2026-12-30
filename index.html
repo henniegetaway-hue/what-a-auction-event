@@ -23144,5 +23144,142 @@ document.addEventListener("DOMContentLoaded",()=>{
 
 
 </script>
+<script id="waAutomaticPublicSEO">
+(function(){
+"use strict";
+const ORIGIN='https://whatauction.top';
+const LOGO=ORIGIN+'/WHAT-A-AUCTION-LOGO.png';
+const UUID=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const NUM=/^[1-9]\d{0,14}$/;
+const PUBLIC_PAGES={
+  landing:['WhatAuction.top | Online Auctions in South Africa','Buy and sell on WhatAuction.top. Discover online auctions, Clivia plants, used equipment and general goods, or create your own auction.'],
+  clivia:['Clivia Dreamers | Online Clivia Plant Auctions','Explore Clivia plants, bulbs and flowers through Clivia Dreamers online auctions in South Africa. Browse published plants and register when ready to bid.'],
+  'create-event':['Create Your Own Online Auction | WhatAuction.top','Create and manage your own online auction for vehicles, tools, machinery, plants, furniture, collectables and general goods.'],
+  chats:['Clivia Dreamers Chats | Clivia Growing Community','Meet Clivia enthusiasts, share flower photos, growing advice and plant care discussions.'],
+  rules:['Auction Rules and Terms | WhatAuction.top','Read the auction rules, bidding requirements and terms for buyers and sellers.']
+};
+const clean=(s,n=240)=>String(s??'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,n);
+const unique=arr=>[...new Set(arr.filter(Boolean))];
+function route(input){
+ const u=new URL(input,ORIGIN),p=u.searchParams,page=p.get('page')||'landing';
+ const canonical=new URL('/',ORIGIN);
+ if(page==='group-page'&&UUID.test(p.get('group')||'')&&UUID.test(p.get('groupAuction')||'')&&!p.has('loadGroupAuction')){
+   canonical.search=new URLSearchParams({page,group:p.get('group'),groupAuction:p.get('groupAuction')});return {kind:'group',canonical:canonical.href,group:p.get('group'),auction:p.get('groupAuction')};
+ }
+ if(page==='event'&&NUM.test(p.get('auction')||'')){
+   canonical.search=new URLSearchParams({page,auction:p.get('auction')});return {kind:'personal',canonical:canonical.href,auction:p.get('auction')};
+ }
+ if(Object.hasOwn(PUBLIC_PAGES,page)&&!['resume','joinGroup','invite','type','code','token','access_token'].some(key=>p.has(key))){
+   if(page!=='landing')canonical.searchParams.set('page',page);return {kind:'static',page,canonical:canonical.href};
+ }
+ return {kind:'private',canonical:null};
+}
+const API='https://ruxczyuohyegyubvtttr.supabase.co';
+const KEY='sb_publishable_6WtMWHpd2GqH5whoWSglYg_o_ClPErw';
+async function rpc(name,args){
+ const result=await fetch(API+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(8000)});
+ if(!result.ok)throw Error('Public auction lookup unavailable');
+ return result.json();
+}
+function safeImage(s){
+ try{const u=new URL(s,ORIGIN);if(u.protocol==='https:'&&(u.hostname==='whatauction.top'||u.hostname==='ruxczyuohyegyubvtttr.supabase.co'||u.hostname==='creator-auction-share.henniegetaway.workers.dev'))return u.href;}catch{}return LOGO;
+}
+function dateLabel(value){
+ const v=clean(value,50);if(!v)return '';
+ if(/^\d{4}-\d{2}-\d{2}$/.test(v)){
+  const d=new Date(v+'T12:00:00Z');return isNaN(+d)?'':new Intl.DateTimeFormat('en-ZA',{dateStyle:'long',timeZone:'UTC'}).format(d);
+ }
+ const d=new Date(v);return isNaN(+d)?'':new Intl.DateTimeFormat('en-ZA',{dateStyle:'long',timeStyle:'short',timeZone:'Africa/Johannesburg'}).format(d)+' SAST';
+}
+function model(r,data){
+ if(r.kind==='private')return null;
+ if(r.kind==='static'){
+  const [title,description]=PUBLIC_PAGES[r.page];
+  return {title,description,keywords:'',canonical:r.canonical,image:LOGO,schema:null};
+ }
+ let name,groupName='',items=[],date='',status='',intro='',image=LOGO,country='';
+ if(r.kind==='group'){
+  if(!data?.auction||data.group?.auction_access!=='PUBLIC'||data.auction.id!==r.auction||data.group.id!==r.group)return null;
+  if(!['SCHEDULED','OPEN','CLOSED'].includes(data.auction.status))return null;
+  name=clean(data.auction.title,125);groupName=clean(data.group.name,100);date=dateLabel(data.auction.auction_date);status=data.auction.status;
+  // General group bidding and scheduling are denominated in ZAR/SAST; do not guess province or country from a town.
+  country=clean(data.group.country||data.group.country_name,60);
+  if(data.group.logo_path)image=safeImage(API+'/storage/v1/object/public/event-group-logos/'+String(data.group.logo_path).split('/').map(encodeURIComponent).join('/'));
+  items=(data.items||[]).filter(x=>x.status==='PUBLISHED').map(x=>({name:clean(x.title,120),description:clean(x.description,500),town:clean(x.pickup_point,100),condition:clean(x.item_condition,60)}));
+ }else{
+  const e=Array.isArray(data)?data[0]:data;
+  if(!e?.name||String(e.id)!==r.auction||!['SCHEDULED','OPEN','CLOSED','PUBLISHED','LIVE'].includes(String(e.eventStatus).toUpperCase()))return null;
+  name=clean(e.name,125);intro=clean(e.description,500);date=[dateLabel(e.auctionDate),clean(e.startTime,20)].filter(Boolean).join(' ');status=clean(e.eventStatus,30);
+  country=clean(e.country,60);
+  image=safeImage('https://creator-auction-share.henniegetaway.workers.dev/share/creator/'+r.auction+'/1.jpg');
+  items=(e.lots||[]).map(x=>({name:clean(x.name,120),description:clean(x.description,500),town:clean(x.pickupTown,100),condition:clean(x.condition,60)}));
+ }
+ if(!name)return null;
+ items=items.filter(x=>x.name);
+ const towns=unique(items.map(x=>x.town));
+ const region=towns.length===1&&towns[0].toLowerCase()==='langebaan'&&(!country||['za','south africa'].includes(country.toLowerCase()))?'Western Cape, South Africa':country;
+ const location=unique([...towns.slice(0,3),region]).join(', ');
+ // Keep the exact creator-supplied name but prioritize location and the actual type of listing.
+ const title=name+(location&&!name.toLowerCase().includes(towns[0]?.toLowerCase()||'\u0000')?' – '+location:'')+(region&&name.toLowerCase().includes(towns[0]?.toLowerCase()||'\u0000')?' – '+region:'')+' | WhatAuction.top';
+ const examples=unique(items.map(x=>x.name)).slice(0,4).join(', ');
+ const description=clean((status==='CLOSED'?'Browse closed auction listings':'Browse published auction items')+(location?' in '+location:'')+(examples?': '+examples+'.':'.')+(date?' Auction: '+date+'.':'')+(intro&&!examples?' '+intro:''),300);
+ const keywords=unique([name,groupName,location,...towns.map(t=>t+' auctions'),...items.map(x=>x.name),'online auction']).join(', ').slice(0,1100);
+ const schema={'@context':'https://schema.org','@type':'CollectionPage',name,description,url:r.canonical,mainEntity:{'@type':'ItemList',numberOfItems:items.length,itemListElement:items.map((x,i)=>({'@type':'ListItem',position:i+1,item:{'@type':'Product',name:x.name,...(x.description?{description:x.description}:{})}}))}};
+ return {title,description,keywords,canonical:r.canonical,image,schema,name,groupName,items,date,status,location,intro};
+}
+async function loadModel(r){
+ if(r.kind==='static'||r.kind==='private')return model(r,null);
+ return model(r,await (r.kind==='group'?rpc('event_public_auction_gallery',{group_uuid:r.group,auction_uuid:r.auction}):rpc('get_public_auction_event',{p_auction_id:Number(r.auction)})));
+}
+let current=null, active=null, generation=0, nextTimer=0;
+const meta=(attr,name,value)=>{
+ let node=document.head.querySelector('meta['+attr+'="'+name+'"]');
+ if(!node){node=document.createElement('meta');node.setAttribute(attr,name);document.head.append(node);}
+ if(node.content!==value)node.content=value;
+};
+function apply(){
+ const r=route(location.href);
+ if(!active||active.key!==new URL(location.href).pathname+new URL(location.href).search)return;
+ const m=active.model;
+ if(!m){
+   if(active.private){meta('name','robots','noindex, follow');document.getElementById('waAuctionStructuredData')?.remove();const c=document.getElementById('waCanonical');if(c?.hasAttribute('href'))c.removeAttribute('href');}
+   return;
+ }
+ meta('name','robots','index, follow');
+ if(document.title!==m.title)document.title=m.title;
+ meta('name','description',m.description);meta('name','keywords',m.keywords||'');
+ meta('property','og:title',m.title);meta('property','og:description',m.description);
+ meta('property','og:url',m.canonical);meta('property','og:image',m.image);
+ meta('property','og:type','website');meta('name','twitter:card','summary_large_image');meta('name','twitter:title',m.title);meta('name','twitter:description',m.description);meta('name','twitter:image',m.image);
+ let c=document.getElementById('waCanonical');if(!c){c=document.createElement('link');c.id='waCanonical';c.rel='canonical';document.head.append(c);}
+ if(c.href!==m.canonical)c.href=m.canonical;
+ let s=document.getElementById('waAuctionStructuredData');
+ if(m.schema){if(!s){s=document.createElement('script');s.type='application/ld+json';s.id='waAuctionStructuredData';document.head.append(s);}const j=JSON.stringify(m.schema);if(s.textContent!==j)s.textContent=j;}
+ else s?.remove();
+}
+async function refresh(force=false){
+ const u=new URL(location.href),key=u.pathname+u.search;
+ if(!force&&current===key)return;
+ current=key;const ticket=++generation,r=route(u.href);
+ if(r.kind==='private'){active={key,private:true};apply();return;}
+ if(r.kind==='static'){active={key,model:model(r,null)};apply();return;}
+ if(active?.key!==key){active=null;document.getElementById('waAuctionStructuredData')?.remove();const robot=document.head.querySelector('meta[name=robots]');if(robot?.content==='noindex, follow')robot.remove();}
+ try{
+  const m=await loadModel(r);if(ticket!==generation||current!==key)return;
+  active={key,model:m,private:!m};apply();
+ }catch(e){console.warn('Public SEO temporarily unavailable');}
+}
+function changed(){clearTimeout(nextTimer);nextTimer=setTimeout(()=>void refresh(),0);}
+for(const method of ['pushState','replaceState']){
+ const original=history[method];history[method]=function(){const result=original.apply(this,arguments);changed();return result;};
+}
+window.addEventListener('popstate',changed);
+new MutationObserver(()=>apply()).observe(document.head,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['content','href']});
+void refresh();
+document.addEventListener('DOMContentLoaded',()=>{void refresh(true);});
+setInterval(()=>{if(document.visibilityState==='visible')void refresh(true);},120000);
+
+})();
+</script>
 </body>
 </html>
