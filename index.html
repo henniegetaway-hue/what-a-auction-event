@@ -131,6 +131,16 @@ document.documentElement.classList.toggle("wa-home",waEntryRoute()==="landing");
 #cliviaNavigationMenu .creatorShortcutChildren section+section{border-top:0;margin-top:0;padding-top:0}
 #cliviaNavigationMenu .creatorShortcutChildren section:not([hidden])~section:not([hidden]){border-top:1px solid #58744b;margin-top:8px;padding-top:8px}
 </style>
+<style id="waRescheduleStyles">
+#whatEventGroupsArea .waRescheduleButton,#waGroupRescheduleDialog .waRescheduleButton{background:#b7f377!important;color:#122711!important;font-weight:800;border:1px solid #8dbb59!important;white-space:normal!important}
+#waGroupRescheduleDialog{box-sizing:border-box;width:min(520px,calc(100vw - 24px));max-height:90dvh;overflow:auto;background:#13241b;color:#f4fee9;border:1px solid #a1cf79;border-radius:12px;padding:20px}
+#waGroupRescheduleDialog h3{color:#d4ff99;line-height:1.35}
+#waGroupRescheduleDialog form{display:grid;gap:12px}
+#waGroupRescheduleDialog label{display:grid;gap:8px;font-weight:bold}
+#waGroupRescheduleDialog input{width:100%;box-sizing:border-box;min-height:44px;font-size:16px;background:white;color:#111;padding:8px;border-radius:6px}
+#waGroupRescheduleDialog button{min-height:44px}
+#waGroupRescheduleDialog::backdrop{background:#000b}
+</style>
 </head>
 
 <body id="siteBody">
@@ -21478,6 +21488,7 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
     }else if(market.phase==='PREBID'&&market.accepting)details.textContent=[date,close,'PRE-BIDDING OPEN'].filter(Boolean).join(' · ');
     else if(market.phase==='LIVE'&&market.accepting)details.textContent=[date,close,'LIVE BIDDING OPEN'].filter(Boolean).join(' · ');
    });
+   void addPresidentRescheduleAction(actions,groupId,{...auction,id:auctionId},viewToken);
    const items=document.createElement('div');
    items.className='whatGroupDraftPreview';
    view.append(items);
@@ -22402,6 +22413,10 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
     const state=document.createElement('small');state.className='whatGroupStatusAction';state.textContent='Status: '+item.status;slot.append(state);
     if(item.status==='DRAFT'&&item.auction_date){const schedule=button('SCHEDULE AUCTION',()=>changeAuctionStatus(item,'SCHEDULED'));schedule.classList.add('whatGroupStatusAction');slot.append(schedule);}
     if(['SCHEDULED','OPEN'].includes(item.status)){const close=button('MARK AUCTION CLOSED',()=>changeAuctionStatus(item,'CLOSED'));close.classList.add('whatGroupStatusAction');slot.append(close);}
+    if(mayOfferGroupReschedule(item)){
+      const redate=button('SET NEW AUCTION DATE',()=>openGroupReschedule(item,groupId));
+      redate.classList.add('whatGroupStatusAction','waRescheduleButton');slot.append(redate);
+    }
    }
   }
  }
@@ -22428,6 +22443,68 @@ function renderCreatorAuctionPreview(event,lotNumber,isDraft){
   if(!value)return '';
   const date=new Date(new Date(value).getTime()+2*60*60*1000);
   return Number.isFinite(date.getTime())?date.toISOString().slice(0,16):'';
+ }
+ // Reuse the existing South African time conventions. The RPC independently
+ // checks the verified president, actual close time, old date and bid history.
+ function mayOfferGroupReschedule(item){
+  return !!item?.auction_date&&(['CLOSED'].includes(item.status)||
+   (['SCHEDULED','OPEN'].includes(item.status)&&Number.isFinite(Date.parse(item.scheduled_close_at))&&Date.parse(item.scheduled_close_at)<=Date.now()));
+ }
+ async function addPresidentRescheduleAction(actions,groupId,item,viewToken){
+  if(!mayOfferGroupReschedule(item))return;
+  try{
+   const identity=await waAuctionIdentity('event');
+   if(identity.status!=='ready'||!actions.isConnected||viewToken!==groupViewToken)return;
+   const {data,error}=await db().from('event_groups').select('id').eq('id',groupId).eq('president_id',identity.user.id).maybeSingle();
+   if(error||!data||!actions.isConnected||viewToken!==groupViewToken)return;
+   const control=button('SET NEW AUCTION DATE',()=>openGroupReschedule(item,groupId));
+   control.classList.add('waRescheduleButton');actions.append(control);
+  }catch{/* ordinary visitors never see a president control */}
+ }
+ function openGroupReschedule(item,groupId){
+  const old=document.getElementById('waGroupRescheduleDialog');if(old){old.focus();return;}
+  const modal=document.createElement('dialog');
+  modal.id='waGroupRescheduleDialog';modal.className='whatGroupItemPopup';modal.setAttribute('aria-labelledby','waGroupRescheduleTitle');
+  const heading=document.createElement('h3');heading.id='waGroupRescheduleTitle';heading.textContent='SET NEW AUCTION DATE — '+item.title;
+  const note=document.createElement('p');note.textContent='Choose a new start time (South African time). The auction runs for 2 hours. Existing published items and photos stay in place. Previous bidding history, if any, cannot be overwritten.';
+  const form=document.createElement('form');
+  const label=document.createElement('label');label.textContent='New auction date and starting time (SAST)';
+  const input=document.createElement('input');input.type='datetime-local';input.required=true;input.min=groupAuctionDateForInput(Date.now()+60000);label.append(input);
+  const closeTime=document.createElement('p');closeTime.setAttribute('aria-live','polite');
+  input.addEventListener('input',()=>{
+   const start=new Date(input.value+'+02:00');
+   closeTime.textContent=Number.isFinite(start.getTime())?'Auction closes: '+new Date(start.getTime()+7200000).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})+' SAST':'';
+  });
+  const message=document.createElement('p');message.setAttribute('role','status');
+  const submit=document.createElement('button');submit.type='submit';submit.className='whatGroupSmallButton waRescheduleButton';submit.textContent='SAVE NEW DATE & OPEN PRE-BIDDING';
+  const cancel=button('CANCEL',()=>modal.close());
+  form.append(label,closeTime,message,submit,cancel);modal.append(heading,note,form);
+  document.body.append(modal);
+  modal.addEventListener('close',()=>modal.remove(),{once:true});
+  modal.addEventListener('cancel',e=>{if(submit.disabled)e.preventDefault();});
+  form.addEventListener('submit',async e=>{
+   e.preventDefault();if(submit.disabled)return;
+   const start=new Date(input.value+'+02:00');
+   if(!input.value||!Number.isFinite(start.getTime())||groupAuctionDateForInput(start)!==input.value||start.getTime()<=Date.now()){
+    message.textContent='Select a valid future starting date and time.';return;
+   }
+   submit.disabled=cancel.disabled=input.disabled=true;
+   message.textContent='Checking and saving the new auction date…';
+   let saved=false;
+   try{
+    const identity=await waAuctionIdentity('event');
+    if(identity.status!=='ready'){message.textContent='Your verified president session is required. Open My Account and check your connection.';return;}
+    const {data,error}=await db().rpc('event_group_reschedule_unbid_auction',{p_auction_id:item.id,p_expected_start:item.auction_date,p_new_start:start.toISOString()});
+    if(error)throw error;
+    const notices={NOT_AUTHORISED:'Only the confirmed Group President may change this auction.',FUTURE_DATE_REQUIRED:'Select a future auction start date and time.',AUCTION_CHANGED:'The auction date has changed elsewhere. Refresh and try again.',NOT_CLOSED:'This auction is still open or has not reached its actual closing time.',BID_HISTORY_EXISTS:'This auction has bidding history. Its dates and results are protected; create a new auction instead.'};
+    if(data!=='RESCHEDULED'){message.textContent=notices[data]||'Could not save the new auction date. Nothing has been changed.';return;}
+    saved=true;message.textContent='NEW DATE SAVED. Opening your auction…';
+    const url=whatGroupPageUrl(groupId);url.searchParams.set('groupAuction',item.id);
+    location.assign(url.href);
+   }catch{message.textContent='Could not confirm the new date. Refresh the auction before trying again.';}
+   finally{if(!saved)submit.disabled=cancel.disabled=input.disabled=false;}
+  });
+  modal.showModal();input.focus();
  }
  function fillGroupAuctionEditor(){
   const number=Number($('whatGroupEditorSlot').value);
