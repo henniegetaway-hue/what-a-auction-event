@@ -69,6 +69,26 @@ function closePlantPreview(){
 <link rel="stylesheet" href="wa-seo-assets/style-12.css">
 <link id="creatorShortcutMenuStyles" rel="stylesheet" href="wa-seo-assets/style-13.css">
 <script id="waLandingRouteInit">
+// A normal page refresh returns to the two-choice homepage. Explicit auction
+// links, invitation codes, email confirmations and recovery links are preserved.
+function waShouldReturnHomeOnReload(params,hash,navigationType){
+  if(navigationType!=="reload"||hash)return false;
+  const context=["auction","lot","group","groupAuction","groupLot","spaceAuction","row","code","invite","invitation","token","token_hash","type","error","access_token","refresh_token"];
+  if(context.some(k=>params.has(k)))return false;
+  return ["register","account","clivia","clivia-load","clivia-group","clivia-group-register","create-event","creator-load","my-auction","group-page","groups","chats","best10","rules"].includes(params.get("page"));
+}
+let waReturnedHomeOnReload=false;
+(function(){
+  const p=new URLSearchParams(location.search);
+  let navigationType="";
+  try{navigationType=performance.getEntriesByType("navigation")[0]?.type||(performance.navigation?.type===1?"reload":"");}catch{}
+  if(waShouldReturnHomeOnReload(p,location.hash,navigationType)){
+    p.delete("page");
+    const query=p.toString();
+    history.replaceState({page:"landing"},"",location.pathname+(query?"?"+query:""));
+    waReturnedHomeOnReload=true;
+  }
+})();
 function waEntryRoute(){
   const p=new URLSearchParams(location.search);
   if(p.get("page")) return p.get("page");
@@ -101,7 +121,7 @@ document.documentElement.classList.toggle("wa-home",waEntryRoute()==="landing");
 <span class="waWelcomeCTA">ENTER CLIVIA AUCTIONS <span aria-hidden="true">→</span></span>
 </div>
 </a>
-<a class="waWelcomeChoice waWelcomeEvent" href="?page=create-event">
+<a class="waWelcomeChoice waWelcomeEvent" href="?page=create-event&amp;resume=1">
 <div class="waWelcomeArt waEventArt" aria-hidden="true">
 <img src="BEST-VINTAGE-CAR-SAMPLE.jpg.jpg" alt="Vintage car auction example" onerror="this.classList.add('waArtMissing')">
 <img src="BEST-HORSE-SAMPLE.jpg.png" alt="Horse auction example" onerror="this.classList.add('waArtMissing')">
@@ -111,7 +131,7 @@ document.documentElement.classList.toggle("wa-home",waEntryRoute()==="landing");
 <div class="waWelcomeSubbrand">What A Auction Event</div>
 <h2>Create Your Own Auction</h2>
 <p>Host your own event or group auction for cars, animals, household goods, collectibles and fundraising.</p>
-<span class="waWelcomeCTA">ENTER AUCTION WORLD <span aria-hidden="true">→</span></span>
+<span class="waWelcomeCTA" id="waWelcomeCreatorCTA">ENTER AUCTION WORLD <span aria-hidden="true">→</span></span>
 </div>
 </a>
 </div>
@@ -15614,7 +15634,12 @@ const AUCTION_ROUTE_MAP = Object.freeze({
   chats: () => showPage("cliviaChat"),
   rules: () => showPage("rules"),
   admin: () => showPage("admin"),
-  "create-event": () => showEventSampleLanding(),
+  "create-event": () => {
+    if(new URLSearchParams(location.search).get("resume")==="1"){
+      document.documentElement.classList.add("wa-home");
+      void waOpenCreatorWelcomeChoice();
+    }else showEventSampleLanding();
+  },
   "event-demo": () => showEventSampleLanding(),
   "creator-load": () => openEventCreatorSetup(),
   "group-page": () => window.openWhatGroupPage(new URLSearchParams(location.search).get("group")),
@@ -22185,6 +22210,59 @@ function waIdentityMessage(status){
   return ({guest:"Sign in to view your auctions.",connect:"Account recognised. Connect this existing account once to view these auctions.",confirm_email:"Confirm your email address to access your auctions.",registration_required:"Account recognised. Your member profile needs attention before this auction account can connect. Do not register again.",unavailable:"Unable to verify your auction connection. Please try again."})[status]||"Checking your account…";
 }
 function waIdentityCanSignIn(status){return status==="guest"||status==="connect";}
+// Resolve the selected landing-page branch with the existing authenticated client.
+function waCreatorWelcomeDestination(personal,groups){
+  const owned=(personal||[]).filter(r=>/^[1-9]\d*$/.test(String(r.id))&&String(r.test_only).toLowerCase()!=="true"&&String(r.event_status||"").toUpperCase()!=="TEST ONLY");
+  const groupIds=(groups||[]).filter(r=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(String(r.id)));
+  if(owned.length===1&&groupIds.length===0)return {page:"creator-load",auction:String(owned[0].id)};
+  if(owned.length>0)return {page:"creator-load"};
+  if(groupIds.length===1)return {page:"group-page",group:String(groupIds[0].id)};
+  if(groupIds.length>1)return {page:"group-page"};
+  return {page:"create-event"};
+}
+let waWelcomeChoiceBusy=false;
+async function waOpenCreatorWelcomeChoice(){
+  if(waWelcomeChoiceBusy)return;
+  waWelcomeChoiceBusy=true;
+  const cta=document.getElementById("waWelcomeCreatorCTA");
+  const original=cta?.innerHTML;
+  if(cta)cta.textContent="CHECKING YOUR SAVED AUCTIONS…";
+  const generation=waAuthGeneration;
+  const stillHere=()=>document.documentElement.classList.contains("wa-home")&&generation===waAuthGeneration;
+  const go=dest=>{
+    if(!stillHere())return;
+    const q=new URLSearchParams(dest);
+    // A genuine new visitor can browse the sample page without registering.
+    location.assign(location.pathname+"?"+q.toString());
+  };
+  try{
+    const identity=await waAuctionIdentity("event");
+    if(!stillHere())return;
+    if(identity.status==="guest"){go({page:"create-event"});return;}
+    if(identity.status!=="ready"){
+      // Do not replace the member's account or send them to registration.
+      if(cta)cta.textContent=waIdentityMessage(identity.status);
+      if(identity.status==="connect"){
+        const choice=document.querySelector(".waWelcomeEvent");
+        if(choice)choice.href="?page=creator-load";
+      }
+      return;
+    }
+    const [personal,groups]=await Promise.all([
+      auctionSupabase.from("auction_events").select("id,event_status:event_data->>eventStatus,test_only:event_data->>testOnly").eq("creator_id",identity.user.id),
+      auctionSupabase.from("event_groups").select("id").eq("president_id",identity.user.id)
+    ]);
+    if(!stillHere())return;
+    if(personal.error||groups.error)throw new Error("Unable to load saved auctions");
+    go(waCreatorWelcomeDestination(personal.data,groups.data));
+  }catch{
+    if(cta&&stillHere())cta.textContent="COULD NOT LOAD SAVED AUCTIONS — TRY AGAIN";
+  }finally{
+    waWelcomeChoiceBusy=false;
+    if(cta&&cta.textContent==="CHECKING YOUR SAVED AUCTIONS…")cta.innerHTML=original;
+  }
+}
+
 let waResumeRunning=false,waSignupCallbackHandled=false;
 function waBuildReturnUrl(dest){
   const safe=waSafeDestination(dest)||{page:"clivia-load"};
@@ -22213,7 +22291,7 @@ async function waResumeRegistration({explicit=false,signInUser=null}={}){
     const pending=waRead(WA_PENDING_KEY);
     const route=new URLSearchParams(location.search).get("page");
     const isSignupCallback=!waSignupCallbackHandled&&waAuthCallbackType==="signup"&&waAuthCallbackProject!=="event";
-    if(!explicit&&!isSignupCallback&&(!pending||!(["register","account"].includes(route)||!route)))return false;
+    if(!explicit&&!isSignupCallback&&(!pending||!["register","account"].includes(route)))return false;
     const {data,error}=await cliviaSupabase.auth.getUser();
     const user=data?.user;
     if(error||!user?.email_confirmed_at){
@@ -22296,6 +22374,12 @@ function waSchedulePlatformRefresh(event,session,which){
 }
 document.addEventListener("DOMContentLoaded",()=>{
   waRenderPending();
+  document.querySelector(".waWelcomeEvent")?.addEventListener("click",event=>{
+    if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    if(!event.currentTarget.href.includes("resume=1"))return;
+    event.preventDefault();
+    void waOpenCreatorWelcomeChoice();
+  });
   document.querySelectorAll("#waRegistrationHeaderLink,.waWelcomeAccount").forEach(a=>a.addEventListener("click",()=>waRememberRegistrationDestination()));
   document.getElementById("waConfirmContinue")?.addEventListener("click",async()=>{
     if(!await waResumeRegistration({explicit:true})){
