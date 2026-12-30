@@ -1,0 +1,137 @@
+name: Automatic auction SEO and Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Copy existing site
+        run: |
+          mkdir -p _site
+          git archive HEAD | tar -x -C _site
+          rm -rf _site/.github
+          test -f _site/index.html
+      - name: Generate public auction catalogues
+        run: |
+          python3 - <<'PYTHON'
+          import json, html, pathlib, re, urllib.request, urllib.parse, xml.etree.ElementTree as ET
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+
+          ROOT=pathlib.Path('_site')
+          SITE='https://whatauction.top'
+          API='https://ruxczyuohyegyubvtttr.supabase.co/rest/v1/rpc/'
+          KEY='sb_publishable_6WtMWHpd2GqH5whoWSglYg_o_ClPErw'
+          UUID=re.compile(r'^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$',re.I)
+          NUM=re.compile(r'^[1-9]\d{0,14}$')
+          def esc(v): return html.escape(str(v or ''),quote=True)
+          def clean(v,n=500): return re.sub(r'\s+',' ',re.sub(r'<[^>]*>',' ',str(v or ''))).strip()[:n]
+          def rpc(name,args):
+              req=urllib.request.Request(API+name,json.dumps(args).encode(),{'apikey':KEY,'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=30) as res: return json.load(res)
+          def href(params): return SITE+'/?'+urllib.parse.urlencode(params)
+          def date(v):
+              try:
+                  d=datetime.fromisoformat(str(v).replace('Z','+00:00'))
+                  if d.tzinfo: return d.astimezone(ZoneInfo('Africa/Johannesburg')).strftime('%d %B %Y, %H:%M SAST')
+                  return d.strftime('%d %B %Y')
+              except (ValueError,TypeError): return ''
+          def model(kind,aid,gid,data):
+              if kind=='group':
+                  if not isinstance(data,dict): return
+                  group=data.get('group') or {}; a=data.get('auction') or {}
+                  if str(group.get('id'))!=gid or str(a.get('id'))!=aid or group.get('auction_access')!='PUBLIC' or a.get('status') not in ('SCHEDULED','OPEN'): return
+                  name=clean(a.get('title'),150); when=date(a.get('auction_date')); status=a['status']; country=clean(group.get('country') or group.get('country_name'),80)
+                  items=[(clean(l.get('title'),150),clean(l.get('description')),clean(l.get('pickup_point'),100),clean(l.get('item_condition'),60)) for l in data.get('items',[]) if l.get('status')=='PUBLISHED']
+                  live=href({'page':'group-page','group':gid,'groupAuction':aid})
+              else:
+                  e=data[0] if isinstance(data,list) and data else data
+                  if not isinstance(e,dict) or str(e.get('id'))!=aid or str(e.get('eventStatus')).upper() not in ('SCHEDULED','OPEN','PUBLISHED','LIVE'): return
+                  name=clean(e.get('name'),150); when=' '.join(filter(None,[date(e.get('auctionDate')),clean(e.get('startTime'),20)])); status=clean(e.get('eventStatus')); country=clean(e.get('country'),80)
+                  items=[(clean(l.get('name'),150),clean(l.get('description')),clean(l.get('pickupTown'),100),clean(l.get('condition'),60)) for l in e.get('lots',[])]
+                  live=href({'page':'event','auction':aid})
+              items=[i for i in items if i[0]]
+              if not name or not items: return
+              towns=list(dict.fromkeys(i[2] for i in items if i[2]))
+              if len(towns)==1 and towns[0].lower()=='langebaan' and country.lower() in ('','za','south africa'): country='Western Cape, South Africa'
+              location=', '.join(dict.fromkeys(towns[:3]+([country] if country else [])))
+              title=name+(' – '+location if location else '')+' | WhatAuction.top'
+              description=clean('Browse '+name+(' in '+location if location else '')+': '+', '.join(dict.fromkeys(i[0] for i in items[:4]))+'. '+when,300)
+              return dict(name=name,title=title,description=description,live=live,when=when,status=status,location=location,items=items)
+          CSS='body{font:16px/1.6 system-ui,sans-serif;background:#102117;color:#eaf5e4;margin:0}main{max-width:900px;margin:auto;padding:30px 20px}a{color:#d0ff81}h1,h2{line-height:1.2;color:#d3f497}li{padding:12px;border-bottom:1px solid #455d48}small{color:#bbcbbd}a.action{display:inline-block;background:#d3f497;color:#13251a;padding:12px 18px;border-radius:7px;font-weight:bold}h1{font-size:clamp(25px,5vw,40px)}'
+          def writepage(folder,title,description,body,schema=None):
+              folder.mkdir(parents=True,exist_ok=True)
+              canonical=SITE+'/'+folder.relative_to(ROOT).as_posix()+'/'
+              ld=json.dumps(schema,ensure_ascii=False).replace('<','\\u003c') if schema else ''
+              head=f'<meta name="description" content="{esc(description)}"><link rel="canonical" href="{esc(canonical)}"><meta name="robots" content="index, follow"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(description)}"><meta property="og:url" content="{esc(canonical)}"><meta property="og:type" content="website"><meta property="og:image" content="{SITE}/WHAT-A-AUCTION-LOGO.png">'
+              if ld: head+='<script type="application/ld+json">'+ld+'</script>'
+              (folder/'index.html').write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)}</title>{head}<style>{CSS}</style></head><body><main><p><a href="{SITE}/">WhatAuction.top</a></p>{body}</main></body></html>',encoding='utf8')
+              return canonical
+
+          def main():
+              if not (ROOT/'index.html').is_file(): raise RuntimeError('Website root index.html missing; no deployment performed')
+              keys=set()
+              for offset in range(0,50000,500):
+                  rows=rpc('wa_search_public_available_items',{'p_query':'','p_offset':offset})
+                  if not isinstance(rows,list): raise RuntimeError('Invalid public search response')
+                  for row in rows:
+                      kind=row.get('kind'); aid=str(row.get('auction_id') or ''); gid=str(row.get('group_id') or '')
+                      if kind=='group' and UUID.fullmatch(aid) and UUID.fullmatch(gid) and row.get('event_status') in ('SCHEDULED','OPEN'): keys.add((kind,aid,gid))
+                      if kind=='personal' and NUM.fullmatch(aid) and row.get('event_status') in ('SCHEDULED','OPEN','PUBLISHED','LIVE'): keys.add((kind,aid,''))
+                  if len(rows)<500: break
+              else: raise RuntimeError('Search page limit exceeded; no incomplete deployment')
+              output=ROOT/'auction-directory'
+              entries=[]
+              for kind,aid,gid in sorted(keys):
+                  payload=rpc('event_public_auction_gallery',{'group_uuid':gid,'auction_uuid':aid}) if kind=='group' else rpc('get_public_auction_event',{'p_auction_id':int(aid)})
+                  m=model(kind,aid,gid,payload)
+                  if not m: continue
+                  folder=output/(kind+'-'+aid)
+                  detail=f'<h1>{esc(m["name"])}</h1><p>{esc(m["location"])} · {esc(m["when"])} · {esc(m["status"])}</p><p><a class="action" href="{esc(m["live"])}">Open live auction and bid</a></p><p>Published auction catalogue. Confirm current availability, terms and bidding status on the live auction.</p><h2>Published items</h2><ul>'
+                  detail+=''.join(f'<li><strong>{esc(n)}</strong><p>{esc(d)}</p><small>{esc(t)} · {esc(c)}</small></li>' for n,d,t,c in m['items'])
+                  detail+='</ul><p><a href="/auction-directory/">All public auctions</a></p>'
+                  schema={'@context':'https://schema.org','@type':'CollectionPage','name':m['name'],'description':m['description'],'mainEntity':{'@type':'ItemList','numberOfItems':len(m['items']),'itemListElement':[{'@type':'ListItem','position':i+1,'item':{'@type':'Product','name':x[0],'description':x[1]}} for i,x in enumerate(m['items'])]}}
+                  url=writepage(folder,m['title'],m['description'],detail,schema)
+                  entries.append((url,m['name'],m['location']))
+              directory=writepage(output,'Public Auction Directory | WhatAuction.top','Discover published auctions and items on WhatAuction.top. Browse auction locations and open the live bidding page.','<h1>Public auction directory</h1><p>Browse publicly listed auctions and their published items. Select an auction to see its catalogue.</p><ul>'+''.join(f'<li><a href="{esc(url)}">{esc(name)}</a><br><small>{esc(loc)}</small></li>' for url,name,loc in entries)+'</ul>')
+              urls={SITE+'/',SITE+'/?page=clivia',SITE+'/?page=create-event',SITE+'/?page=chats',SITE+'/?page=rules',directory}
+              for rel in ('world-markets.html','auction-languages/en.html'):
+                  if (ROOT/rel).is_file(): urls.add(SITE+'/'+rel)
+              urls.update(x[0] for x in entries)
+              urlset=ET.Element('urlset',xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
+              for url in sorted(urls): ET.SubElement(ET.SubElement(urlset,'url'),'loc').text=url
+              ET.ElementTree(urlset).write(ROOT/'sitemap.xml',encoding='utf-8',xml_declaration=True)
+              robots=ROOT/'robots.txt'
+              old=robots.read_text(encoding='utf8') if robots.exists() else 'User-agent: *\nAllow: /\n'
+              if SITE+'/sitemap.xml' not in old: robots.write_text(old.rstrip()+'\nSitemap: '+SITE+'/sitemap.xml\n',encoding='utf8')
+              index=ROOT/'index.html'
+              src=index.read_text(encoding='utf8')
+              marker='<div class="waWelcomeFoot">'
+              if marker in src and 'href="/auction-directory/"' not in src:
+                  src=src.replace(marker,marker+'<a href="/auction-directory/">Browse all public auctions</a> · ',1)
+                  index.write_text(src,encoding='utf8')
+              print(f'Generated {len(entries)} public auction catalogues.')
+          if __name__=='__main__': main()
+          PYTHON
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
