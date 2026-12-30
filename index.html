@@ -99,6 +99,20 @@ document.documentElement.classList.toggle("wa-home",waEntryRoute()==="landing");
 </script>
 <link id="waLandingStyles" rel="stylesheet" href="wa-seo-assets/style-14.css">
 <meta name='impact-site-verification' value='97626d82-c4c3-4f90-8ecc-2799369c75fa'>
+<style id="waNearbyStyles">
+#waNearby{width:min(1100px,calc(100% - 28px));margin:18px auto 0;background:#10271d;border:1px solid #447452;border-radius:14px;padding:18px;color:#f1f8e9;box-sizing:border-box;text-align:left}
+#waNearby h2{font-size:clamp(17px,2.2vw,23px);margin:0 0 14px;color:#d6f4a1}
+.waNearForm{display:grid;grid-template-columns:2fr 1.15fr 1.15fr auto;gap:10px;align-items:end}
+.waNearForm label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;min-width:0}
+#waNearby .waNearForm input,#waNearby .waNearForm select,#globalSearchPanel .waNearForm input,#globalSearchPanel .waNearForm select{display:block;width:100%;min-width:0;max-width:100%;height:44px;box-sizing:border-box;background:#fff;color:#17251a;border:1px solid #a3b2a3;border-radius:7px;padding:9px;font-size:16px}
+.waNearForm button{height:44px;background:#c8f395;color:#152313;border:0;border-radius:7px;font-weight:800;padding:0 18px;cursor:pointer}
+.waNearResult{display:block;text-decoration:none;background:#f4faf1;color:#163e2c!important;border:1px solid #c7ddc2;border-radius:8px;margin:7px 0;padding:12px;text-align:left;overflow-wrap:anywhere}
+.waNearResult strong{display:block;font-size:16px}.waNearResult small{display:block;font-size:13px;color:#304838;margin-top:5px;line-height:1.45}
+.waNearResult:hover,.waNearResult:focus-visible{outline:2px solid #76ae4d}.waNearMessage,.waNearSectionLabel{font-size:13px;line-height:1.45;margin:10px 0}.waNearSectionLabel{font-weight:700}
+.waNearAttribution{font-size:11px;line-height:1.4;opacity:.85;margin:12px 0 0;overflow-wrap:anywhere}.waNearAttribution a{color:inherit;text-decoration:underline}
+#globalSearchPanel{box-sizing:border-box;max-width:100%}#globalSearchPanel .waNearForm{grid-template-columns:1fr 1fr}#globalSearchPanel .waNearForm label:first-child{grid-column:1/-1}#globalSearchPanel .waNearForm button{grid-column:1/-1}
+@media(max-width:640px){#waNearby{padding:12px}.waNearForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.waNearForm label:first-child,.waNearForm button{grid-column:1/-1}#globalSearchPanel{padding:12px}#globalSearchPanel .searchHeading{align-items:flex-start}}
+</style>
 </head>
 
 <body id="siteBody">
@@ -109,7 +123,7 @@ document.documentElement.classList.toggle("wa-home",waEntryRoute()==="landing");
 </div>
 <div class="waWelcomeIntro">
 <h1>WhatAuction.top – Online Auctions</h1>
-<p>Buy, sell, bid or create your own auction.</p>
+<p>Buy, sell, bid or create your own auction.</p><p><button type="button" id="waNearJump" style="background:none;border:0;color:#205833;font-weight:700;text-decoration:underline;cursor:pointer">Find auctions and items near you</button></p>
 </div>
 <div class="waWelcomeChoices">
 <a class="waWelcomeChoice waWelcomeClivia" href="?page=clivia">
@@ -135,12 +149,150 @@ document.documentElement.classList.toggle("wa-home",waEntryRoute()==="landing");
 </div>
 </a>
 </div>
+<section id="waNearby" aria-labelledby="waNearTitle"><h2 id="waNearTitle">AVAILABLE AUCTIONS NEAR YOU</h2><form id="waNearForm" class="waNearForm" role="search"><label>Search items or auctions<input id="waNearQuery" type="search" placeholder="e.g. fridge, car, Clivia" maxlength="120" autocomplete="off"></label><label>Country<select id="waNearCountry"><option value="">All countries</option></select></label><label>Your town<input id="waNearTown" type="text" maxlength="100" placeholder="e.g. Langebaan" autocomplete="address-level2"></label><button type="submit">SEARCH</button></form><p id="waNearStatus" role="status" class="waNearMessage"></p><div id="waNearResults" aria-live="polite"></div><p class="waNearAttribution">Distances are approximate, not driving distances. Town coordinates: <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> / <a href="https://github.com/lutangar/cities.json" target="_blank" rel="noopener">cities.json</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</p></section>
 <div class="waWelcomeFoot"><strong>Everyone is welcome to browse for free.</strong> Register when you are ready to bid, sell or create an auction.</div>
 </main>
 
 <button type="button" id="globalSearchLauncher" aria-label="Search items, auctions and groups" title="Search website"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg></button>
-<div id="globalSearchOverlay" hidden role="dialog" aria-modal="true" aria-label="Search website"><div id="globalSearchPanel"><div class="searchHeading"><h2>Search website</h2><button type="button" id="globalSearchClose">Close ✕</button></div><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Search public auction items…" aria-label="Search terms"><div id="globalSearchResults" aria-live="polite"><p>Search public auction items currently loaded on this device. Group and member directories need secure server search.</p></div><p style="font-size:12px;color:#555">Private member details and account information are not included in public search.</p></div></div>
-<script id="globalSearchLogic" src="wa-seo-assets/script-15.js"></script>
+<div id="globalSearchOverlay" hidden role="dialog" aria-modal="true" aria-label="Search auctions and items"><div id="globalSearchPanel"><div class="searchHeading"><h2>Find auctions and items near you</h2><button type="button" id="globalSearchClose">Close ✕</button></div><form id="waSearchNearForm" class="waNearForm" role="search"><label>Search items or auctions<input id="waSearchNearQuery" type="search" placeholder="e.g. fridge, car, Clivia" maxlength="120" autocomplete="off"></label><label>Country<select id="waSearchNearCountry"><option value="">All countries</option></select></label><label>Your town<input id="waSearchNearTown" type="text" maxlength="100" placeholder="e.g. Langebaan" autocomplete="address-level2"></label><button type="submit">SEARCH</button></form><p id="waSearchNearStatus" role="status" class="waNearMessage"></p><div id="globalSearchResults" aria-live="polite"></div><p class="waNearAttribution">Distances are approximate, not driving distances. Town coordinates: <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> / <a href="https://github.com/lutangar/cities.json" target="_blank" rel="noopener">cities.json</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</p></div></div>
+<script id="globalSearchLogic">
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const norm=s=>String(s||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const codes="AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
+const regions=new Intl.DisplayNames(["en"],{type:"region"});
+const countryName=c=>c?regions.of(c):"";
+function countryCode(s){const k=norm(s);return codes.find(c=>norm(c)===k||norm(countryName(c))===k)||({uk:"GB",usa:"US",rsa:"ZA"}[k]||"");}
+const fields={country:"",town:"",query:""};
+let edited=false,profileOwner="",profileTown="",generation=0,geoPromise,cityIndex,loadingTimer,profileRun=0;
+const cityUrl="https://cdn.jsdelivr.net/npm/cities.json@1.1.66/cities.json";
+function loadCities(){
+ if(!geoPromise)geoPromise=fetch(cityUrl,{cache:"force-cache"}).then(r=>{if(!r.ok)throw Error("Town data unavailable");return r.json();}).then(rows=>{
+   cityIndex=new Map(); for(const row of rows){ const key=norm(row.name); const lat=Number(row.lat),lng=Number(row.lng);if(!key||!Number.isFinite(lat)||!Number.isFinite(lng))continue;
+   const a=cityIndex.get(key)||[];a.push({country:row.country,lat,lng});cityIndex.set(key,a); } return cityIndex;
+ }).catch(()=>{geoPromise=null;return null;});
+ return geoPromise;
+}
+function distance(a,b){const rad=Math.PI/180,dlat=(b.lat-a.lat)*rad,dlng=(b.lng-a.lng)*rad;const h=Math.sin(dlat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dlng/2)**2;return 12742*Math.asin(Math.sqrt(Math.min(1,h)));}
+function locate(town,country){
+ const candidates=(cityIndex?.get(norm(town))||[]).filter(x=>!country||x.country===country);
+ if(!candidates.length)return null;
+ const first=candidates[0];if(candidates.some(x=>x.country!==first.country))return null;
+ // Multiple names within the same country must be within 20 km to be treated as the same town.
+ if(candidates.some(x=>distance(first,x)>20))return {country:first.country,point:null};
+ return {country:first.country,point:first};
+}
+function itemLocation(row,origin){
+ const known=countryCode(row.country);
+ const found=locate(row.pickup_town,known);
+ const country=known||found?.country||"";
+ const same=!!(fields.country&&country===fields.country&&norm(fields.town)&&norm(fields.town)===norm(row.pickup_town));
+ const km=origin?.point&&found?.point&&country===fields.country?Math.round(distance(origin.point,found.point)):null;
+ return {country,same,km,estimated:!known&&!!country};
+}
+function itemLink(r,item){
+ const p=new URLSearchParams();
+ if(r.kind==="group"){p.set("page","group-page");p.set("group",r.group_id);p.set("groupAuction",r.auction_id);if(item)p.set("groupLot",r.item_id);}
+ else if(r.kind==="clivia"){p.set("page","clivia");}
+ else{p.set("page","event");p.set("auction",r.auction_id);if(item&&r.item_id)p.set("lot",r.item_id);}
+ return "?"+p.toString();
+}
+function el(tag,cls,str){const n=document.createElement(tag);if(cls)n.className=cls;if(str!=null)n.textContent=str;return n;}
+function syncFields(){
+ for(const prefix of ["waNear","waSearchNear"]){
+   const c=$(prefix+"Country"),t=$(prefix+"Town"),q=$(prefix+"Query");
+   if(c)c.value=fields.country;if(t)t.value=fields.town;if(q)q.value=fields.query;
+ }
+}
+function setStatus(str){for(const id of ["waNearStatus","waSearchNearStatus"]){const n=$(id);if(n)n.textContent=str;}}
+function render(rows,partial){
+ const origin=locate(fields.town,fields.country);
+ let usable=rows.map(r=>({...r,location:itemLocation(r,origin)}));
+ if(fields.country)usable=usable.filter(r=>!r.location.country||r.location.country===fields.country);
+ // Known country first, nearest known distance next. Unverified countries last.
+ const rank=r=>r.location.country?((r.location.km!=null)?0:(r.location.same?1:2)):3;
+ usable.sort((a,b)=>rank(a)-rank(b)||(a.location.km??Infinity)-(b.location.km??Infinity)||String(a.auction_name||"").localeCompare(String(b.auction_name||"")));
+ let results=usable;
+ if(!fields.query){
+   const grouped=new Map();for(const r of usable){const k=r.kind+":"+r.auction_id;if(!grouped.has(k))grouped.set(k,{...r,count:0});grouped.get(k).count++;}
+   results=[...grouped.values()];
+ }
+ const info=fields.country?(origin?.point?"Nearest first · approximate straight-line distance":fields.town?"Town not uniquely located; showing country matches first":"Showing selected country first"):"Choose your country and town to find the nearest auctions";
+ setStatus(info+(partial?" · Some results could not be loaded":""));
+ for(const id of ["waNearResults","globalSearchResults"]){
+   const root=$(id);if(!root)continue;root.replaceChildren();
+   if(!results.length){root.append(el("p","waNearMessage","No matching published "+(fields.query?"items":"auctions")+". Try another search or country."));continue;}
+   const maximum=id==="waNearResults"?12:100;
+   let unverified=false;
+   for(const r of results.slice(0,maximum)){
+     if(fields.country&&!r.location.country&&!unverified){root.append(el("p","waNearSectionLabel","Country unverified — distance unavailable"));unverified=true;}
+     const a=el("a","waNearResult");a.href=itemLink(r,!!fields.query);
+     a.append(el("strong","",fields.query?r.item_name:(r.auction_name||"Auction")));
+     const where=[r.pickup_town||"Pick-up town not supplied",r.location.country?countryName(r.location.country)+(r.location.estimated?" (inferred)":""):"Country not verified"].join(" · ");
+     const detail=[fields.query?r.auction_name:(r.count+" published item"+(r.count===1?"":"s")),where,r.location.km!==null?"Approx. "+r.location.km+" km":r.location.same?"Same town · distance unavailable":"Distance unavailable",r.event_status,r.auction_date?String(r.auction_date).slice(0,10):""].filter(Boolean).join(" · ");
+     a.append(el("small","",detail));root.append(a);
+   }
+   if(results.length>maximum){let p=el("p","waNearMessage","Showing "+maximum+" of "+results.length+" matches. ");if(id==="waNearResults"){const b=el("button","","View more");b.type="button";b.onclick=openOverlay;p.append(b);}else p.append("Refine your search to narrow the results.");root.append(p);}
+ }
+}
+async function fetchEventRows(query){
+ let result=[];for(let offset=0;offset<5000;offset+=500){const {data,error}=await auctionSupabase.rpc("wa_search_public_available_items",{p_query:query,p_offset:offset});if(error)throw error;result.push(...(data||[]));if((data||[]).length<500)return {rows:result,partial:false};}return {rows:result,partial:true};
+}
+async function fetchCliviaRows(query){
+ const {data:auctions,error}=await cliviaSupabase.from("auctions").select("id,auction_name,auction_date,status").in("status",["LOADING","SCHEDULING","PREBID","LIVE","UPCOMING"]).limit(100);
+ if(error)throw error;if(!auctions?.length)return {rows:[],partial:false};
+ const {data:lots,error:lotError}=await cliviaSupabase.from("lots").select("id,live_auction_id,name,description,breeding,category,status").in("live_auction_id",auctions.map(a=>a.id)).in("status",["PREBID","OPEN","LIVE"]).limit(1000);
+ if(lotError)throw lotError;const byId=new Map(auctions.map(a=>[String(a.id),a]));
+ const rows=(lots||[]).filter(l=>!query||norm([l.name,l.description,l.breeding,l.category,"Clivia Dreamers"].join(" ")).includes(norm(query))).map(l=>{const a=byId.get(String(l.live_auction_id));return {kind:"clivia",auction_id:String(a.id),item_id:String(l.id),auction_name:a.auction_name||"Clivia Dreamers",item_name:l.name,pickup_town:"",country:"",event_status:a.status,auction_date:a.auction_date};});
+ return {rows,partial:(lots||[]).length===1000||auctions.length===100};
+}
+async function search(){
+ const run=++generation;setStatus("Finding published auctions and items…");
+ const query=fields.query.trim().slice(0,120);
+ const tasks=await Promise.allSettled([fetchEventRows(query),fetchCliviaRows(query),fields.country?loadCities():Promise.resolve(null)]);
+ if(run!==generation)return;
+ const rows=tasks.slice(0,2).flatMap(t=>t.status==="fulfilled"?t.value.rows:[]);
+ const partial=tasks.slice(0,2).some(t=>t.status==="rejected"||t.value.partial);
+ if(tasks.slice(0,2).every(t=>t.status==="rejected")){setStatus("Search is temporarily unavailable. Please try again.");for(const id of ["waNearResults","globalSearchResults"])$(id)?.replaceChildren();return;}
+ render(rows,partial);
+}
+function queueSearch(){++generation;clearTimeout(loadingTimer);loadingTimer=setTimeout(search,350);}
+function openOverlay(){const o=$("globalSearchOverlay");o.hidden=false;syncFields();$("waSearchNearQuery")?.focus();search();}
+function closeOverlay(){$("globalSearchOverlay").hidden=true;$("globalSearchLauncher")?.focus();}
+function initForm(prefix){
+ const country=$(prefix+"Country"),town=$(prefix+"Town"),query=$(prefix+"Query");
+ for(const c of codes.slice().sort((a,b)=>countryName(a).localeCompare(countryName(b)))){const o=el("option","",countryName(c));o.value=c;country.append(o);}
+ country.addEventListener("change",()=>{edited=true;fields.country=country.value;syncFields();queueSearch();});
+ town.addEventListener("input",()=>{edited=true;fields.town=town.value;syncFields();queueSearch();});
+ query.addEventListener("input",()=>{fields.query=query.value;syncFields();queueSearch();});
+ $(prefix+"Form").addEventListener("submit",e=>{e.preventDefault();clearTimeout(loadingTimer);search();});
+}
+async function readProfile(){
+ const run=++profileRun;
+ try{
+   const {data}=await cliviaSupabase.auth.getUser();if(run!==profileRun)return;
+   const user=data?.user;if(!user){if(profileOwner){profileOwner="";if(!edited){fields.town="";fields.country="";syncFields();search();}}return;}
+   if(profileOwner&&profileOwner!==user.id){edited=false;fields.country="";fields.town="";}
+   profileOwner=user.id;if(edited)return;
+   const {data:p,error}=await cliviaSupabase.from("bidders").select("town,suburb,country").eq("auth_user_id",user.id).maybeSingle();
+   if(run!==profileRun||edited||error||!p)return;
+   const c=countryCode(p.country);const t=p.town||p.suburb||"";
+   if(c!==fields.country||t!==fields.town){fields.country=c;fields.town=t;profileTown=t;syncFields();search();}
+ }catch{ /* Manual location remains available. */ }
+}
+function init(){
+ initForm("waNear");initForm("waSearchNear");$("waNearJump")?.addEventListener("click",()=>{$("waNearby").scrollIntoView({block:"start"});$("waNearQuery").focus({preventScroll:true});});
+ $("globalSearchLauncher").addEventListener("click",openOverlay);$("globalSearchClose").addEventListener("click",closeOverlay);
+ $("globalSearchOverlay").addEventListener("click",e=>{if(e.target===$("globalSearchOverlay"))closeOverlay();});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("globalSearchOverlay").hidden)closeOverlay();});
+ if(typeof cliviaSupabase!=="undefined"){cliviaSupabase.auth.onAuthStateChange(()=>setTimeout(readProfile,0));readProfile();}
+ if(document.documentElement.classList.contains("wa-home"))search();
+}
+document.addEventListener("DOMContentLoaded",init,{once:true});
+})();
+
+</script>
 
 <script>
 /* RETURN TO TOP WHEN PAGE REFRESHES */
