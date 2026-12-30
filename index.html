@@ -148,6 +148,19 @@ document.documentElement.classList.toggle("wa-home",waEntryRoute()==="landing");
 #whatEventGroupsArea .waWeeklyStatus{font-size:11px;line-height:1.35;color:#d5e8d0;max-width:240px;overflow-wrap:anywhere}
 #whatEventGroupsArea .waWeeklyHost{max-width:100%}
 </style>
+<style id="waXmAffiliateStyles">
+.waXmAffiliate{box-sizing:border-box;max-width:1100px;margin:18px auto;padding:16px 18px;border:1px solid #b8c8b6;border-radius:12px;background:#f5f9f3;color:#142b1c;text-align:left;line-height:1.45}
+.waXmAffiliate h2{margin:0 0 6px;color:#142b1c;font-size:20px;line-height:1.3}
+.waXmAffiliate p{margin:6px 0;color:#263a2a;font-size:14px}
+.waXmAffiliateActions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.waXmAffiliate .waXmButton{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:7px;border:1px solid #28563a;background:#245e39;color:#fff!important;text-decoration:none!important;font-size:13px;font-weight:800;text-align:center;white-space:normal}
+.waXmAffiliate .waXmLogin{background:#fff;color:#245e39!important}
+.waXmAffiliate .waXmMarkets{background:#e8f0e5;color:#1f4b30!important}
+.waXmAffiliate .waXmButton:hover{filter:brightness(.94)}
+.waXmAffiliate .waXmButton:focus-visible{outline:3px solid #1564b5;outline-offset:3px}
+.waXmAffiliate .waXmRisk{font-size:12px;color:#35473a}
+@media(max-width:520px){.waXmAffiliate{padding:14px;margin:14px auto}.waXmAffiliateActions .waXmButton{flex:1 1 100%}}
+</style>
 </head>
 
 <body id="siteBody">
@@ -185,6 +198,17 @@ document.documentElement.classList.toggle("wa-home",waEntryRoute()==="landing");
 </a>
 </div>
 <section id="waNearby" aria-labelledby="waNearTitle"><h2 id="waNearTitle">AVAILABLE AUCTIONS NEAR YOU</h2><form id="waNearForm" class="waNearForm" role="search"><label>Search items or auctions<input id="waNearQuery" type="search" placeholder="e.g. fridge, car, Clivia" maxlength="120" autocomplete="off"></label><label>Country<select id="waNearCountry"><option value="">All countries</option></select></label><label>Your town<input id="waNearTown" type="text" maxlength="100" placeholder="e.g. Langebaan" autocomplete="address-level2"></label><button type="submit">SEARCH</button></form><p id="waNearStatus" role="status" class="waNearMessage"></p><div id="waNearResults" aria-live="polite"></div><p class="waNearAttribution">Distances are approximate, not driving distances. Town coordinates: <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> / <a href="https://github.com/lutangar/cities.json" target="_blank" rel="noopener">cities.json</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</p></section>
+<aside class="waXmAffiliate" aria-label="XM affiliate advertising">
+<h2>World Market Trading – XM</h2>
+<p>New to XM? Register for a real trading account. Existing XM clients can sign in directly with XM.</p>
+<div class="waXmAffiliateActions">
+<a class="waXmButton waXmRegister" href="https://clicks.pipaffiliates.com/c?c=1376764&amp;l=en&amp;p=1" target="_blank" rel="sponsored noopener noreferrer">REGISTER – OPEN A REAL ACCOUNT</a>
+<a class="waXmButton waXmLogin" href="https://my.xm.com/" target="_blank" rel="noopener noreferrer">LOGIN TO XM</a>
+<a class="waXmButton waXmMarkets" href="/world-markets.html">VIEW WORLD MARKETS</a>
+</div>
+<p class="waXmRisk"><strong>Paid affiliate link:</strong> WhatAuction.top may earn a commission from qualifying referrals. XM is a separate trading provider; your auction login is not an XM account.</p>
+<p class="waXmRisk"><strong>Risk warning:</strong> Trading involves substantial risk. Leveraged products can lead to rapid losses, including loss of your invested capital. This advertisement is not investment advice.</p>
+</aside>
 <div class="waWelcomeFoot"><strong>Everyone is welcome to browse for free.</strong> Register when you are ready to bid, sell or create an auction.</div>
 </main>
 
