@@ -125,6 +125,12 @@ document.documentElement.classList.toggle("wa-home",waEntryRoute()==="landing");
 #pageRegister #accountDetailsBtn{white-space:normal!important;overflow-wrap:anywhere;line-height:1.25}
 @media(max-width:600px){#waSignedInStatus,#waSignedAccountSummary{padding:12px 9px;margin:10px auto}#waSignedInDescription,#waSignedAccountScope,#waPrivateAccountHint{font-size:13px}}
 </style>
+<style id="waOwnedAuctionShortcutStyles">
+#cliviaNavigationMenu .creatorShortcutChildren[hidden],
+#cliviaNavigationMenu .creatorShortcutChildren section[hidden]{display:none!important}
+#cliviaNavigationMenu .creatorShortcutChildren section+section{border-top:0;margin-top:0;padding-top:0}
+#cliviaNavigationMenu .creatorShortcutChildren section:not([hidden])~section:not([hidden]){border-top:1px solid #58744b;margin-top:8px;padding-top:8px}
+</style>
 </head>
 
 <body id="siteBody">
@@ -20253,21 +20259,21 @@ function creatorShortcutSignIn(connect=false,destination="creator-load"){
   showPage("register");
   void showRegisteredBidder();
 }
-function creatorShortcutMessage(panel,text,signIn=false,actionLabel="SIGN IN"){
-  panel.replaceChildren();
-  const heading=document.createElement("strong");
-  heading.textContent="PERSONAL AUCTIONS";
-  const message=document.createElement("div");
-  message.textContent=text;
-  panel.append(heading,message);
-  if(signIn){
-    const button=document.createElement("button");
-    button.type="button";
-    button.textContent=actionLabel;
-    button.style.marginTop="6px";
-    button.addEventListener("click",()=>creatorShortcutSignIn(actionLabel==="CONNECT ACCOUNT"));
-    panel.append(button);
+// These shortcuts are a convenience for actual saved creator auctions only.
+function waSyncSavedAuctionPanel(panel,visible){
+  panel.hidden=!visible;
+  const wrapper=panel.closest(".creatorShortcutChildren");
+  if(!wrapper)return;
+  wrapper.hidden=!Array.from(wrapper.children).some(section=>!section.hidden);
+  if(!wrapper.hidden&&matchMedia("(min-width:620px)").matches){
+    wrapper.style.maxHeight=Math.max(100,Math.min(440,window.innerHeight-wrapper.getBoundingClientRect().top-12))+"px";
   }
+}
+function creatorShortcutMessage(panel){
+  // Guests, empty accounts, loading/error states and disconnected projects
+  // never produce a shortcut, a misleading empty box, or a sign-in prompt.
+  panel.replaceChildren();
+  waSyncSavedAuctionPanel(panel,false);
 }
 async function refreshCreatorShortcutMenu(panel){
   const token=++creatorShortcutEpoch;
@@ -20287,6 +20293,7 @@ async function refreshCreatorShortcutMenu(panel){
     const {data:rows,error}=await auctionSupabase.from("auction_events")
       .select("id,name:event_data->>name,event_status:event_data->>eventStatus,auction_date:event_data->>auctionDate,access:event_data->>access,test_only:event_data->>testOnly")
       .eq("creator_id",user.id)
+      .eq("platform","WHAT_A_AUCTION_EVENT")
       .order("id",{ascending:false});
     if(!active())return;
     if(error)throw error;
@@ -20322,6 +20329,7 @@ async function refreshCreatorShortcutMenu(panel){
       }
       panel.append(line);
     }
+    waSyncSavedAuctionPanel(panel,true);
   }catch(error){
     if(!active())return;
     creatorShortcutMessage(panel,"Unable to load your auctions. Reopen the menu to try again.");
@@ -20331,19 +20339,13 @@ const groupShortcutSections={
   general:{id:"generalGroupShortcutChildren",title:"GENERAL GROUP AUCTIONS",epoch:0,userId:undefined},
   clivia:{id:"cliviaGroupShortcutChildren",title:"CLIVIA GROUP AUCTIONS",epoch:0,userId:undefined}
 };
-function groupShortcutHeading(panel,kind,message,signIn=false,actionLabel="SIGN IN"){
+function groupShortcutHeading(panel,kind,message){
   panel.replaceChildren();
+  waSyncSavedAuctionPanel(panel,false);
+  if(message)return;
   const heading=document.createElement("strong");
   heading.textContent=groupShortcutSections[kind].title;
   panel.append(heading);
-  if(message){const msg=document.createElement("div");msg.textContent=message;panel.append(msg);}
-  if(signIn){
-    const b=document.createElement("button");b.type="button";b.textContent=actionLabel;
-    b.addEventListener("click",()=>{
-      document.getElementById("cliviaNavigationMenu")?.remove();
-      if(kind==="general")creatorShortcutSignIn(actionLabel==="CONNECT ACCOUNT","group-page");else void cliviaGroupSignIn();
-    });panel.append(b);
-  }
 }
 function groupShortcutLink(panel,label,href,detail){
   const row=document.createElement("div");row.className="creatorShortcutRow";
@@ -20372,21 +20374,14 @@ async function refreshGroupShortcutMenu(panel,kind){
     if(identity.status!=="ready"){groupShortcutHeading(panel,kind,waIdentityMessage(identity.status),waIdentityCanSignIn(identity.status),identity.status==="connect"?"CONNECT ACCOUNT":"SIGN IN");return;}
     context.userId=user.id;
     groupShortcutHeading(panel,kind,"Loading your group auctions…");
-    const [ownedResult,joinedResult]=await Promise.all(general?[
-      db.from("event_groups").select("id,name").eq("president_id",user.id),
-      db.from("event_group_members").select("group_id,status,event_groups(id,name)").eq("user_id",user.id).eq("status","APPROVED")
-    ]:[
-      db.from("clivia_groups").select("id,group_name").eq("president_user_id",user.id),
-      db.from("clivia_group_members").select("group_id,status").eq("member_user_id",user.id).eq("status","APPROVED")
-    ]);
+    // This menu is for the recognised creator's own auctions. Approved group
+    // membership remains available through the existing Group Auctions pages.
+    const ownedResult=await (general?
+      db.from("event_groups").select("id,name").eq("president_id",user.id):
+      db.from("clivia_groups").select("id,group_name").eq("president_user_id",user.id));
     if(!active())return;
     const groups=new Map();
     for(const g of checked(ownedResult))if(valid(g.id))groups.set(String(g.id),{name:g.name||g.group_name,owner:true});
-    for(const m of checked(joinedResult)){
-      if(m.status!=="APPROVED"||!valid(m.group_id)||groups.has(String(m.group_id)))continue;
-      const g=Array.isArray(m.event_groups)?m.event_groups[0]:m.event_groups;
-      groups.set(String(m.group_id),{name:g?.name,owner:false});
-    }
     if(!groups.size){groupShortcutHeading(panel,kind,"No registered groups yet.");return;}
     const ids=[...groups.keys()];
     const auctions=new Map(ids.map(id=>[id,[]]));
@@ -20406,15 +20401,14 @@ async function refreshGroupShortcutMenu(panel,kind){
         if(!entries||!Number.isInteger(number)||number<1||number>5)continue;
         if(!entries.some(a=>a.auction_number===number))entries.push({auction_number:number,auction_date:row.starts_at});
       }
-      // A president can open any of the five fixed Clivia auction slots, including an empty slot.
-      for(const [id,g] of groups)if(g.owner)for(let number=1;number<=5;number++){
-        const entries=auctions.get(id);
-        if(!entries.some(a=>a.auction_number===number))entries.push({auction_number:number});
-      }
+      // Only slots with a real schedule or saved lot count as created auctions.
+      // The five default empty slots remain accessible from the group dashboard.
     }
     if(!active())return;
+    const savedGroups=[...groups].filter(([id])=>auctions.get(id)?.length>0);
+    if(!savedGroups.length){groupShortcutHeading(panel,kind,"No saved auctions.");return;}
     groupShortcutHeading(panel,kind);
-    for(const [id,g] of groups){
+    for(const [id,g] of savedGroups){
       const name=g.name||(general?"General Group":"Clivia Group")+" "+id;
       const groupLabel=document.createElement("div");groupLabel.className="groupShortcutLabel";groupLabel.textContent=name+(g.owner?" · PRESIDENT":" · MEMBER");panel.append(groupLabel);
       const base="?page="+(general?"group-page":"clivia-group")+"&group="+encodeURIComponent(id);
@@ -20427,6 +20421,7 @@ async function refreshGroupShortcutMenu(panel,kind){
         groupShortcutLink(panel,label,base+"&groupAuction="+encodeURIComponent(general?row.id:row.auction_number),detail);
       }
     }
+    waSyncSavedAuctionPanel(panel,true);
   }catch(error){if(active())groupShortcutHeading(panel,kind,"Unable to load group auctions. Reopen the menu to try again.");}
 }
 function groupShortcutAuthChanged(kind,event,session){
@@ -20621,11 +20616,13 @@ if (label === "GROUP AUCTIONS") {
     branch.className="creatorShortcutBranch";
     const children=document.createElement("div");
     children.className="creatorShortcutChildren";
+    children.hidden=true;
     children.setAttribute("aria-label","My saved auctions");
     children.setAttribute("aria-live","polite");
     const personal=document.createElement("section");personal.id="creatorShortcutChildren";
     const general=document.createElement("section");general.id="generalGroupShortcutChildren";
     const clivia=document.createElement("section");clivia.id="cliviaGroupShortcutChildren";
+    personal.hidden=general.hidden=clivia.hidden=true;
     const page=new URLSearchParams(location.search).get("page");
     children.append(...(page==="group-page"?[general,personal,clivia]:page==="clivia-group"?[clivia,personal,general]:[personal,general,clivia]));
     branch.append(button,children);
@@ -20640,8 +20637,6 @@ if (label === "GROUP AUCTIONS") {
     const groupPanel=menu.querySelector("#"+groupShortcutSections[kind].id);
     if(groupPanel)void refreshGroupShortcutMenu(groupPanel,kind);
   }
-  const auctionChildren=menu.querySelector(".creatorShortcutChildren");
-  if(auctionChildren&&matchMedia("(min-width:620px)").matches)auctionChildren.style.maxHeight=Math.max(100,Math.min(440,window.innerHeight-auctionChildren.getBoundingClientRect().top-12))+"px";
   menu.style.setProperty("z-index", "2147483647", "important");    
 }
      
@@ -20654,7 +20649,373 @@ if (label === "GROUP AUCTIONS") {
 <script src="wa-seo-assets/script-48.js"></script>
 <script src="wa-seo-assets/script-49.js"></script>
 
-<script src="wa-seo-assets/script-50.js"></script>
+<script id="waSharedBidderSessionLogic">
+
+function syncCreatorPublicPageShare(event,isDraft){
+  const row=document.getElementById("creatorPublicPageShare");
+  if(!row)return;
+  const wa=document.getElementById("creatorPublicPageWhatsApp");
+  const fb=document.getElementById("creatorPublicPageFacebook");
+  const world=document.getElementById("creatorPublicPageWorld");
+  row.hidden=true;
+  wa.removeAttribute("href");fb.removeAttribute("href");world.onclick=null;
+  if(isDraft||!event||!/^[1-9]\d*$/.test(String(event.id||"")))return;
+  const link=new URL("/share/creator/"+event.id,"https://creator-auction-share.henniegetaway.workers.dev");
+  // Fresh auction-page preview URL prevents the previous failed Facebook scrape from being reused.
+  link.searchParams.set("v","3");
+  const url=link.href,title=String(event.name||"What A Auction Event");
+  wa.href="https://wa.me/?text="+encodeURIComponent(title+" — "+url);
+  fb.href="https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url);
+  world.onclick=async()=>{
+    try{if(navigator.share){await navigator.share({title,url});return;}}
+    catch(error){if(error?.name==="AbortError")return;}
+    try{await navigator.clipboard.writeText(url);alert("Auction page link copied.");}
+    catch{window.prompt("Copy this auction page link",url);}
+  };
+  row.hidden=false;
+}
+async function showPublicEventFromLink(auctionId, lotNumber) {
+
+  const page = document.getElementById("pagePublicEvent");
+  const name = document.getElementById("publicEventName");
+  const message = document.getElementById("publicEventMessage");
+  const tagline = document.getElementById("publicEventTagline");
+  const lotsBox = document.getElementById("publicEventLots");
+
+  if (!page || !name || !message || !tagline || !lotsBox) {
+    return;
+  }
+
+  showPage("publicEvent");
+  syncCreatorPublicPageShare(null,true);
+  setOwnEventHeader();
+  const publicDescription=document.getElementById("publicEventDescription");
+  publicDescription.textContent="";
+  publicDescription.hidden=true;
+  document.getElementById("creatorAuctionPreviewBack").hidden=true;
+
+  name.textContent = "WHAT A AUCTION EVENT";
+  message.textContent = "Loading auction...";
+  tagline.textContent = "";
+  lotsBox.replaceChildren();
+
+  if (!/^[1-9]\d*$/.test(String(auctionId || ""))) {
+    message.textContent = "Invalid auction link.";
+    return;
+  }
+
+  const { data, error } = await auctionSupabase.rpc(
+   "get_public_auction_event",
+    { p_auction_id: Number(auctionId) }
+  );
+
+  if (error || !data) {
+    message.textContent =
+      "This auction is not available to the public.";
+    return;
+  }
+
+  const event = Array.isArray(data) ? data[0] : data;
+
+  if (!event || !event.name) {
+    message.textContent = "Auction not found or not published.";
+    return;
+  }
+
+  renderCreatorAuctionPreview(event,lotNumber,false);
+}
+
+ // Use the same authenticated identities as the account and auction menu.
+ async function groupBidderSessions(identities=null){
+  const generation=waAuthGeneration;
+  const checked=identities||await waReadAuctionIdentities();
+  if(checked.clivia.status!=='ready'||checked.event.status!=='ready')return {};
+  if(checked.clivia.user.email?.toLowerCase()!==checked.event.user.email?.toLowerCase())return {};
+  const [clivia,auction]=await Promise.all([cliviaSupabase.auth.getSession(),auctionSupabase.auth.getSession()]);
+  if(clivia.error||auction.error||generation!==waAuthGeneration||waSigningOut)throw new Error('Unable to read sign-in status');
+  const c=clivia.data?.session,e=auction.data?.session;
+  if(c?.user?.id!==checked.clivia.user.id||e?.user?.id!==checked.event.user.id)throw new Error('Session changed');
+  return {bidderToken:c.access_token,auctionToken:e.access_token};
+ }
+ async function groupBidderRegistrationStatus(){
+  const identities=await waReadAuctionIdentities();
+  const c=identities.clivia,e=identities.event;
+  if(c.status==='confirm_email'||e.status==='confirm_email')return 'CONFIRM_EMAIL';
+  if(c.status==='guest'&&e.status==='guest')return 'REGISTER';
+  if(e.status==='ready'&&c.status==='connect')return 'CLIVIA_CONNECT';
+  if(c.status==='ready'&&e.status==='connect')return 'AUCTION_SIGN_IN';
+  if(e.status==='registration_required')return 'BIDDER_PROFILE_REQUIRED';
+  if(c.status!=='ready'||e.status!=='ready')return 'UNAVAILABLE';
+  if(c.user.email?.toLowerCase()!==e.user.email?.toLowerCase())return 'ACCOUNT_MISMATCH';
+  const {bidderToken,auctionToken}=await groupBidderSessions(identities);
+  if(!bidderToken||!auctionToken)return 'UNAVAILABLE';
+  const response=await fetch(SUPABASE_URL+'/functions/v1/group-bidder-eligibility',{
+   method:'POST',
+   headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+auctionToken,'x-clivia-session':bidderToken}
+  });
+  const result=await response.json();
+  if(result?.status==='REGISTER')return 'BIDDER_PROFILE_REQUIRED';
+  if(!response.ok&&result?.status!=='AUCTION_SIGN_IN')throw new Error('Eligibility check unavailable');
+  return result.status;
+ }
+
+function attachCreatorBidAccess(strip,lot,isDraft){
+  const feedback=document.createElement("div");
+  feedback.hidden=true;
+  feedback.className="creatorBidFeedback";
+  feedback.setAttribute("role","status");
+  const message=document.createElement("span");
+  const action=document.createElement("a");
+  action.hidden=true;
+  feedback.append(message,action);
+  strip.append(feedback);
+  const controls=[...strip.querySelectorAll("button")];
+  let checking=false;
+  for(const control of controls){
+    control.addEventListener("click",async()=>{
+      if(checking)return;
+      checking=true;
+      feedback.hidden=false;
+      action.hidden=true;
+      message.textContent="Checking bidder access…";
+      try{
+        if(isDraft){
+          message.textContent="This auction is still a draft.";
+          return;
+        }
+        const status=await groupBidderRegistrationStatus();
+        if(status==="REGISTER" || status==="AUCTION_SIGN_IN"){
+          message.textContent=status==="REGISTER"
+            ? "Register before bidding. Bidding capacity up to R2,000 in total is free."
+            : "Sign in with your registered bidder email.";
+          action.href="?page=register";
+          action.textContent="Register or sign in";
+          action.hidden=false;
+          return;
+        }
+        const blocked={
+          CONFIRM_EMAIL:"Confirm your registered email before bidding.",
+          CLIVIA_CONNECT:"Your auction account is signed in. Connect your existing bidder account to place a bid.",
+          BIDDER_PROFILE_REQUIRED:"Your login is recognised, but your bidder profile needs attention. Open My Account; do not register again.",
+          ACCOUNT_MISMATCH:"Sign in with the same email on both accounts.",
+          PAYMENT_HOLD:"Your account has a payment hold. Open My Account for details.",
+          BANK_OWNERSHIP_REQUIRED:"Confirm ownership of your registered bank account in My Account."
+        };
+        if(blocked[status]){
+          message.textContent=blocked[status];
+          return;
+        }
+        if(status!=="CAPACITY_REACHED" && status!=="ELIGIBLE_FOR_REVIEW"){
+          message.textContent="Bidder access could not be verified. No bid was placed.";
+          return;
+        }
+        const max=control===controls.at(-1);
+        const input=strip.querySelector("input");
+        const amount=max?input.valueAsNumber:Number(lot.startingBid);
+        if(status!=="CAPACITY_REACHED" && max && (!Number.isFinite(amount)||amount<=0)){
+          message.textContent="Enter your max bid first.";
+          input.focus();
+          return;
+        }
+        const {data,error}=await cliviaSupabase.rpc("clivia_my_remaining_capacity_zar");
+        if(status==="CAPACITY_REACHED" || (!error && data!=null && Number.isFinite(amount) && amount>Number(data))){
+          message.textContent="This amount exceeds your available bidding capacity. Increase your capacity in My Account. Bidding capacity up to R2,000 in total is free.";
+        }else if(error || data==null){
+          message.textContent="Your remaining capacity could not be verified. No bid was placed.";
+        }else{
+          message.textContent="Your bidder checks passed. This creator auction is not yet accepting bids.";
+        }
+      }catch{
+        message.textContent="Bidder access could not be checked. No bid was placed.";
+      }finally{
+        checking=false;
+      }
+    });
+  }
+}
+
+function renderCreatorAuctionPreview(event,lotNumber,isDraft){
+  syncCreatorPublicPageShare(event,isDraft);
+  const name=document.getElementById("publicEventName");
+  const message=document.getElementById("publicEventMessage");
+  const tagline=document.getElementById("publicEventTagline");
+  const lotsBox=document.getElementById("publicEventLots");
+  document.getElementById("creatorAuctionPreviewBack").hidden=!isDraft;
+  lotsBox.replaceChildren();
+  name.textContent = event.name || "Unnamed Auction";
+  tagline.textContent = event.tagline || "";
+  const publicDescription=document.getElementById("publicEventDescription");
+  publicDescription.textContent=event.description || "";
+  publicDescription.toggleAttribute("data-wa-public-description",!isDraft);
+  if(publicDescription.nextElementSibling?.classList.contains("waPublicTranslation"))publicDescription.nextElementSibling.remove();
+  publicDescription.hidden=!publicDescription.textContent.trim();
+
+  setOwnEventHeader();
+  document.getElementById("siteBrandName").textContent=name.textContent;
+  document.getElementById("siteBrandTagline").textContent=tagline.textContent;
+  const logo=validCreatorAuctionLogo(event.logo);
+  const logoImage=document.getElementById("siteLogo");
+  if(logo){
+    logoImage.src=logo;
+    logoImage.alt=name.textContent+" logo";
+  }
+  document.getElementById("auctionStatus").textContent=isDraft?"DRAFT":(event.eventStatus || "PUBLISHED");
+  document.getElementById("auctionTitleTop").textContent=[event.auctionDate,event.startTime].filter(Boolean).join(" · ");
+  document.getElementById("nextAuctionTop").textContent=event.closeTime
+    ? "Closes "+event.closeTime+(event.currency==="ZAR"?" SAST":"")
+    : "";
+  message.textContent = isDraft ? "Private creator preview" : event.eventStatus === "SCHEDULED"
+    ? [event.auctionDate, event.startTime, event.closeTime && "Closes " + event.closeTime + " SAST", "Scheduled"].filter(Boolean).join(" · ")
+    : "Published auction";
+  message.textContent += " · Bidding unavailable";
+
+  const lots = Array.isArray(event.lots) ? event.lots.filter(lot=>String(lot?.name || "").trim()) : [];
+
+  lots.forEach(function(lot, index) {
+    const card = document.createElement("div");
+    card.className = "creatorPublicLot";
+
+    const heading = document.createElement("h3");
+    heading.textContent =
+      "LOT-" + String(lot.lotNumber || index + 1).padStart(3, "0");
+
+    const title = document.createElement("h3");
+    title.textContent = lot.name || "Auction lot";
+
+    const description = document.createElement("p");
+    description.textContent = lot.description || "";
+    if(!isDraft)description.setAttribute("data-wa-public-description","");
+
+    const price = document.createElement("p");
+    price.className="creatorPublicLotPrice";
+    const amount=Number(lot.startingBid);
+    price.textContent="Starting bid: "+(Number.isFinite(amount)&&amount>0
+      ? new Intl.NumberFormat("en-ZA",{style:"currency",currency:event.currency||"ZAR"}).format(amount)
+      : "—");
+
+    card.append(heading);
+    const photos=document.createElement("div");
+    photos.className="creatorPublicLotPhotos";
+    for(const photo of (Array.isArray(lot.photos)?lot.photos:[])){
+      if(typeof photo!=="string" || !/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(photo))continue;
+      const image=document.createElement("img");
+      image.src=photo;
+      image.alt=lot.name || "Auction lot";
+      image.loading="lazy";
+      photos.append(image);
+    }
+    if(photos.childElementCount)card.append(photos);
+    const bid=document.createElement("fieldset");
+    bid.className="creatorPublicLotBid";
+    bid.setAttribute("aria-label","Check bidding access");
+    bid.innerHTML='<div class="creatorBidActions"><button type="button">Bid</button><button type="button">Pre-bid</button></div><div class="creatorMaxBidRow"><label for="creatorMaxBid'+index+'">Max bid</label><input id="creatorMaxBid'+index+'" type="number" placeholder="R MAX"><button type="button">Set</button></div>';
+    attachCreatorBidAccess(bid,lot,isDraft);
+    card.append(bid);
+    const details=document.createElement("div");
+    details.className="creatorPublicLotDetails";
+    details.append(price,title,description);
+    for(const [label,value] of [["Condition",lot.condition],["Pick-up town",String(lot.pickupTown||lot.pickup_point||"").trim()||"To be arranged"]]){
+      if(!value)continue;
+      const line=document.createElement("p");
+      line.textContent=label+": "+value;
+      details.append(line);
+    }
+    const contact=document.createElement("p");
+    contact.textContent="The seller will contact the highest bidder after the auction.";
+    details.append(contact);
+    const stats=document.createElement("div");
+    stats.className="creatorPublicLotStats";
+    for(const label of ["🏆 Successful Deals","😊 Happy Buyers"]){
+      const line=document.createElement("div");
+      line.textContent=label+": —";
+      stats.append(line);
+    }
+    details.append(stats);
+    {
+      const canShare=!isDraft && /^[1-9]\d*$/.test(String(event.id));
+      const url=new URL(location.origin);
+      url.search=new URLSearchParams({page:"event",auction:String(event.id),lot:String(lot.lotNumber||index+1)}).toString();
+      const richShareUrl=new URL("/share/creator/"+event.id+"/"+(lot.lotNumber||index+1)+"?v=2","https://creator-auction-share.henniegetaway.workers.dev").href;
+      const share=document.createElement("div");
+      share.className="creatorPublicLotShare";
+      share.setAttribute("aria-label",canShare?"Share this lot":"Sharing available after publishing");
+      for(const [label,icon,href] of [
+        ["Share on WhatsApp","↗","https://wa.me/?text="+encodeURIComponent(title.textContent+" "+richShareUrl)],
+        ["Share on Facebook","f","https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(richShareUrl)]
+      ]){
+        const link=document.createElement(canShare?"a":"button");
+        if(label==="Share on WhatsApp"){
+          const iconImage=document.createElement("img");
+          iconImage.src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/whatsapp.svg";
+          iconImage.alt="";
+          iconImage.width=16;
+          iconImage.height=16;
+          iconImage.style.filter="brightness(0) invert(1)";
+          link.append(iconImage);
+        }else{
+          const iconImage=document.createElement("img");
+          iconImage.src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/facebook.svg";
+          iconImage.alt="";
+          iconImage.width=16;
+          iconImage.height=16;
+          iconImage.style.filter="brightness(0) invert(1)";
+          link.append(iconImage);
+        }
+        link.title=label;
+        link.setAttribute("aria-label",label);
+        if(canShare){
+          link.href=href;
+          link.target="_blank";
+          link.rel="noopener noreferrer";
+        }else{
+          link.type="button";
+          link.disabled=true;
+          link.title=label+" after publishing";
+        }
+        share.append(link);
+      }
+      const copy=document.createElement("button");
+      copy.type="button";
+      const globe=document.querySelector("#cliviaTopShareMore svg");
+      if(globe)copy.append(globe.cloneNode(true));
+      else copy.textContent="🌐";
+      copy.disabled=!canShare;
+      copy.title=canShare?"Share lot link":"Share lot link after publishing";
+      copy.setAttribute("aria-label","Share lot link");
+      copy.onclick=async()=>{
+        try{
+          if(navigator.share)await navigator.share({title:title.textContent,url:richShareUrl});
+          else{
+            await navigator.clipboard.writeText(richShareUrl);
+            copy.textContent="✓";
+          }
+        }catch(error){
+          if(error.name!=="AbortError")window.prompt("Copy this lot link",richShareUrl);
+        }
+      };
+      share.append(copy);
+      details.append(share);
+      const caption=document.createElement("div");
+      caption.className="auctionLotShareCaption";
+      caption.textContent="INVITE FRIENDS AND PARTNERS";
+      details.append(caption);
+    }
+    card.append(details);
+    lotsBox.appendChild(card);
+
+    if (String(lotNumber) === String(lot.lotNumber)) {
+      card.style.border = "3px solid #9acd32";
+      requestAnimationFrame(()=>card.scrollIntoView({block:"center"}));
+    }
+
+  });
+
+  if (!lots.length) {
+    message.textContent = isDraft ? "No items saved in this auction yet." : "No published lots available yet.";
+  }
+}
+
+</script>
 
 <script src="wa-seo-assets/script-51.js"></script>
 <script src="wa-seo-assets/script-52.js"></script>
@@ -21071,7 +21432,7 @@ if (label === "GROUP AUCTIONS") {
   back.textContent=publicGallery?'BACK TO GROUP AUCTIONS':'BACK TO GROUP';
   if(publicGallery){
    const requirements=document.createElement('p');
-   requirements.textContent='Register to bid. Bidding up to R2,000 in total is free.';
+   requirements.textContent='Registered, eligible bidders can bid up to R2,000 in total for free.';
    summary.append(requirements);
   }
   const actions=document.createElement('div');
@@ -21109,6 +21470,14 @@ if (label === "GROUP AUCTIONS") {
     : 'Date to be announced';
    const close=groupAuctionCloseLabel(auction);
    details.textContent=[date,close,auction.status].filter(Boolean).join(' · ');
+   void refreshGroupPrebidMarket(auctionId).then(market=>{
+    if(!details.isConnected||viewToken!==groupViewToken)return;
+    const ends=[market.closes_at,...Object.values(market.hot_closes||{})].map(Date.parse).filter(Number.isFinite);
+    if(market.phase==='CLOSED'&&ends.length&&Number.isFinite(Date.parse(market.server_time))&&Date.parse(market.server_time)>=Math.max(...ends)){
+     details.textContent=[date,'AUCTION CLOSED'].filter(Boolean).join(' · ');
+    }else if(market.phase==='PREBID'&&market.accepting)details.textContent=[date,close,'PRE-BIDDING OPEN'].filter(Boolean).join(' · ');
+    else if(market.phase==='LIVE'&&market.accepting)details.textContent=[date,close,'LIVE BIDDING OPEN'].filter(Boolean).join(' · ');
+   });
    const items=document.createElement('div');
    items.className='whatGroupDraftPreview';
    view.append(items);
@@ -21234,8 +21603,10 @@ if (label === "GROUP AUCTIONS") {
     const notices={
      ELIGIBLE_FOR_REVIEW:'Your bidder checks passed. This auction isn’t accepting bids yet.',
      CONFIRM_EMAIL:'Confirm your registered email address before bidding.',
-     REGISTER:'Register before placing a pre-bid or setting a max bid. Bidding up to R2,000 in total is free.',
-     AUCTION_SIGN_IN:'Sign in to What A Auction Event with your registered bidder email.',
+     REGISTER:'Sign in or register before bidding. Bidding up to R2,000 in total is free.',
+     CLIVIA_CONNECT:'Your WhatAuction login is recognised. Connect your existing Clivia bidder account to bid.',
+     BIDDER_PROFILE_REQUIRED:'Your login is recognised, but your bidder profile needs attention. Open My Account; do not register again.',
+     AUCTION_SIGN_IN:'Your Clivia login is recognised. Connect your existing WhatAuction account to bid.',
      ACCOUNT_MISMATCH:'Use the same confirmed email for your auction and bidder accounts.',
      PAYMENT_HOLD:'Your bidder account has a payment hold or outstanding fees.',
      BANK_OWNERSHIP_REQUIRED:'Confirm ownership of your registered bank account in My Account.',
@@ -21243,11 +21614,13 @@ if (label === "GROUP AUCTIONS") {
      INTERNATIONAL_REVIEW:'Your account needs an international bidding check.'
     };
     message.textContent=notices[status]||'Could not check your bidder account. Try again.';
-    register.textContent=status==='AUCTION_SIGN_IN'?'Sign in to What A Auction Event':'Register or sign in';
-    register.hidden=!['REGISTER','AUCTION_SIGN_IN'].includes(status);
+    register.textContent=status==='AUCTION_SIGN_IN'?'Connect existing WhatAuction account':status==='CLIVIA_CONNECT'?'Connect existing bidder account':status==='BIDDER_PROFILE_REQUIRED'?'My Account':'Register or sign in';
+    register.hidden=!['REGISTER','AUCTION_SIGN_IN','CLIVIA_CONNECT','BIDDER_PROFILE_REQUIRED'].includes(status);
     register.onclick=status==='AUCTION_SIGN_IN'?event=>{
      event.preventDefault();
      $('whatGroupSignInOpen').click();
+    }:status==='CLIVIA_CONNECT'?event=>{
+     event.preventDefault();waRememberRegistrationDestination();showPage('register');void showRegisteredBidder();
     }:null;
    }catch{
     message.textContent='Could not check your bidder account. Try again.';
@@ -21262,7 +21635,7 @@ if (label === "GROUP AUCTIONS") {
    const {data,error}=await db().rpc('event_group_prebid_prices',{auction_uuid:auctionId});
    if(!error&&data)return data;
   }catch{}
-  return {accepting:false,phase:'CLOSED',prices:{}};
+  return {accepting:false,phase:'UNAVAILABLE',prices:{}};
  }
  function openGroupBidForm(lot,mode,minimum,suggested,onSaved,viewOnly=false){
   const isMax=mode==='MAX';
@@ -21321,7 +21694,7 @@ if (label === "GROUP AUCTIONS") {
    try{
     const {bidderToken,auctionToken}=await groupBidderSessions();
     if(!bidderToken||!auctionToken){
-     feedback.textContent='Sign in again before submitting.';
+     feedback.textContent='Your auction connection could not be verified. No bid was submitted. Close this form and try again.';
      return;
     }
     const response=await fetch(SUPABASE_URL+'/functions/v1/group-submit-prebid',{
@@ -21334,6 +21707,9 @@ if (label === "GROUP AUCTIONS") {
     const notices={
      BID_STEP:'The next valid bid is at least R50 above the current bid. Check the price and try again.',
      OWN_ITEM:'You cannot bid on your own item.',
+     GROUP_MEMBERSHIP_REQUIRED:'This private auction requires approved group membership.',
+     REGISTER:'Your bidder connection needs attention. Open My Account; do not register again.',
+     AUCTION_SIGN_IN:'Your auction session needs attention. No bid was submitted.',
      PREBID_CLOSED:'This item is no longer accepting pre-bids.',
      BID_PHASE_CLOSED:'This auction has changed phase. Close this form and reopen the item before bidding again.',
      CAPACITY_REACHED:'This bid exceeds your remaining bidding limit.',
@@ -21458,7 +21834,7 @@ if (label === "GROUP AUCTIONS") {
     bid.textContent='BID';
     const preBid=document.createElement('button');
     preBid.type='button';
-    preBid.disabled=lot.status!=='PUBLISHED'||acceptingLive;
+    preBid.disabled=!acceptingPrebids;
     preBid.className='whatGroupGalleryPreBidButton';
     if(acceptingPrebids)preBid.dataset.acceptsBids='true';
     preBid.textContent='PRE-BID';
@@ -21468,14 +21844,14 @@ if (label === "GROUP AUCTIONS") {
     maxLabel.textContent='MAX BID';
     const amount=document.createElement('input');
     amount.type='number';
-    amount.disabled=lot.status!=='PUBLISHED';
+    amount.disabled=!acceptingMax;
     amount.readOnly=!acceptingMax;
     amount.placeholder='R MAX';
     amount.setAttribute('aria-label','Maximum bid in rand');
-    if(lot.status==='PUBLISHED')amount.addEventListener('keydown',event=>{if(event.key==='Enter')setMax.click();});
+    if(acceptingMax)amount.addEventListener('keydown',event=>{if(event.key==='Enter')setMax.click();});
     const setMax=document.createElement('button');
     setMax.type='button';
-    setMax.disabled=lot.status!=='PUBLISHED';
+    setMax.disabled=!acceptingMax;
     setMax.textContent='SET';
     maxBid.append(maxLabel,amount,setMax);
     bidStrip.append(bid,preBid,maxBid);
@@ -21486,8 +21862,8 @@ if (label === "GROUP AUCTIONS") {
      currentPrice.textContent=current===null?'':'Current bid: '+currency.format(current);
     }
     showCurrentBid();
-    if(lot.status==='PUBLISHED'){
-     const controls=acceptingLive?[bid,setMax]:acceptingPrebids?[preBid,setMax]:[preBid,amount,setMax];
+    if(acceptingMax){
+     const controls=acceptingLive?[bid,setMax]:[preBid,setMax];
      const enter=acceptingMax?(control,viewOnly)=>{
       const mode=control===setMax?'MAX':control===bid?'LIVE':'PREBID';
       const minimum=Number(current===null?lot.starting_bid:(Number(current)+50).toFixed(2));
@@ -21499,6 +21875,13 @@ if (label === "GROUP AUCTIONS") {
       },viewOnly);
      }:null;
      addGroupBidAccessPrompt(bidStrip,controls,enter,setMax);
+    }else{
+     const notice=document.createElement('div');
+     notice.className='whatGroupBidAccessMessage';
+     const knownTime=Number.isFinite(marketTime),knownClose=Number.isFinite(lotClose);
+     notice.textContent=lot.status!=='PUBLISHED'?'ITEM NOT PUBLISHED':market.phase==='UNAVAILABLE'?'BIDDING STATUS UNAVAILABLE — REFRESH TO TRY AGAIN':knownTime&&knownClose&&marketTime>=lotClose?'AUCTION CLOSED':'BIDDING NOT OPEN';
+     notice.setAttribute('role','status');
+     bidStrip.append(notice);
     }
 
     const details=document.createElement('div');
